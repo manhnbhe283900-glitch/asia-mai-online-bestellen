@@ -124,7 +124,9 @@ def settings(page):
         navigate(page, title)
     navigate(page, "Website")
     page.get_by_label("Überschrift", exact=True).first.fill("Test-Startseite")
+    page.get_by_label("Empfehlung 1", exact=True).select_option("QA")
     save(page)
+    assert page.request.get(e2e.ORIGIN + "/api/shop").json()["site"]["picks"][0] == "QA"
     assert page.request.get(e2e.ORIGIN + "/api/shop").json()["site"]["banners"][0]["title"] == "Test-Startseite"
     print("PASS  Website · mobile settings navigation and persisted banner content")
 

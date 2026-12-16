@@ -161,6 +161,39 @@ def order_response(response, status, amount):
     assert not ({"id", "code", "tracking", "token", "orderId"} & result.keys())
 
 
+def menu_navigation(page):
+    expect(page.locator(".banners .banner")).to_have_count(3)
+    expect(page.locator(".food-card")).to_have_count(4)
+    expect(page.locator('a[href="/admin"]')).to_have_count(0)
+    page.locator(".lunch-banner").click()
+    expect(page.locator(".food-card")).to_have_count(6)
+    expect(page.locator(".lunch-info")).to_contain_text("11:00–14:30")
+    page.get_by_role("button", name="Alle Gerichte", exact=True).click()
+    expect(page.locator(".food-card")).to_have_count(53)
+    expect(page.locator(".food-card.plain button")).to_have_count(47)
+    for width in (320,390,795,1024,1440):
+        page.set_viewport_size({"width":width,"height":864})
+        assert page.evaluate("document.body.scrollWidth <= innerWidth + 1")
+    page.set_viewport_size({"width":1366,"height":864})
+    page.get_by_role("button",name="Alle Kategorien").click()
+    page.locator(".cat-picker").get_by_role("button",name="Suppen",exact=True).click()
+    expect(page.locator(".food-card")).to_have_count(5)
+    page.locator(".area-banner").click()
+    expect(page.locator(".zone-line")).to_have_count(0)
+    for zipcode,count in (("21218",2),("21220",1),("21079",2),("21217",4)):
+        press(page,zipcode)
+        expect(page.locator(".zone-line")).to_have_count(count)
+    press(page,"Lieferung wählen")
+    expect(field(page, "zip")).to_have_value("21217")
+    expect(field(page, "name")).to_have_count(0)
+    page.keyboard.press("Escape")
+    for path in ("impressum","datenschutz","bestellbedingungen","allergene"):
+        assert page.goto(ORIGIN+"/"+path).ok
+        expect(page.locator(".policy h1")).to_be_visible()
+    assert page.goto(ORIGIN).ok
+    print("PASS  Menu · 53 items, 47 without photos, five screen widths, lunch, PLZ, four legal pages")
+
+
 def pickup(page):
     page.locator(".choose-pickup:visible").first.click()
     expect(field(page, "zip")).to_have_count(0)
@@ -276,6 +309,7 @@ def main():
             browser = pw.chromium.launch(executable_path=chromium)
             try:
                 desktop = customer_page(browser, 1366, 864, errors)
+                menu_navigation(desktop)
                 pickup_at = pickup(desktop)
                 desktop.close()
                 mobile = customer_page(browser, 390, 844, errors)

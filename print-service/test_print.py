@@ -1,5 +1,6 @@
 """Simulate the queue and, when available, render real Chromium receipt bitmaps."""
 import importlib.util
+import os
 import shutil
 import subprocess
 import sys
@@ -196,7 +197,7 @@ def sample_html(width):
                                    cwd=ROOT, encoding="utf-8")
 
 
-@unittest.skipUnless((shutil.which("chromium") or sys.platform == "win32") and
+@unittest.skipUnless((os.getenv("CHROMIUM_PATH") or shutil.which("chromium") or sys.platform == "win32") and
                      importlib.util.find_spec("playwright") and importlib.util.find_spec("PIL")
                      and shutil.which("node"), "Chromium, Playwright, Pillow und Node erforderlich")
 class RasterTest(unittest.TestCase):
@@ -204,7 +205,7 @@ class RasterTest(unittest.TestCase):
         from render import render, sheets
         for width, requested in [(58, 384), (80, 576)]:
             with self.subTest(width=width):
-                image = render(sample_html(width), 203, shutil.which("chromium"))
+                image = render(sample_html(width), 203, os.getenv("CHROMIUM_PATH") or shutil.which("chromium"))
                 self.assertLessEqual(abs(image.width - requested), 5)
                 bitmap = list(sheets(image, requested, 500, 203, 203))
                 self.assertGreater(len(bitmap), 1)

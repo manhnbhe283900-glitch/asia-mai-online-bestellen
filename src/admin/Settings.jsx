@@ -56,6 +56,7 @@ export function Website({ config: { site, menu }, change }) {
             <label key={n} className="aLabel">
               Empfehlung {n + 1}
               <select
+                aria-label={'Empfehlung ' + (n + 1)}
                 value={id}
                 onChange={(e) => {
                   const code = e.target.value
