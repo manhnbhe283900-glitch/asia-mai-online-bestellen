@@ -139,6 +139,23 @@ export function action(db, id, op, now, body = {}) {
       'Verspätete Bestellung. Bitte zuerst Zeit und Ausgabe prüfen.',
       409,
     )
+    if (op === 'skip') {
+      // Upgrades can contain completed, manually served sales with a job still
+      // queued. Resolve a specific unclaimed job without touching any other sale.
+      check(
+        order.status === 'completed' &&
+          current?.status === 'queued' &&
+          current.id === body.jobId &&
+          body.reviewed === true &&
+          held(current, order, now),
+        'Druckauftrag ist nicht mehr angehalten.',
+        409,
+      )
+      db.prepare(
+        "UPDATE print_jobs SET status='failed',error='Manuell erledigt. Kein automatischer Druck.' WHERE id=?",
+      ).run(current.id)
+      return
+    }
     if (op === 'release') {
       check(
         current?.id === body.jobId &&
@@ -153,7 +170,7 @@ export function action(db, id, op, now, body = {}) {
     }
     if (op === 'complete' && ['claimed', 'queued'].includes(current?.status) && body.manual === true) {
       check(
-        current.id === body.jobId && current.status === 'queued' && body.reviewed === true,
+        current.id === body.jobId && current.status === 'queued',
         'Druckauftrag ist bereits unterwegs.',
         409,
       )

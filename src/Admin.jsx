@@ -184,6 +184,7 @@ function Dashboard({ initial, signOut, alerts }) {
   const [pageTitle, , Page] = pages[page]
   const label = t(pageTitle)
   const pending = data.orders.filter((o) => o.status === 'pending')
+  const reviewOrders = data.orders.filter((o) => o.review)
   const ringing = pending.length > 0
   useEffect(() => {
     if (ringing && alerts.sound) return alerts.play(true)
@@ -334,7 +335,7 @@ function Dashboard({ initial, signOut, alerts }) {
       const current = await api('config', config, 'PUT')
       setConfig(current)
       setBase(current)
-      setNotice(t('Änderungen gespeichert'))
+      setNotice('Änderungen gespeichert')
     } catch (err) {
       setError(err.message)
     } finally {
@@ -369,12 +370,13 @@ function Dashboard({ initial, signOut, alerts }) {
       }
       setNotice(
         {
-          accept: t('Bestellung angenommen'),
-          complete: t('Bestellung erledigt'),
-          reject: t('Bestellung abgelehnt'),
-          release: t('Druck freigegeben'),
-          reprint: t('Nachdruck angefordert'),
-          testprint: t('Testdruck angefordert'),
+          accept: 'Bestellung angenommen',
+          complete: 'Bestellung erledigt',
+          reject: 'Bestellung abgelehnt',
+          release: 'Druck freigegeben',
+          skip: 'Druck übersprungen',
+          reprint: 'Nachdruck angefordert',
+          testprint: 'Testdruck angefordert',
         }[action],
       )
     } catch (err) {
@@ -554,24 +556,14 @@ function Dashboard({ initial, signOut, alerts }) {
                 {t('. Bitte vor Schichtwechsel erneut anmelden.')}
               </div>
             )}
-            {data.review > 0 && (
+            {reviewOrders.length > 0 && (
               <div className="aWarning aBetween" role="alert">
                 <strong>
-                  {data.review} {t('· Verspätete oder ungeklärte Bestellungen')}
+                  {reviewOrders.length} {t('· Verspätete oder ungeklärte Bestellungen')}
                 </strong>
                 <Button
                   onClick={() =>
-                    show(
-                      data.orders.find(
-                        (o) =>
-                          o.review &&
-                          (o.held ||
-                            o.status === 'pending' ||
-                            ['failed', 'unknown', 'claimed'].includes(
-                              data.jobs.find((j) => j.orderId === o.id)?.status,
-                            )),
-                      ) || data.orders.find((o) => o.review),
-                    )
+                    show(reviewOrders.find((o) => o.status === 'pending' || o.held) || reviewOrders[0])
                   }
                 >
                   {t('Jetzt prüfen')}
@@ -642,7 +634,7 @@ function Dashboard({ initial, signOut, alerts }) {
       {notice && (
         <div role="status" className="aNotice">
           <Check size={18} />
-          {notice}
+          {t(notice)}
         </div>
       )}
     </MediaProvider>

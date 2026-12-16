@@ -883,6 +883,10 @@ export default function Checkout({ shop, action, onUpdate, onBrowse, onClose }) 
     address(action.type === 'item' ? 'dish' : '')
   }, [action])
 
+  useEffect(() => {
+    if (stage === 'paused' && !shop.schedule.paused) close()
+  }, [stage, shop.schedule.paused])
+
   function adjust(index, quantity) {
     setCart((lines) =>
       quantity === 0

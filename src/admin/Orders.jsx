@@ -115,7 +115,7 @@ export function OrderDialog({
   const decide = (action) =>
     perform(
       action,
-      reviewed || (!o.review && manualOnly),
+      reviewed,
       action === 'complete' && job?.status === 'queued' && (o.held || manualOnly),
     )
   const c = o.customer
@@ -224,6 +224,11 @@ export function OrderDialog({
           {o.held && !manualOnly && (
             <Button tone="primary" disabled={locked} onClick={() => decide('release')}>
               {t('Diesen Bon freigeben')}
+            </Button>
+          )}
+          {o.held && o.status === 'completed' && (
+            <Button disabled={locked} onClick={() => decide('skip')}>
+              {t('Druck überspringen')}
             </Button>
           )}
           {job?.status === 'claimed' && <p>{t('Rückmeldung vom Druckdienst abwarten.')}</p>}

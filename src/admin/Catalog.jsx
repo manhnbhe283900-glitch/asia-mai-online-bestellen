@@ -104,14 +104,14 @@ function EditItem({ menu, location, change, close }) {
   }
   function apply() {
     const id = item.id.trim()
-    if (!id || !item.name.trim()) return setError(t('Bitte Artikelnummer und Name eingeben.'))
+    if (!id || !item.name.trim()) return setError('Bitte Artikelnummer und Name eingeben.')
     if (menu.some((c) => c.items.some((i) => i !== existing && i.id.toLowerCase() === id.toLowerCase())))
-      return setError(t('Diese Artikelnummer ist bereits vergeben.'))
-    if (!item.pickup || !item.delivery) return setError(t('Bitte beide Preise eingeben.'))
+      return setError('Diese Artikelnummer ist bereits vergeben.')
+    if (!item.pickup || !item.delivery) return setError('Bitte beide Preise eingeben.')
     for (const g of item.groups) {
       const names = g.options.map((o) => o.name.trim().toLowerCase())
       if (!g.name.trim() || names.includes('') || new Set(names).size !== names.length)
-        return setError(t('Bitte jede Gruppe benennen und unterschiedliche Optionen angeben.'))
+        return setError('Bitte jede Gruppe benennen und unterschiedliche Optionen angeben.')
     }
     const next = { ...item, id, name: item.name.trim() }
     change((d) => {
@@ -135,7 +135,7 @@ function EditItem({ menu, location, change, close }) {
         <>
           {error && (
             <div className="aError" role="alert">
-              {error}
+              {t(error)}
             </div>
           )}
           <Button onClick={cancel}>{t('Abbrechen')}</Button>
@@ -201,7 +201,7 @@ function EditCategory({ menu, index, change, close }) {
       !name.trim() ||
       menu.some((c, i) => i !== index && c.name.toLowerCase() === name.trim().toLowerCase())
     )
-      return setError(t('Bitte einen eindeutigen Namen eingeben.'))
+      return setError('Bitte einen eindeutigen Namen eingeben.')
     const id =
       'kat-' +
       Array.from(crypto.getRandomValues(new Uint8Array(8)), (v) => v.toString(16).padStart(2, '0')).join(
@@ -230,7 +230,7 @@ function EditCategory({ menu, index, change, close }) {
       <Field label={t('Name der Kategorie')} value={name} set={set} required />
       {error && (
         <div role="alert" className="aError">
-          {error}
+          {t(error)}
         </div>
       )}
     </Dialog>

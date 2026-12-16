@@ -19,10 +19,17 @@ const fixed = (at) => ({ type: 'fixed', at })
 
 // Each fixture owns its SQLite connection and a loopback-only random port.
 // No server timer, SMTP service, Windows device or real customer is involved.
-async function fixture(t, file = ':memory:', online = true) {
+async function fixture(t, file = ':memory:', online = true, overrides = {}) {
   const db = open(file)
   let clock = '2026-12-16T17:07:00.000Z'
-  const app = createApp({ db, adminHash, printToken, now: () => new Date(clock), limits: false })
+  const app = createApp({
+    db,
+    adminHash,
+    printToken,
+    now: () => new Date(clock),
+    limits: false,
+    ...overrides,
+  })
   const server = app.listen(0, '127.0.0.1')
   await once(server, 'listening')
   let closed = false
@@ -688,4 +695,75 @@ test('one-way requests never keep checkout open and a suspended browser triggers
   await admin('/orders/1/reject', { reviewed: true })
   assert.equal((await pulse()).alarm, false)
   assert.equal((await api('/availability')).accepting, false)
+})
+
+test('completed backlog can be individually retired without printing', async (t) => {
+  const { db, order, api, connect, at, claim } = await fixture(t, ':memory:', false)
+  const admin = await connect()
+  await api('/orders', order())
+  await admin('/orders/1/complete', {})
+  at(after(301))
+  await connect()
+  assert.equal((await admin('/orders')).orders[0].held, true)
+  await admin('/orders/1/skip', { jobId: 1 }, { ok: [409] })
+  await admin('/orders/1/skip', { jobId: 2, reviewed: true }, { ok: [409] })
+  await admin('/orders/1/skip', { jobId: 1, reviewed: true })
+  assert.equal(await claim(), null)
+  assert.equal((await admin('/orders')).accepting, true)
+  assert.equal(db.prepare('SELECT status FROM sales WHERE id=1').get().status, 'completed')
+})
+
+test('a scheduled deadline crossed after approval needs fresh review even within two minutes', async (t) => {
+  const { api, order, connect, at, claim, pulse } = await fixture(t, ':memory:', false)
+  const admin = await connect()
+  await api(
+    '/orders',
+    order({ items: [item('1', 8)], total: 3920, timing: { type: 'relative', minutes: 15 } }),
+  )
+  at(after(870))
+  await pulse()
+  await admin('/heartbeat', { sound: true })
+  await admin('/orders/1/accept', { reviewed: true })
+  at(after(900))
+  assert.equal(await claim(), null)
+  assert.equal((await admin('/orders')).reason, 'review')
+  await admin('/orders/1/release', { jobId: 1, reviewed: true })
+  assert.equal((await claim()).id, 1)
+  assert.equal(await claim(), null)
+})
+
+test('production never falls back to the preview mode without a printer credential', async (t) => {
+  const { login, api, order } = await fixture(t, ':memory:', false, { printToken: '', production: true })
+  const admin = await login()
+  const state = await admin('/heartbeat', { sound: true })
+  assert.equal(state.dashboard.audible, true)
+  assert.equal(state.requirePrinter, true)
+  assert.equal(state.reason, 'printer')
+  await api('/orders', order(), { ok: [423] })
+  await api('/print/heartbeat', { ready: true }, { headers: printer, ok: [401] })
+})
+
+test('simultaneous mixed checkouts and parallel staff actions retain every unique sale once', async (t) => {
+  const { api, order, login, claim } = await fixture(t)
+  const admin = await login()
+  const batch = Array.from({ length: 12 }, (_, i) =>
+    order({ total: i % 2 ? 3430 : 490, items: [item('1', i % 2 ? 7 : 1)] }),
+  )
+  await Promise.all([...batch, ...batch].map((o) => api('/orders', o)))
+  const data = await admin('/orders')
+  const queue = data.orders.filter((o) => o.status === 'pending')
+  assert.equal(queue.length, 6)
+  assert.deepEqual(
+    queue.map((o) => o.id),
+    queue.map((o) => o.id).sort((a, b) => a - b),
+  )
+  assert.equal(data.orders.length, 12)
+  assert.equal(data.jobs.length, 6)
+  await Promise.all(queue.map((o, i) => admin('/orders/' + o.id + (i % 2 ? '/accept' : '/reject'), {})))
+  const after = await admin('/orders')
+  assert.equal(after.jobs.length, 9)
+  assert.equal(new Set(after.jobs.map((j) => j.orderId)).size, 9)
+  const claimed = (await Promise.all(Array.from({ length: 14 }, claim))).filter(Boolean)
+  assert.equal(claimed.length, 9)
+  assert.equal(new Set(claimed.map((j) => j.id)).size, 9)
 })
