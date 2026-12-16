@@ -15,6 +15,10 @@ Mở `/admin` trên tên miền HTTPS của nhà hàng, nhập mật khẩu và 
 
 **Chưa chắc thì bấm Abbrechen và để ảnh chờ duyệt.** Ví dụ, món 25 dùng phi lê gà, món 26 dùng thịt đùi gà. Món 62, 69, 75 và 82 có nhiều biến thể dùng chung một ảnh cho mỗi mã. Hỏi bếp nếu chưa nhận ra biến thể.
 
+## Đổi món gợi ý trên trang chủ
+
+Trong **Website → Startseite → Empfehlungen**, chọn tối đa bốn món theo thứ tự. Có thể chọn món chưa có ảnh. Chọn **Keine** cho cả bốn vị trí để khách xem toàn bộ menu ngay khi mở trang. Kiểm tra lại các lựa chọn khi xóa món hoặc danh mục.
+
 ## Chỉnh giá và tùy chọn trong Speisekarte
 
 - Tìm mã rồi mở món. Nhập riêng **Abholpreis** và **Lieferpreis** bằng euro, chẳng hạn `11,90`. Khi hết món, tắt **Aktiv** và lưu.

@@ -63,6 +63,7 @@ function EditItem({menu,location,change,close}) {
     }
     const next={...item,id,name:item.name.trim()}
     change(d=>{
+      if(existing && existing.id!==id)d.site.picks=d.site.picks.map(p=>p===existing.id?id:p)
       if(!existing || target!==category) {
         if(existing) d.menu[category].items.splice(index,1)
         d.menu[target].items.push(next)
@@ -106,7 +107,7 @@ function EditCategory({menu,index,change,close}) {
   const cancel=()=>{if(closeOK(original,name))close()}
   function apply(){
     if(!name.trim()||menu.some((c,i)=>i!==index&&c.name.toLowerCase()===name.trim().toLowerCase())) return setError('Bitte einen eindeutigen Namen eingeben.')
-    const id='kat-'+crypto.randomUUID().slice(0,12)
+    const id='kat-'+Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>v.toString(16).padStart(2,'0')).join('')
     change(d=>{
       if(d.menu[index]) d.menu[index].name=name.trim()
       else d.menu.unshift({id,name:name.trim(),items:[]})

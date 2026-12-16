@@ -35,7 +35,8 @@ export function createApp({db,adminHash,printToken='',now=()=>new Date(),limits=
  }
  next()
  })
- app.use('/api',express.json({limit:'2mb',inflate:false}))
+ app.use('/api/admin/config',express.json({limit:'2mb',inflate:false}))
+ app.use('/api',express.json({limit:'128kb',inflate:false}))
  app.get('/api/health',(req,res)=>res.json({ok:!!db.prepare('SELECT 1').get()}))
  app.get('/api/shop',limit(150),(req,res)=>{
  const {menu,zones,site,schedule,version}=config(db)
@@ -64,6 +65,8 @@ export function createApp({db,adminHash,printToken='',now=()=>new Date(),limits=
  admin.get('/config',(req,res)=>res.json(adminConfig()))
  admin.put('/config',(req,res)=>{
  const cfg=parseConfig(req.body)
+ const liveCodes=new Set(cfg.menu.flatMap(c=>c.items.map(i=>i.id)))
+ cfg.site.picks=cfg.site.picks.map(id=>liveCodes.has(id)?id:'')
  transaction(db,()=>{
  for(const url of new Set(imageRefs(cfg)))check(url==='/logo.webp'||db.prepare('SELECT url FROM media WHERE url=?').get(url),'Bild ist nicht in der Mediathek.')
  const saved=db.prepare('UPDATE settings SET content=?,version=version+1 WHERE version=?').run(JSON.stringify(cfg),Number(req.body.version))
@@ -93,7 +96,9 @@ export function createApp({db,adminHash,printToken='',now=()=>new Date(),limits=
  res.set('Cache-Control',isPublic?'public, max-age=86400':'private, no-store')
  res.sendFile(existsSync(seed)?seed:path.resolve(mediaDir,name))
  })
- app.use(express.static('dist',{index:false}))
+ app.use(express.static('dist',{index:false,setHeaders:(res,file)=>{
+ if(path.basename(path.dirname(file))==='assets')res.set('Cache-Control','public, max-age=31536000, immutable')
+ }}))
  app.get(['/','/admin','/admin/','/impressum','/datenschutz','/allergene','/bestellbedingungen'],(req,res)=>res.set('Cache-Control','no-cache').sendFile(path.resolve('dist/index.html')))
  app.use((req,res)=>res.status(404).json({error:'Nicht gefunden.'}))
  app.use((err,req,res,next)=>{

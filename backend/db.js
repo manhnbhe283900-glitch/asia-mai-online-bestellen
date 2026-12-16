@@ -34,7 +34,9 @@ export function open(file=dbPath){
 }
 export function config(db) {
  const row=db.prepare('SELECT version,content FROM settings WHERE id=1').get()
- return {...JSON.parse(row.content),version:row.version}
+ const saved=JSON.parse(row.content)
+ saved.site.picks??=['13','6','66','41a']
+ return {...saved,version:row.version}
 }
 export function maintain(db,retention,now=Date.now()){
  if (!Number.isInteger(retention)||retention<1||retention>3650) throw Error('RETENTION_DAYS must be 1..3650')

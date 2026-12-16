@@ -325,3 +325,68 @@ test('a fresh server reopens the same database without losing sales or replaying
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('a print queue failure rolls back the sale and the staff decision atomically', async t=>{
+  const {db,order,api,login}=await fixture(t)
+  const admin=await login()
+  const pending=order({items:[item('1',7)],total:3430})
+  await api('/orders',pending)
+  const auto=order()
+  db.exec("CREATE TEMP TRIGGER simulate_error BEFORE INSERT ON print_jobs BEGIN SELECT RAISE(ABORT,'queue unavailable'); END;")
+  await api('/orders',auto,{ok:[500]})
+  await admin('/orders/1/accept',{},{ok:[500]})
+  const audit=await admin('/orders')
+  assert.equal(audit.orders.length,1)
+  assert.equal(audit.orders[0].status,'pending')
+  assert.equal(audit.jobs.length,0)
+  db.exec('DROP TRIGGER simulate_error')
+  await api('/orders',auto)
+  await admin('/orders/1/accept',{})
+  assert.equal((await admin('/orders')).jobs.length,2)
+})
+
+test('retention is measured from the service date and removes linked jobs',async t=>{
+  const {db,order,api}=await fixture(t)
+  await api('/orders',order())
+  await api('/orders',order({timing:fixed('2026-12-17T11:30:00.000Z')}))
+  const count=table=>db.prepare('SELECT count(*) n FROM '+table).get().n
+  assert.equal(count('sales'),2)
+  maintain(db,30,Date.parse('2027-01-16T08:30:00.000Z'))
+  assert.equal(count('sales'),1)
+  assert.equal(count('print_jobs'),1)
+  assert.equal(db.prepare('SELECT id FROM sales').get().id,2)
+  maintain(db,30,Date.parse('2027-01-17T08:30:00.000Z'))
+  assert.equal(count('sales'),0)
+  assert.equal(count('print_jobs'),0)
+  assert.equal(count('settings'),1)
+})
+
+test('a paused shop rejects submissions and unknown images cannot enter saved settings', async t=>{
+ const {order,api,login,deny}=await fixture(t)
+ const admin=await login()
+ const cfg=await admin('/config')
+ cfg.site.banners[0].image='/media/'+'f'.repeat(64)+'.webp'
+ await admin('/config',cfg,{method:'PUT',ok:false})
+ cfg.site.banners[0].image=null
+ cfg.site.picks=['1','3','','']
+ cfg.schedule.paused=true
+ const saved=await admin('/config',cfg,{method:'PUT'})
+ assert.deepEqual((await api('/shop')).site.picks,['1','3','',''])
+ await deny('/orders',order({version:saved.version}))
+ assert.equal((await admin('/orders')).orders.length,0)
+})
+
+test('throttling blocks repeated submissions before creating orders',async t=>{
+ const db=open(':memory:')
+ const app=createApp({db,adminHash,printToken})
+ const server=app.listen(0,'127.0.0.1')
+ await once(server,'listening')
+ t.after(async()=>{await new Promise(r=>server.close(r));db.close()})
+ const url='http://127.0.0.1:'+server.address().port+'/api/orders'
+ for(let i=1;i<=16;i++){
+   const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:'{}'})
+   assert.equal(r.status,i===16?429:400)
+   assert.ok((await r.json()).error)
+ }
+ assert.equal(db.prepare('SELECT count(*) n FROM sales').get().n,0)
+})

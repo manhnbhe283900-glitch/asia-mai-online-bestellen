@@ -114,9 +114,9 @@ const emptyCustomer = { name: '', phone: '', email: '', street: '', house: '', z
 const activeAreas = (zones, zip) => zones.find(z => z.active && z.zip === zip)?.areas
   .filter(area => area.active && Number.isInteger(area.min)) || []
 
-function Address({ shop, profile, initialMode, lunch, now, submit, hasItem, editing }) {
+function Address({ shop, profile, initialZip, initialMode, lunch, now, submit, hasItem, editing }) {
   const [mode, setMode] = useState(initialMode)
-  const [fields, setFields] = useState({ ...emptyCustomer, ...profile?.customer })
+  const [fields, setFields] = useState({ ...emptyCustomer, ...profile?.customer, ...(initialZip && initialZip!==profile?.customer.zip ? {zip:initialZip,area:''}:{}) })
   const [pickupTime, setPickupTime] = useState(profile?.mode === 'pickup' ? profile.timing : null)
   const areas = activeAreas(shop.zones, fields.zip)
   const area = areas.find(a => a.name === fields.area)
@@ -608,7 +608,7 @@ export default function Checkout({ shop, action, onUpdate, onBrowse, onClose }) 
         <Hint warning>Wir nehmen zurzeit keine Bestellungen an. Bitte versuche es später erneut.</Hint>
       </div>}
       {stage === 'address' && <Address shop={shop} profile={profile} now={now}
-        initialMode={action?.mode || mode} lunch={lunch || !!(afterAddress === 'dish' && item?.lunch)}
+        initialMode={action?.mode || mode} initialZip={action?.zip} lunch={lunch || !!(afterAddress === 'dish' && item?.lunch)}
         hasItem={afterAddress === 'dish'} editing={!!profile && !!afterAddress}
         submit={details => {
           setProfile(details)

@@ -59,7 +59,7 @@ function Venue({type,shop,close,start,open}){
  <div className="zip-buttons">{zones.map(z=><button key={z.zip} aria-pressed={zip===z.zip} onClick={()=>setZip(z.zip)}>{z.zip}</button>)}</div>
  {zone?.areas.map(a=><p className="zone-line" key={a.name}>D-{zip} {a.name}<b>ab {price(a.min)}</b></p>)}
  <p>Keine zusätzlichen Liefergebühren. Außerhalb dieser Gebiete kannst du deine Bestellung bei uns abholen.</p>
- <button className="primary" onClick={()=>{close();start(zone?'delivery':'pickup')}}>{zone?'Lieferung wählen':'Abholung wählen'}<ArrowRight size={17}/></button>
+ <button className="primary" onClick={()=>{close();start(zone?'delivery':'pickup',zone?.zip)}}>{zone?'Lieferung wählen':'Abholung wählen'}<ArrowRight size={17}/></button>
  </Sheet>
  return <Sheet title={type==='contact'?'Kontakt':'Öffnungszeiten'} close={close}>
  <p><b>{r.name}</b></p><p><MapPin size={17}/> {r.address}</p><p><a href={tel(r.phone)}><Phone size={17}/> {r.phone}</a></p>
@@ -82,7 +82,7 @@ function Hero({shop,start,lunch,areas}){
  <button className="choose-delivery" onClick={()=>start('delivery')}><Truck/> Lieferung</button>
  <button className="choose-pickup" onClick={()=>start('pickup')}><ShoppingBag/> Abholung</button>
  </div></div></div>
- <button className="banner lunch-banner" onClick={lunch}>
+ <button className="banner lunch-banner" onClick={shop.menu.some(c=>c.id==='mittag')?lunch:()=>document.getElementById("speisekarte").scrollIntoView()}>
  {mid.image&&<img src={mid.image} className="promo-image" alt=""/>}
  <span className="mini-copy"><span className="mini-kicker"><Sun size={15}/>{periods(shop.schedule.lunch)||'Mittagsangebot'}</span><strong>{mid.title}</strong><span>{mid.subtitle}</span>
  <b>Zum Angebot <ArrowRight/></b></span></button>
@@ -111,7 +111,7 @@ function FoodCard({item,mode,add}){
 }
 function MenuList({shop,mode,active,choose,search,query,add}){
  const items=shop.menu.flatMap(category=>category.items)
- const feature=['13','6','66','41a'].map(id=>items.find(i=>i.id===id)).filter(Boolean)
+ const feature=[...new Set(shop.site.picks)].map(id=>items.find(i=>i.id===id)).filter(Boolean)
  const cats=shop.menu.filter(c=>c.id!=='mittag')
  const lunch=shop.menu.find(c=>c.id==='mittag')
  const nav=[...(feature.length?[{id:'picks',name:'Empfehlungen',icon:Star,items:feature}]:[]),{id:'all',name:'Alle Gerichte',icon:LayoutGrid},...(lunch?[{...lunch,icon:Sun}]:[]),...cats]
@@ -158,13 +158,13 @@ export default function Shop({shop}){
  const [now,tick]=useState(()=>new Date(shop.now))
  useEffect(()=>{const t=Date.now();const interval=setInterval(()=>tick(new Date(Date.parse(shop.now)+Date.now()-t)),30000);return ()=>clearInterval(interval)},[shop.now])
  const service=openStatus(schedule,now)
- const start=mode=>{if(legal[location.pathname])return location.assign('/?art='+mode);act({type:'start',mode})}
+ const start=(mode,zip)=>{if(legal[location.pathname])return location.assign('/?art='+mode+(zip?'&plz='+zip:''));act({type:'start',mode,zip})}
  const change=id=>{setActive(id);search('')}
  const browse=()=>{toggleMobile(false);document.getElementById('speisekarte')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
  const policy=legal[location.pathname]
  useEffect(()=>{
  const mode=new URLSearchParams(location.search).get('art')
- if(!policy&&['delivery','pickup'].includes(mode)){start(mode);history.replaceState(null,'','/')}
+ if(!policy&&['delivery','pickup'].includes(mode)){start(mode,shop.zones.find(z=>z.zip===new URLSearchParams(location.search).get('plz'))?.zip);history.replaceState(null,'','/')}
  },[])
  function show(id){toggleMobile(false);open(id)}
  const status=schedule.paused?'Bestellpause':service.open?'Geöffnet':'Geschlossen'
@@ -178,7 +178,7 @@ export default function Shop({shop}){
  </nav>
  <div className="shop-tools">
  <button className={'shop-hours '+(service.open&&!schedule.paused?'open':'')} onClick={()=>show('hours')} aria-label={status+' · Öffnungszeiten'}><i/>{status} <ChevronDown size={15}/></button>
- <button className="cart-button" onClick={()=>act({type:'cart'})}><ShoppingBag size={19}/><span>Warenkorb</span> {state.count>0&&<b>{state.count}</b>}<em>{price(state.total)}</em></button>
+ <button className="cart-button" aria-label={"Warenkorb · "+state.count+" Artikel · "+price(state.total)} onClick={()=>act({type:'cart'})}><ShoppingBag size={19}/><span>Warenkorb</span> {state.count>0&&<b>{state.count}</b>}<em>{price(state.total)}</em></button>
  <button className="mobile-toggle" aria-label="Navigation" aria-expanded={mobile} onClick={()=>toggleMobile(!mobile)}>{mobile?<X/>:<Menu/>}</button>
  </div></>}
  {policy&&<a href="/">Zur Speisekarte <ArrowRight size={15}/></a>}

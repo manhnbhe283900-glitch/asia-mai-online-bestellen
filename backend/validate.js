@@ -19,7 +19,7 @@ const schema=z.object({
  menu:z.array(z.object({id:label(),name:label(),items:z.array(item).max(600)})).max(150),
  zones:z.array(z.object({zip,active:flag,areas:z.array(z.object({name:label(),min:cents.nullable(),active:flag})).max(300)})).max(300),
  schedule:z.object({opening:days,delivery:days,lunch:days,holidays:dates,closures:dates,autoHolidays:flag,paused:flag,pickupMin:cents,deliveryMin:cents,pickupStep:cents,deliveryStep:cents,days:cents}),
- site:z.object({logo:image,restaurant:z.object({name:label(),address:label(400),phone:label()}),banners:z.array(z.object({title:label(150),subtitle:z.string().max(300),image:image.nullable()})).length(3),legal:z.object({impressum:legal,privacy:legal,terms:legal,allergens:legal})}),
+ site:z.object({picks:z.array(z.string().max(30)).length(4).default(["13","6","66","41a"]),logo:image,restaurant:z.object({name:label(),address:label(400),phone:label()}),banners:z.array(z.object({title:label(150),subtitle:z.string().max(300),image:image.nullable()})).length(3),legal:z.object({impressum:legal,privacy:legal,terms:legal,allergens:legal})}),
  autoAccept:flag,threshold:cents,mailEnabled:flag,printer:z.object({name:z.string().max(300),width:z.union([z.literal(58),z.literal(80)]),font:z.enum(['Arial','Verdana','Tahoma','Courier New']),size:z.number().min(8).max(12),copies:z.number().int().min(1).max(3),compact:flag})
 })
 function unique(rows,key){

@@ -27,5 +27,11 @@
     "privacy": "Wir verarbeiten Name, Telefon, E-Mail, Bestellangaben und bei Lieferung die Adresse für die Bearbeitung Ihrer Bestellung, Rückfragen und gegebenenfalls die Bestätigung per E-Mail (Art. 6 Abs. 1 lit. b DSGVO). Die Küche erhält die für die Abwicklung benötigten Angaben auf dem Bon. Bitte tragen Sie keine sensiblen personenbezogenen Daten in die Hinweise ein. Kein Werbetracking. Für die Verwaltung wird ein technisch notwendiges Sitzungscookie gesetzt.\n\nSie können Auskunft, Berichtigung, Löschung, Einschränkung und Datenübertragbarkeit verlangen und sich an eine Datenschutzaufsicht wenden. Gesetzliche Aufbewahrungspflichten bleiben unberührt.\n\nVor Freischaltung ergänzen und prüfen – Verantwortlicher, Datenschutzkontakt, Auftragsverarbeiter, etwaige Drittlandtransfers, Serverprotokolle, Rechtsgrundlagen und konkrete Speicherfristen einschließlich Backups.",
     "allergens": "Angaben zu Allergenen und Zusatzstoffen sind noch nicht vollständig bestätigt. Fehlende Angaben bedeuten nicht, dass ein Gericht allergenfrei ist. Bitte fragen Sie vor der Bestellung telefonisch nach. Vor dem Verkaufsstart müssen die Angaben zu allen Gerichten, Soßen und Varianten geprüft und ergänzt werden.",
     "terms": "Alle Preise in Euro sind Endpreise. Je nach Bestellart gilt der angezeigte Abhol- oder Lieferpreis. Wir erheben keine zusätzlichen Liefer- oder Servicegebühren. Der Mindestbestellwert hängt vom Liefergebiet ab. Bei Lieferung zahlen Sie bar, bei Abholung vor Ort.\n\nPrüfen und korrigieren Sie Ihre Angaben vor dem Absenden im Warenkorb. Mit „Zahlungspflichtig bestellen“ geben Sie ein verbindliches Angebot ab. Bei ausstehender Annahme stellt die Eingangsbestätigung noch keine Annahme dar. Bitte wenden Sie sich bei Rückfragen oder Änderungen telefonisch an uns.\n\nVor Freischaltung prüfen – Vertragsschluss, Verbraucherinformationen, Widerrufsrecht bzw. seine Ausnahmen und Preisangaben."
-  }
+  },
+  "picks": [
+    "13",
+    "6",
+    "66",
+    "41a"
+  ]
 }

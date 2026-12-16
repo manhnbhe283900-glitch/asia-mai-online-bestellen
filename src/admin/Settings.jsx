@@ -6,7 +6,7 @@ import { ImageChoice } from './Media'
 const weekdays=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag']
 const legal={impressum:'Impressum',privacy:'Datenschutzerklärung',allergens:'Allergene und Zusatzstoffe',terms:'Preise und Bestellbedingungen'}
 
-export function Website({config:{site},change}) {
+export function Website({config:{site,menu},change}) {
   const update=fn=>change(d=>fn(d.site))
   return <>
     <section className="aPanel aStack">
@@ -20,6 +20,16 @@ export function Website({config:{site},change}) {
     </section>
     <section className="aPanel aStack">
       <h2>Startseite</h2>
+      <h3>Empfehlungen</h3>
+      <p className="aHint">Bis zu vier Artikel anzeigen. Inaktive und gelöschte Artikel werden ausgeblendet. Ohne Auswahl startet die Speisekarte mit allen Gerichten.</p>
+      <div className="aBoth">
+      {site.picks.map((id,n)=><label key={n} className="aLabel">Empfehlung {n+1}
+        <select value={id} onChange={e=>{const code=e.target.value;update(s=>s.picks[n]=code)}}>
+          <option value="">Keine</option>
+          {menu.map(c=><optgroup key={c.id} label={c.name}>{c.items.map(i=><option key={i.id} value={i.id} disabled={site.picks.includes(i.id)&&id!==i.id}>{i.id} · {i.name}{i.active?'':' (inaktiv)'}</option>)}</optgroup>)}
+        </select>
+      </label>)}
+      </div>
       {site.banners.map((banner,n)=><div className="aStack aBorderTop" key={n}>
         <ImageChoice value={banner.image} label={n?'Kleines Banner '+n:'Hauptbanner'} set={v=>update(s=>s.banners[n].image=v)}/>
         <div className="aBoth">
