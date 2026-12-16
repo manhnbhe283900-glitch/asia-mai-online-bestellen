@@ -447,7 +447,40 @@ function MenuList({ shop, mode, active, choose, search, query, add }) {
   )
 }
 export default function Shop({ shop }) {
-  const { site, schedule } = shop
+  const [availability, setAvailability] = useState(shop.availability)
+  const { site } = shop
+  const schedule = { ...shop.schedule, paused: !availability.accepting }
+  shop = { ...shop, schedule, availability }
+  useEffect(() => {
+    let active = true,
+      fetching = false
+    async function check() {
+      if (fetching) return
+      fetching = true
+      try {
+        const r = await fetch('/api/availability', {
+          cache: 'no-store',
+          signal: AbortSignal.timeout(8000),
+        })
+        if (!r.ok) throw Error()
+        const json = await r.json()
+        if (active) setAvailability(json)
+      } catch {
+        if (active) setAvailability({ accepting: false, phone: site.restaurant.phone })
+      } finally {
+        fetching = false
+      }
+    }
+    const interval = setInterval(check, 12000)
+    window.addEventListener('focus', check)
+    window.addEventListener('online', check)
+    return () => {
+      active = false
+      clearInterval(interval)
+      window.removeEventListener('focus', check)
+      window.removeEventListener('online', check)
+    }
+  }, [site.restaurant.phone])
   const [modal, open] = useState(null)
   const [action, act] = useState(null)
   const [state, update] = useState({ count: 0, total: 0 })
@@ -471,11 +504,9 @@ export default function Shop({ shop }) {
   }
   const browse = () => {
     toggleMobile(false)
-    document
-      .getElementById('speisekarte')
-      ?.scrollIntoView({
-        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-      })
+    document.getElementById('speisekarte')?.scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    })
   }
   const policy = legal[location.pathname]
   useEffect(() => {
@@ -571,9 +602,14 @@ export default function Shop({ shop }) {
           {(!service.open || schedule.paused) && (
             <div className="away">
               <Clock3 size={17} />
-              {schedule.paused
-                ? 'Wir nehmen zurzeit keine Bestellungen an.'
-                : 'Zurzeit geschlossen. Du kannst für den nächsten Öffnungstag vorbestellen.'}
+              {schedule.paused ? (
+                <span role="alert">
+                  Online-Bestellungen sind vorübergehend nicht möglich. Bitte anrufen{' '}
+                  <a href={'tel:' + availability.phone.replace(/[^+0-9]/g, '')}>{availability.phone}</a>
+                </span>
+              ) : (
+                'Zurzeit geschlossen. Du kannst für den nächsten Öffnungstag vorbestellen.'
+              )}
             </div>
           )}
           <Hero

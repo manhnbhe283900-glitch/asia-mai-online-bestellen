@@ -81,6 +81,7 @@ const schema = z.object({
   }),
   autoAccept: flag,
   threshold: cents,
+  timeoutSeconds: z.number().int().min(30).max(900).default(120),
   mailEnabled: flag,
   printer: z.object({
     name: z.string().max(300),

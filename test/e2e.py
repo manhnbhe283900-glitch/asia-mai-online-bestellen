@@ -74,6 +74,19 @@ def local_server(env):
                 process.wait()
 
 
+def ready(pw, env, password=None):
+    api = pw.request.new_context(base_url=ORIGIN)
+    try:
+        if password:
+            assert api.post("/api/admin/login", data={"password": password}).ok
+            assert api.post("/api/admin/heartbeat", data={"sound": True}).ok
+        assert api.post("/api/print/heartbeat",
+                        headers={"Authorization": "Bearer " + env["PRINT_TOKEN"]},
+                        data={"selected": "Test", "printers": ["Test"], "ready": True, "width": 80}).ok
+    finally:
+        api.dispose()
+
+
 def customer_page(browser, width, height, errors):
     page = browser.new_page(viewport={"width": width, "height": height}, locale="de-DE",
                             timezone_id="Asia/Ho_Chi_Minh")
@@ -305,6 +318,7 @@ def main():
         env = test_environment(Path(tmp), password)
         errors = []
         with local_server(env):
+            ready(pw, env, password)
             chromium = os.getenv("CHROMIUM_PATH") or shutil.which("chromium")
             browser = pw.chromium.launch(executable_path=chromium)
             try:

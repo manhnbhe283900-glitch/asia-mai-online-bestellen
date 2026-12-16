@@ -182,6 +182,7 @@ def main():
                 login(page, password)
                 media(page)
                 settings(page)
+                e2e.ready(pw, env)
                 acceptance(page)
                 press(page, "Menü öffnen")
                 press(page, "Abmelden")

@@ -25,10 +25,10 @@ async function matches(password, hash) {
   const actual = await scrypt(password, Buffer.from(salt, 'hex'), 64, settings)
   return crypto.timingSafeEqual(actual, Buffer.from(key, 'hex'))
 }
-export function sessions(db, adminHash, secure) {
+export function sessions(db, adminHash, secure, now) {
   const cookie = secure ? '__Host-mai' : 'mai_session'
   const options = { httpOnly: true, secure, sameSite: 'strict', path: '/' }
-  const ttl = 12 * 3600 * 1000
+  const ttl = 16 * 3600 * 1000
   const fingerprint = digest(adminHash)
   const key = (req) =>
     digest(
@@ -38,12 +38,15 @@ export function sessions(db, adminHash, secure) {
         .find((x) => x.startsWith(cookie + '='))
         ?.split('=')[1] || '',
     )
-  function loggedIn(req) {
-    return !!db
-      .prepare('SELECT 1 FROM sessions WHERE hash=? AND expires>? AND credential=?')
-      .get(key(req), Date.now(), fingerprint)
+  function valid(id) {
+    return db
+      .prepare('SELECT expires FROM sessions WHERE hash=? AND expires>? AND credential=?')
+      .get(id, +now(), fingerprint)?.expires
   }
+  const loggedIn = (req) => !!valid(key(req))
   return {
+    key,
+    valid,
     loggedIn,
     guard(req, res, next) {
       if (!loggedIn(req)) throw new Problem('Bitte erneut anmelden.', 401)
@@ -54,7 +57,7 @@ export function sessions(db, adminHash, secure) {
         throw new Problem('Anmeldung fehlgeschlagen.', 401)
       const token = crypto.randomBytes(32).toString('hex')
       db.prepare('DELETE FROM sessions WHERE hash=?').run(key(req))
-      db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(token), Date.now() + ttl, fingerprint)
+      db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(token), +now() + ttl, fingerprint)
       res.cookie(cookie, token, { ...options, maxAge: ttl }).json({ ok: true })
     },
     logout(req, res) {

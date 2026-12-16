@@ -1,3 +1,4 @@
+import { held } from './operations.js'
 import { check } from './validate.js'
 import { transaction, config } from './db.js'
 import { fullOrder } from './orders.js'
@@ -27,16 +28,29 @@ function sample(now) {
 export function claim(db, body, now) {
   return transaction(db, () => {
     if (body.ready === false) {
-      const allowed =
+      const row =
         Number.isSafeInteger(body.waitingId) &&
-        !!db
-          .prepare("UPDATE print_jobs SET claimed=? WHERE id=? AND status='claimed'")
-          .run(now.toISOString(), body.waitingId).changes
-      return { job: null, allowed }
+        db
+          .prepare(
+            "SELECT id,order_id,released,created AS createdAt FROM print_jobs WHERE id=? AND status='claimed'",
+          )
+          .get(body.waitingId)
+      if (!row) return { job: null, allowed: false }
+      if (row.order_id && held(row, fullOrder(db, row.order_id), now)) {
+        db.prepare(
+          "UPDATE print_jobs SET status='unknown',error='Freigabe erloschen. Ausgabe prüfen.' WHERE id=?",
+        ).run(row.id)
+        return { job: null, allowed: false }
+      }
+      db.prepare('UPDATE print_jobs SET claimed=? WHERE id=?').run(now.toISOString(), row.id)
+      return { job: null, allowed: true }
     }
     const row = db
-      .prepare("SELECT id,order_id FROM print_jobs WHERE status='queued' ORDER BY id LIMIT 1")
-      .get()
+      .prepare(
+        "SELECT id,order_id,released,created AS createdAt FROM print_jobs WHERE status='queued' ORDER BY id",
+      )
+      .all()
+      .find((j) => !j.order_id || !held(j, fullOrder(db, j.order_id), now))
     if (!row) return { job: null }
     const { printer, site } = config(db)
     const order = row.order_id ? fullOrder(db, row.order_id) : sample(now)

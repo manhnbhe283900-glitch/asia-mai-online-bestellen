@@ -83,6 +83,17 @@ class WindowsPrinter:
         flags = win32print.PRINTER_ENUM_LOCAL | win32print.PRINTER_ENUM_CONNECTIONS
         return sorted(row["pPrinterName"] for row in win32print.EnumPrinters(flags, None, 4))
 
+    def health(self, profile):
+        name = profile.get("name") or self.fallback
+        try:
+            available, height, dpi_x, dpi_y = preflight(name)
+            width = profile["width"]
+            nominal = 48 if width == 58 else 72
+            ready = nominal - 5 <= available * 25.4 / dpi_x <= width + 2 and height >= dpi_y
+            return name, ready
+        except Exception:
+            return name, False
+
     def prepare(self, job):
         config = job["printer"]
         name = config.get("name") or self.fallback

@@ -55,6 +55,7 @@ export function open(file = dbPath) {
 export function config(db) {
   const row = db.prepare('SELECT version,content FROM settings WHERE id=1').get()
   const saved = JSON.parse(row.content)
+  saved.timeoutSeconds ??= 120
   saved.site.picks ??= ['13', '6', '66', '41a']
   return { ...saved, version: row.version }
 }

@@ -1,3 +1,4 @@
+import { late, held } from './operations.js'
 import { config, transaction } from './db.js'
 import { parseOrder, check, Problem } from './validate.js'
 import { digest } from './auth.js'
@@ -50,14 +51,12 @@ function quote(cfg, { mode, items, customer, total }) {
   )
   return { items: lines, total: amount }
 }
-export function job(db, id, now, original = false) {
-  db.prepare("INSERT INTO print_jobs(order_id,status,created,original) VALUES(?,'queued',?,?)").run(
-    id,
-    now.toISOString(),
-    Number(original),
-  )
+export function job(db, id, now, original = false, reviewed = false) {
+  db.prepare(
+    "INSERT INTO print_jobs(order_id,status,created,original,released) VALUES(?,'queued',?,?,?)",
+  ).run(id, now.toISOString(), Number(original), reviewed ? now.toISOString() : null)
 }
-export function placeOrder(db, raw, now, sendMail) {
+export function placeOrder(db, raw, now, sendMail, reception) {
   const order = parseOrder(raw)
   const hash = digest(JSON.stringify(order))
   return transaction(db, () => {
@@ -73,6 +72,12 @@ export function placeOrder(db, raw, now, sendMail) {
       return JSON.parse(prior.response)
     }
     const cfg = config(db)
+    check(
+      reception.snapshot(cfg, now).accepting,
+      'Online-Bestellungen sind vorübergehend nicht möglich. Bitte anrufen: ' +
+        cfg.site.restaurant.phone,
+      423,
+    )
     check(
       order.version === cfg.version,
       'Die Speisekarte wurde aktualisiert. Bitte Seite neu laden und Bestellung prüfen.',
@@ -118,10 +123,49 @@ const transitions = {
   reject: ['pending', 'rejected'],
   complete: ['accepted', 'completed'],
 }
-export function action(db, id, op, now) {
+export function action(db, id, op, now, body = {}) {
   transaction(db, () => {
+    const row = db.prepare('SELECT * FROM sales WHERE id=?').get(id)
+    check(row, 'Bestellung nicht gefunden.', 404)
+    const order = fromRow(row)
+    const current = db
+      .prepare(
+        'SELECT id,status,created AS createdAt,released FROM print_jobs WHERE order_id=? ORDER BY id DESC LIMIT 1',
+      )
+      .get(id)
+    const needsReview = review(order, current, now)
+    check(
+      !needsReview || body.reviewed === true,
+      'Verspätete Bestellung. Bitte zuerst Zeit und Ausgabe prüfen.',
+      409,
+    )
+    if (op === 'release') {
+      check(
+        current?.id === body.jobId &&
+          current.status === 'queued' &&
+          held(current, order, now) &&
+          body.reviewed === true,
+        'Druckauftrag ist nicht mehr angehalten.',
+        409,
+      )
+      db.prepare('UPDATE print_jobs SET released=? WHERE id=?').run(now.toISOString(), current.id)
+      return
+    }
+    if (op === 'complete' && ['claimed', 'queued'].includes(current?.status) && body.manual === true) {
+      check(
+        current.id === body.jobId && current.status === 'queued' && body.reviewed === true,
+        'Druckauftrag ist bereits unterwegs.',
+        409,
+      )
+      db.prepare(
+        "UPDATE print_jobs SET status='failed',error='Manuell erledigt. Kein automatischer Druck.' WHERE id=?",
+      ).run(current.id)
+    } else if (op === 'complete' && current?.status === 'queued') {
+      check(!held(current, order, now), 'Druckauftrag zuerst prüfen.', 409)
+    }
     if (op === 'reprint') {
-      const order = db.prepare('SELECT status FROM sales WHERE id=?').get(id)
+      if (body.jobId !== undefined)
+        check(body.jobId === current?.id, 'Druckauftrag wurde bereits bearbeitet.', 409)
       check(
         ['completed', 'accepted'].includes(order?.status),
         'Nachdruck erst nach Annahme möglich.',
@@ -134,14 +178,14 @@ export function action(db, id, op, now) {
         'Druckauftrag ist bereits unterwegs.',
         409,
       )
-      job(db, id, now)
+      job(db, id, now, false, true)
       return
     }
     check(Object.hasOwn(transitions, op), 'Aktion unbekannt.', 404)
     const [from, to] = transitions[op]
     const { changes } = db.prepare('UPDATE sales SET status=? WHERE id=? AND status=?').run(to, id, from)
     check(changes, 'Diese Bestellung wurde bereits bearbeitet oder ist nicht verfügbar.', 409)
-    if (op === 'accept') job(db, id, now, true)
+    if (op === 'accept') job(db, id, now, true, needsReview)
   })
 }
 function fromRow(row) {
@@ -157,7 +201,16 @@ function fromRow(row) {
 export function fullOrder(db, id) {
   return fromRow(db.prepare('SELECT * FROM sales WHERE id=?').get(id))
 }
-export function list(db, q) {
+function review(order, job, now) {
+  if (order.status === 'pending') return late(order, now)
+  if (job && ['queued', 'claimed'].includes(job.status) && held(job, order, now)) return true
+  return (
+    order.status === 'accepted' &&
+    (['unknown', 'failed'].includes(job?.status) ||
+      (order.timing.type !== 'now' && Date.parse(order.dueAt) <= +now))
+  )
+}
+export function list(db, q, now) {
   const keyword = String(q || '')
     .trim()
     .toLowerCase()
@@ -170,13 +223,34 @@ export function list(db, q) {
         .all(keyword, keyword)
     : db
         .prepare(
-          "SELECT * FROM sales WHERE status IN ('pending','accepted') OR id IN (SELECT id FROM sales ORDER BY id DESC LIMIT 500) ORDER BY id DESC",
+          "SELECT * FROM sales WHERE status IN ('pending','accepted') OR id IN (SELECT id FROM sales ORDER BY id DESC LIMIT 500) OR id IN (SELECT order_id FROM print_jobs WHERE status IN ('queued','claimed')) ORDER BY id DESC",
         )
         .all()
   const jobs = db
     .prepare(
-      'SELECT id,order_id AS orderId,status,created AS createdAt,error FROM print_jobs ORDER BY id DESC LIMIT 800',
+      'SELECT id,order_id AS orderId,status,created AS createdAt,error,released FROM print_jobs WHERE id IN (SELECT id FROM print_jobs ORDER BY id DESC LIMIT 800) OR id IN (SELECT MAX(id) FROM print_jobs GROUP BY order_id) ORDER BY id DESC',
     )
     .all()
-  return { orders: rows.map(fromRow), jobs }
+  const latest = new Map()
+  for (const j of jobs) if (!latest.has(j.orderId)) latest.set(j.orderId, j)
+  const orders = rows
+    .map((row) => {
+      const order = fromRow(row)
+      const job = latest.get(order.id)
+      order.review = review(order, job, now)
+      order.held = job?.status === 'queued' && held(job, order, now)
+      order.minutes = Math.max(0, Math.floor((+now - Date.parse(order.createdAt)) / 60000))
+      return order
+    })
+    .sort((a, b) =>
+      a.status === 'pending'
+        ? b.status === 'pending'
+          ? a.id - b.id
+          : -1
+        : b.status === 'pending'
+          ? 1
+          : Number(b.review) - Number(a.review) || b.id - a.id,
+    )
+  const visible = new Set(orders.map((o) => o.id))
+  return { orders, jobs: jobs.filter((j, i) => i < 800 || visible.has(j.orderId)) }
 }

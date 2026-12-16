@@ -32,9 +32,10 @@ setInterval(
 ).unref()
 const server = app.listen(Number(PORT), HOST, () => console.log('ASIA MAI · Port ' + PORT))
 for (const signal of ['SIGINT', 'SIGTERM'])
-  process.on(signal, () =>
+  process.on(signal, () => {
     server.close(() => {
       db.close()
       process.exit(0)
-    }),
-  )
+    })
+    server.closeAllConnections()
+  })

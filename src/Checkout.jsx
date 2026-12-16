@@ -686,7 +686,11 @@ function Review({
           <Total amount={total} />
           <p>{mode === 'delivery' ? 'Barzahlung bei Lieferung' : 'Bezahlung bei Abholung'}</p>
         </div>
-        <button className="ck-action" type="submit" disabled={busy || !timing || !!invalidTime}>
+        <button
+          className="ck-action"
+          type="submit"
+          disabled={busy || shop.schedule.paused || !timing || !!invalidTime}
+        >
           {busy ? 'Wird übermittelt …' : 'Zahlungspflichtig bestellen'}
         </button>
       </footer>
@@ -972,10 +976,14 @@ export default function Checkout({ shop, action, onUpdate, onBrowse, onClose }) 
     <>
       {!!stage && (
         <Sheet stage={stage} title={titles[stage]} back={back} close={close} busy={busy}>
-          {stage === 'paused' && (
+          {(stage === 'paused' ||
+            (shop.schedule.paused && ['review', 'address', 'cart'].includes(stage))) && (
             <div className="ck-content">
               <Hint warning>
-                Wir nehmen zurzeit keine Bestellungen an. Bitte versuche es später erneut.
+                Online-Bestellungen sind vorübergehend nicht möglich. Bitte anrufen{' '}
+                <a href={'tel:' + shop.availability.phone.replace(/[^+0-9]/g, '')}>
+                  {shop.availability.phone}
+                </a>
               </Hint>
             </div>
           )}

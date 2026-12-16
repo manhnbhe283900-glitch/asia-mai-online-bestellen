@@ -1,3 +1,4 @@
+import { reception } from './operations.js'
 import express from 'express'
 import helmet from 'helmet'
 import { rateLimit } from 'express-rate-limit'
@@ -21,12 +22,21 @@ export function createApp({
   mediaDir = mediaPath,
   origin = '',
   trustProxy = false,
+  production = process.env.NODE_ENV === 'production',
 }) {
   if (!validHash(adminHash)) throw Error('ADMIN_HASH fehlt oder ist ungültig. Siehe npm run password.')
   const secure = origin.startsWith('https://')
   const printConfigured = printToken.length >= 32
-  const session = sessions(db, adminHash, secure)
-  const device = { lastSeen: null, status: '', printers: [] }
+  const session = sessions(db, adminHash, secure, now)
+  const monitor = reception(db, session, production || printConfigured)
+  const clients = new Set()
+  const notify = () => {
+    for (const tick of clients) tick()
+  }
+  const available = (cfg) => ({
+    accepting: monitor.snapshot(cfg, now()).accepting,
+    phone: cfg.site.restaurant.phone,
+  })
   const adminConfig = () => ({ ...config(db), smtpConfigured, printConfigured })
   const app = express()
   app.disable('x-powered-by')
@@ -77,9 +87,12 @@ export function createApp({
   app.use('/api/admin/config', express.json({ limit: '2mb', inflate: false }))
   app.use('/api', express.json({ limit: '128kb', inflate: false }))
   app.get('/api/health', (req, res) => res.json({ ok: !!db.prepare('SELECT 1').get() }))
+  app.get('/api/availability', (req, res) => res.json(available(config(db))))
   app.get('/api/shop', limit(150), (req, res) => {
-    const { menu, zones, site, schedule, version } = config(db)
+    const cfg = config(db)
+    const { menu, zones, site, schedule, version } = cfg
     res.json({
+      availability: available(cfg),
       menu: menu
         .map((c) => ({ ...c, items: c.items.filter((i) => i.active) }))
         .filter((c) => c.items.length),
@@ -93,9 +106,10 @@ export function createApp({
       now: now().toISOString(),
     })
   })
-  app.post('/api/orders', limit(15, 5 * 60000), (req, res) =>
-    res.status(201).json(placeOrder(db, req.body, now(), smtpConfigured)),
-  )
+  app.post('/api/orders', limit(15, 5 * 60000), (req, res) => {
+    res.status(201).json(placeOrder(db, req.body, now(), smtpConfigured, monitor))
+    notify()
+  })
   app.use('/api/print', limit(180), (req, res, next) => {
     check(
       printConfigured && same(req.headers.authorization || '', 'Bearer ' + printToken),
@@ -105,17 +119,17 @@ export function createApp({
     check(!!req.body, 'Daten fehlen.')
     next()
   })
+  app.post('/api/print/heartbeat', (req, res) => {
+    const { name, width } = config(db).printer
+    monitor.printer(req.body, now(), { name, width })
+    res.json({ name, width })
+  })
   app.post('/api/print/claim', (req, res) => {
-    const body = req.body
-    device.printers = Array.isArray(body.printers)
-      ? body.printers.filter((n) => typeof n === 'string' && n.length <= 300).slice(0, 80)
-      : []
-    device.status = String(body.status || '').slice(0, 240)
-    device.lastSeen = now().toISOString()
-    res.json(claim(db, body, now()))
+    res.json(claim(db, req.body, now()))
   })
   app.post('/api/print/:id/result', (req, res) => {
     result(db, Number(req.params.id), req.body)
+    notify()
     res.json({ ok: true })
   })
   const admin = express.Router()
@@ -123,6 +137,38 @@ export function createApp({
   admin.post('/login', limit(8, 10 * 60000), session.login)
   admin.use(session.guard)
   admin.post('/logout', session.logout)
+  // No customer data on this stream. A live socket alone is never a heartbeat.
+  admin.get('/events', (req, res) => {
+    res.set({
+      'Content-Type': 'text/event-stream',
+      'X-Accel-Buffering': 'no',
+      'Cache-Control': 'no-store, no-transform',
+    })
+    res.flushHeaders()
+    function tick() {
+      if (!session.loggedIn(req)) return res.end('event: expired\ndata: 1\n\n')
+      if (!res.writableNeedDrain) res.write('data: refresh\n\n')
+    }
+    const timer = setInterval(tick, 10000)
+    clients.add(tick)
+    res.on('close', () => {
+      clearInterval(timer)
+      clients.delete(tick)
+    })
+    tick()
+  })
+  function snapshot(req) {
+    const instant = now()
+    return {
+      ...list(db, req.query.q, instant),
+      ...monitor.snapshot(config(db), instant),
+      expires: session.valid(session.key(req)),
+    }
+  }
+  admin.post('/heartbeat', (req, res) => {
+    monitor.dashboard(req, req.body, now())
+    res.json(snapshot(req))
+  })
   admin.get('/config', (req, res) => res.json(adminConfig()))
   admin.put('/config', (req, res) => {
     const cfg = parseConfig(req.body)
@@ -144,6 +190,7 @@ export function createApp({
       )
     })
     res.json(adminConfig())
+    notify()
   })
   admin.get('/media', (req, res) =>
     res.json({ media: db.prepare('SELECT * FROM media ORDER BY rowid DESC').all() }),
@@ -158,9 +205,10 @@ export function createApp({
     const photo = await encode(req.file.buffer, name, mediaDir)
     res.status(201).json(storeMedia(db, photo))
   })
-  admin.get('/orders', (req, res) => res.json({ ...list(db, req.query.q), device }))
+  admin.get('/orders', (req, res) => res.json(snapshot(req)))
   admin.post('/orders/:id/:action', (req, res) => {
-    action(db, Number(req.params.id), req.params.action, now())
+    action(db, Number(req.params.id), req.params.action, now(), req.body)
+    notify()
     res.json({ ok: true })
   })
   admin.post('/testprint', (req, res) => {

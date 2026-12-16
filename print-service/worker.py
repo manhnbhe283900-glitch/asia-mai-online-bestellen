@@ -34,6 +34,10 @@ class Server:
         with self.opener.open(request, timeout=12) as res:
             return json.loads(res.read(8 * 1024 * 1024))
 
+    def heartbeat(self, printers, selected="", width=None, ready=False):
+        return self.post("heartbeat", {"printers": printers, "selected": selected,
+                                       "width": width, "ready": ready})
+
     def claim(self, printers, status, ready):
         return self.post("claim", {"printers": printers, "status": status, "ready": ready})["job"]
 
@@ -116,6 +120,7 @@ class Journal:
 class Worker:
     def __init__(self, journal, server, adapter):
         self.journal, self.server, self.adapter = journal, server, adapter
+        self.profile = None
         self.journal.resume()
 
     def still_held(self, number, status):
@@ -127,16 +132,33 @@ class Worker:
             self.journal.confirm(number)
         return False
 
+    def heartbeat(self, printers):
+        # Never interpret a list of installed devices as evidence of readiness.
+        if self.profile is None:
+            self.profile = self.server.heartbeat(printers)
+        selected, ok = self.adapter.health(self.profile)
+        ready = bool(ok and selected in printers)
+        profile = self.server.heartbeat(printers, selected, self.profile["width"], ready)
+        if profile != self.profile:
+            self.profile = profile
+            return False
+        return ready
+
     def tick(self):
+        try:
+            printers = self.adapter.printers()
+        except Exception:
+            printers = []
+        ready = self.heartbeat(printers)
         # Never claim a second job while the first is waiting for its printer.
         row = self.journal.next()
         deferred = row is not None
         if row is None:
-            printers = self.adapter.printers()
-            job = self.server.claim(printers, "Bereit" if printers else "Kein Drucker installiert",
-                                    ready=bool(printers))
+            if not ready:
+                return "Drucker oder Papier prüfen."
+            job = self.server.claim(printers, "Bereit", ready=True)
             if job is None:
-                return "Bereit" if printers else "Kein Drucker installiert"
+                return "Bereit"
             self.journal.receive(job)
             row = self.journal.next()
 
@@ -150,16 +172,23 @@ class Worker:
             expired = f"Auftrag {number} nicht mehr freigegeben. Ausgabe prüfen."
             if deferred and not self.still_held(number, state):
                 return expired
+            if not ready:
+                return state
             try:
                 # The adapter must not send anything to the printer here.
                 submission = self.adapter.prepare(self.journal.payload(row))
             except PrinterUnavailable:
+                self.server.heartbeat(printers)
                 if not deferred and not self.still_held(number, state):
                     return expired
                 return state
             except Exception:
                 self.journal.finish(number, "failed", "Bon konnte nicht vorbereitet werden.", "waiting")
             else:
+                # Rendering or Windows I/O may take minutes. Confirm that this
+                # specific claim is still valid immediately before submission.
+                if not self.still_held(number, state):
+                    return expired
                 # Commit *before* the first possible side effect. A crash from
                 # this point on is ambiguous and requires a human decision.
                 if self.journal.begin(number):

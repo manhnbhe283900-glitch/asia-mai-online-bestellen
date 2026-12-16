@@ -40,6 +40,9 @@ class TestPrinter:
     def printers(self):
         return ["Testdrucker"]
 
+    def health(self, profile):
+        return "Testdrucker", True  # Loss after successful preflight.
+
     def prepare(self, job):
         if not self.online:
             raise PrinterUnavailable()
@@ -76,6 +79,8 @@ def check(url, root, env):
             return json.load(response)
 
     request("admin/login", {"password": env["LOGIN"]})
+    request("admin/heartbeat", {"sound": True})
+    client.heartbeat(["Testdrucker"], "Testdrucker", 80, True)
     order = {"version": 1, "idempotencyKey": secrets.token_hex(20), "mode": "delivery",
              "customer": {"name": "Test", "phone": "040 0000", "email": "test@example.invalid",
                           "street": "Testweg", "house": "1", "zip": "21217", "area": "Meckelfeld"},

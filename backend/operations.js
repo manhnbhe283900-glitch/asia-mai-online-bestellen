@@ -1,0 +1,116 @@
+// The last positive signal must belong to this process. A restart is a
+// closed gate until the restaurant checks in again, never cached "online".
+export function reception(db, session, requirePrinter) {
+  const consoles = new Map()
+  let device = { lastSeen: null, printers: [], status: '', ready: false }
+  function dashboard(req, body, now) {
+    const id = session.key(req)
+    const tab = String(body?.tab || 'default').slice(0, 64)
+    consoles.set(id + ':' + tab, { id, seen: +now, sound: body?.sound === true })
+  }
+  function printer(body, now, profile) {
+    const printers = Array.isArray(body.printers)
+      ? body.printers.filter((n) => typeof n === 'string' && n.length <= 300).slice(0, 80)
+      : []
+    const selected = String(body.selected || '').slice(0, 300)
+    const ready =
+      !!selected &&
+      body.ready === true &&
+      printers.includes(selected) &&
+      profile.width === body.width &&
+      (!profile.name || selected === profile.name)
+    device = {
+      lastSeen: now.toISOString(),
+      printers,
+      selected,
+      width: body.width,
+      ready,
+      status: ready ? 'Bereit' : 'Drucker oder Papier prüfen.',
+    }
+  }
+  function snapshot(cfg, now) {
+    const ttl = cfg.timeoutSeconds * 1000
+    const recent = (ms) => ms != null && +now >= ms && +now - ms < ttl
+    let last = null,
+      audible = false
+    for (const [key, c] of consoles) {
+      if (!session.valid(c.id) || +now - c.seen >= 900000) {
+        consoles.delete(key)
+        continue
+      }
+      last = Math.max(last || 0, c.seen)
+      if (recent(c.seen) && c.sound) audible = true
+    }
+    const online = !!device.lastSeen && recent(Date.parse(device.lastSeen))
+    const ready =
+      online &&
+      device.ready &&
+      device.width === cfg.printer.width &&
+      (!cfg.printer.name || device.selected === cfg.printer.name)
+    const review = unresolved(db, now, requirePrinter)
+    const reason = cfg.schedule.paused
+      ? 'paused'
+      : !audible
+        ? 'dashboard'
+        : requirePrinter && !ready
+          ? 'printer'
+          : review
+            ? 'review'
+            : ''
+    return {
+      now: now.toISOString(),
+      accepting: !reason,
+      reason,
+      review,
+      requirePrinter,
+      dashboard: {
+        online: recent(last),
+        lastSeen: last == null ? null : new Date(last).toISOString(),
+        audible,
+      },
+      device: { ...device, online, ready },
+    }
+  }
+  return { dashboard, printer, snapshot }
+}
+
+// A fixed safety limit for unattended tickets, independent of how long
+// the owner allows a connection to recover. "Sofort" has due === created.
+const limit = 120000
+export function late(order, now, since = order.createdAt) {
+  return (
+    +now - Date.parse(since) >= limit ||
+    (order.timing.type !== 'now' &&
+      Date.parse(since) < Date.parse(order.dueAt) &&
+      +now >= Date.parse(order.dueAt))
+  )
+}
+export function held(job, order, now) {
+  return (
+    late(order, now, job.released || job.createdAt) ||
+    (!job.released && order.timing.type !== 'now' && +now >= Date.parse(order.dueAt))
+  )
+}
+function unresolved(db, now, requirePrinter) {
+  const before = new Date(+now - limit).toISOString()
+  const at = now.toISOString()
+  const pending = db
+    .prepare(
+      `SELECT count(*) AS n FROM sales WHERE status='pending'
+    AND (created<=? OR (due<>created AND due<=?))`,
+    )
+    .get(before, at).n
+  if (!requirePrinter) return pending
+  return (
+    pending +
+    db
+      .prepare(
+        `SELECT count(*) AS n FROM print_jobs j JOIN sales s ON s.id=j.order_id
+    WHERE j.id=(SELECT max(id) FROM print_jobs WHERE order_id=s.id)
+    AND ((s.status='accepted' AND j.status IN ('failed','unknown'))
+      OR (j.status IN ('queued','claimed') AND (coalesce(j.released,j.created)<=?
+        OR (s.due<>s.created AND s.due<=? AND (j.released IS NULL OR j.released<s.due)))))`,
+      )
+      .get(before, at).n
+  )
+}

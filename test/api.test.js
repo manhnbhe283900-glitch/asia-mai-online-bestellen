@@ -19,7 +19,7 @@ const fixed = (at) => ({ type: 'fixed', at })
 
 // Each fixture owns its SQLite connection and a loopback-only random port.
 // No server timer, SMTP service, Windows device or real customer is involved.
-async function fixture(t, file = ':memory:') {
+async function fixture(t, file = ':memory:', online = true) {
   const db = open(file)
   let clock = '2026-12-16T17:07:00.000Z'
   const app = createApp({ db, adminHash, printToken, now: () => new Date(clock), limits: false })
@@ -64,6 +64,19 @@ async function fixture(t, file = ':memory:') {
     return (path, body, options = {}) =>
       api('/admin' + path, body, { ...options, headers: { cookie, ...options.headers } })
   }
+  const pulse = (ready = true) =>
+    api(
+      '/print/heartbeat',
+      { printers: ['Testdrucker'], selected: 'Testdrucker', width: 80, ready },
+      { headers: printer },
+    )
+  async function connect() {
+    const admin = await login()
+    await pulse()
+    await admin('/heartbeat', { sound: true })
+    return admin
+  }
+  if (online) await connect()
   const shop = await api('/shop')
   const order = (changes) => ({
     idempotencyKey: crypto.randomUUID(),
@@ -82,6 +95,8 @@ async function fixture(t, file = ':memory:') {
   return {
     db,
     close,
+    connect,
+    pulse,
     api,
     deny,
     login,
@@ -279,23 +294,29 @@ test('expensive planned orders require an explicit decision, acceptance prints i
 })
 
 test('scheduled lunch is validated at receipt time, even when submitted during closed hours', async (t) => {
-  const { order, deny, api, at, login } = await fixture(t)
+  const { order, deny, api, at, login, connect, claim, result } = await fixture(t)
   const lunch = order({ items: [item('M5')], total: 900 })
   await deny('/orders', lunch)
   await deny('/orders', { ...lunch, timing: fixed('2026-12-17T14:00:00.000Z') })
   await deny('/orders', { ...lunch, timing: fixed('2026-12-20T11:30:00.000Z') })
   at('2026-12-16T20:01:00Z')
   await deny('/orders', order())
+  await connect()
   const tomorrow = { ...lunch, timing: fixed('2026-12-17T11:30:00.000Z') }
   assert.deepEqual(await api('/orders', tomorrow), { status: 'accepted', total: 900 })
+  await result((await claim()).id, 'printed')
   at('2026-12-17T12:05:00Z')
+  await connect()
   assert.equal((await api('/orders', order({ items: [item('M5')], total: 900 }))).status, 'accepted')
+  await result((await claim()).id, 'printed')
   at('2026-12-17T13:20:00Z')
+  await connect()
   await deny(
     '/orders',
     order({ items: [item('M5')], total: 900, timing: { type: 'relative', minutes: 15 } }),
   )
   at('2026-12-17T14:00:00Z')
+  await connect()
   await deny(
     '/orders',
     order({ mode: 'delivery', customer: delivery, items: [item('1', 3)], total: 1650 }),
@@ -321,6 +342,8 @@ test('a disconnected printer retains queued jobs, ambiguous claims and failed pr
   const reprint = '/orders/' + orders[0].id + '/reprint'
   assert.equal(jobs[0].status, 'queued')
   at('2026-12-16T17:37:00.000Z')
+  assert.equal(await claim(), null)
+  await admin('/orders/' + orders[0].id + '/release', { jobId: jobs[0].id, reviewed: true })
   const job = await claim()
   assert.equal(job.id, jobs[0].id)
   assert.match(job.html, /LIEFERUNG/)
@@ -334,7 +357,7 @@ test('a disconnected printer retains queued jobs, ambiguous claims and failed pr
   assert.equal((await admin('/orders')).jobs[0].status, 'unknown')
   assert.equal(await claim(), null)
   for (const state of ['failed', 'unknown', 'printed']) {
-    await admin(reprint, {})
+    await admin(reprint, { reviewed: true })
     const next = await claim()
     assert.notEqual(next.id, job.id)
     await result(next.id, state)
@@ -480,4 +503,154 @@ test('throttling blocks repeated submissions before creating orders', async (t) 
     assert.ok((await r.json()).error)
   }
   assert.equal(db.prepare('SELECT count(*) n FROM sales').get().n, 0)
+})
+
+const start = Date.parse('2026-12-16T17:07:00Z')
+const after = (seconds) => new Date(start + seconds * 1000).toISOString()
+test('40 / 50 / 35 EUR FIFO, immediate 30 EUR alongside pending sales and racing claims', async (t) => {
+  const { connect, api, order, claim, result } = await fixture(t, ':memory:', false)
+  const admin = await connect()
+  const cfg = await admin('/config')
+  cfg.menu.flatMap((c) => c.items).find((i) => i.id === '1').pickup = 500
+  const { version } = await admin('/config', cfg, { method: 'PUT' })
+  const sale = (name, n) =>
+    order({ version, items: [item('1', n)], total: n * 500, customer: { ...customer, name } })
+  const sales = [sale('A', 8), sale('B', 10), sale('C', 7), sale('D', 6)]
+  for (const s of sales.slice(0, 3)) assert.equal((await api('/orders', s)).status, 'pending')
+  assert.equal(await claim(), null)
+  await Promise.all([...sales, sales[3]].map((s) => api('/orders', s)))
+  const queue = async () =>
+    (await admin('/orders')).orders.filter((o) => o.status === 'pending').map((o) => o.total)
+  assert.deepEqual(await queue(), [4000, 5000, 3500])
+  const data = await admin('/orders')
+  assert.equal(data.orders.length, 4)
+  assert.equal(data.jobs.length, 1)
+  assert.equal(data.jobs[0].orderId, 4)
+  const auto = await claim()
+  await result(auto.id, 'printed')
+  await Promise.all([1, 2].map(() => admin('/orders/1/accept', {}, { ok: [200, 409] })))
+  assert.deepEqual(await queue(), [5000, 3500])
+  await admin('/orders/2/reject', {})
+  assert.deepEqual(await queue(), [3500])
+  await admin('/orders/3/accept', {})
+  assert.deepEqual(await queue(), [])
+  const jobs = (await Promise.all(Array.from({ length: 8 }, claim))).filter(Boolean)
+  assert.equal(new Set(jobs.map((j) => j.id)).size, 2)
+  assert.equal(jobs.length, 2)
+  assert.deepEqual((await admin('/orders')).jobs.map((j) => j.orderId).sort(), [1, 3, 4])
+})
+test('heartbeat independent of user input for 12 h, session hard expiry and immediate logout', async (t) => {
+  const { api, at, connect, login, pulse } = await fixture(t, ':memory:', false)
+  const admin = await connect()
+  const available = async () => (await api('/availability')).accepting
+  for (let second = 60; second <= 43200; second += 60) {
+    at(after(second))
+    await pulse()
+    const signal = await admin('/heartbeat', { sound: true })
+    assert.equal(signal.accepting, true)
+    assert.equal(signal.expires, start + 16 * 3600 * 1000)
+  }
+  at(after(16 * 3600 - 5))
+  await pulse()
+  assert.equal((await admin('/heartbeat', { sound: true })).accepting, true)
+  at(after(16 * 3600))
+  await admin('/heartbeat', { sound: true }, { ok: [401] })
+  assert.equal(await available(), false)
+  const next = await login()
+  await next('/heartbeat', { sound: true })
+  assert.equal(await available(), true)
+  await next('/logout', {})
+  assert.equal(await available(), false)
+})
+test('sound, printer, timeout, manual pause and backend order guard are independent', async (t) => {
+  const { api, login, order, pulse, at } = await fixture(t, ':memory:', false)
+  const admin = await login()
+  const blocked = async () => {
+    assert.equal((await api('/availability')).accepting, false)
+    assert.match((await api('/orders', order(), { ok: [423] })).error, /anrufen/)
+  }
+  await blocked()
+  await pulse()
+  await admin('/heartbeat', { sound: false })
+  await blocked()
+  assert.equal((await admin('/heartbeat', { sound: true })).accepting, true)
+  await pulse(false)
+  await blocked()
+  await pulse()
+  at(after(119))
+  assert.equal((await api('/availability')).accepting, true)
+  await pulse()
+  at(after(120))
+  await blocked()
+  await admin('/heartbeat', { sound: true })
+  at(after(239))
+  await admin('/heartbeat', { sound: true })
+  await blocked()
+  const cfg = await admin('/config')
+  assert.equal(cfg.timeoutSeconds, 120)
+  cfg.timeoutSeconds = 29
+  await admin('/config', cfg, { method: 'PUT', ok: false })
+  cfg.timeoutSeconds = 60
+  const saved = await admin('/config', cfg, { method: 'PUT' })
+  await pulse()
+  at(after(299))
+  await blocked()
+  saved.schedule.paused = true
+  await admin('/config', saved, { method: 'PUT' })
+  await pulse()
+  assert.equal((await admin('/heartbeat', { sound: true })).reason, 'paused')
+  await blocked()
+})
+for (const minutes of [5, 30, 120]) {
+  test(
+    'outage ' + minutes + ' minutes: replay-safe checkout, explicit review of each delayed order',
+    async (t) => {
+      const { api, order, connect, at, claim, result, pulse } = await fixture(t, ':memory:', false)
+      const admin = await connect()
+      const first = order({ timing: { type: 'relative', minutes: 15 } })
+      const original = await api('/orders', first)
+      await api('/orders', order({ items: [item('1', 8)], total: 3920 }))
+      at(after(minutes * 60))
+      assert.deepEqual(await api('/orders', first), original)
+      await api('/orders', order(), { ok: [423] })
+      await pulse()
+      const state = await admin('/heartbeat', { sound: true })
+      assert.equal(state.review, 2)
+      assert.equal(state.reason, 'review')
+      assert.equal(state.orders[0].minutes, minutes)
+      assert.equal(state.orders[0].review, true)
+      assert.equal(state.orders[1].held, true)
+      assert.equal(await claim(), null)
+      await admin('/orders/2/accept', {}, { ok: [409] })
+      await admin('/orders/2/reject', { reviewed: true })
+      await admin('/orders/1/release', { reviewed: true, jobId: 42 }, { ok: [409] })
+      await admin('/orders/1/release', { reviewed: true, jobId: 1 })
+      await admin('/orders/1/release', { reviewed: true, jobId: 1 }, { ok: [409] })
+      const printed = await claim()
+      await result(printed.id, 'printed')
+      assert.equal(await claim(), null)
+      assert.equal((await api('/availability')).accepting, true)
+      assert.equal((await admin('/orders')).orders.length, 2)
+    },
+  )
+}
+test('loss during render denies late submission and prevents replay after restart', async (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'asia-ops-'))
+  t.after(() => rmSync(folder, { recursive: true, force: true }))
+  const file = join(folder, 'shop.db')
+  const a = await fixture(t, file, false)
+  await a.connect()
+  await a.api('/orders', a.order())
+  const job = await a.claim()
+  await a.close()
+  const b = await fixture(t, file, false)
+  b.at(after(300))
+  assert.equal((await b.api('/availability')).accepting, false)
+  const admin = await b.connect()
+  const check = await b.api('/print/claim', { waitingId: job.id, ready: false }, { headers: printer })
+  assert.equal(check.allowed, false)
+  assert.equal((await admin('/orders')).jobs[0].status, 'unknown')
+  assert.equal(await b.claim(), null)
+  await admin('/orders/1/complete', { reviewed: true })
+  assert.equal((await b.api('/availability')).accepting, true)
 })

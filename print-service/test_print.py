@@ -22,6 +22,9 @@ class MockServer:
         self.results = []
         self.ready = []
 
+    def heartbeat(self, printers, *args):
+        return {"name": "", "width": 80}
+
     def claim(self, printers, status, ready):
         self.ready.append(ready)
         if ready:
@@ -47,6 +50,9 @@ class MockPrinter:
 
     def printers(self):
         return ["Test"]
+
+    def health(self, profile):
+        return "Test", True  # Simulate the printer failing AFTER a good check.
 
     def prepare(self, job):
         if self.offline:
@@ -162,9 +168,11 @@ class WindowsAdapterTest(unittest.TestCase):
             import windows_adapter as adapter
             driver = adapter.WindowsPrinter("Test")
             job = {"id": 13, "html": "test", "printer": {"width": 58, "copies": 2}}
+            self.assertEqual(driver.health(job["printer"]), ("Test", False))
             with self.assertRaises(PrinterUnavailable):
                 driver.prepare(job)
             printer.GetPrinter.return_value["Status"] = 0
+            self.assertEqual(driver.health(job["printer"]), ("Test", True))
             with patch.object(adapter, "render", return_value=Image.new("L", (384, 1024))), \
                     patch.object(adapter.ImageWin, "Dib") as dib:
                 submit = driver.prepare(job)
