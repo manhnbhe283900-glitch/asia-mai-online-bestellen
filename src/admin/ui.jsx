@@ -56,7 +56,7 @@ export function Dialog({title, onClose, children, actions, wide, onSubmit, subti
     dialog.showModal()
     return ()=>dialog.close()
   },[])
-  return createPortal(<dialog ref={ref} className={'aDialog'+(wide?' aWide':'')} aria-labelledby={heading} onCancel={e=>{ e.preventDefault(); onClose() }}>
+  return createPortal(<dialog ref={ref} className={'aDialog'+(wide?' aWide':'')} aria-labelledby={heading} onCancel={e=>{ e.preventDefault(); e.stopPropagation(); onClose() }}>
     <form onSubmit={e=>{e.preventDefault();e.stopPropagation();onSubmit?.()}}>
       <div className="aDialogHead"><div>{subtitle && <span className="aKicker">{subtitle}</span>}<h2 id={heading}>{title}</h2></div>
         <Button title="Schließen" icon={X} onClick={onClose} tone="quiet"/>
