@@ -1,19 +1,29 @@
 // One template for the Windows renderer and the manual print preview.
 const day = new Intl.DateTimeFormat('de-DE', {
-  timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric'
+  timeZone: 'Europe/Berlin',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
 })
 const clock = new Intl.DateTimeFormat('de-DE', {
-  timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  timeZone: 'Europe/Berlin',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
 })
-const eur = new Intl.NumberFormat('de-DE', {style: 'currency', currency: 'EUR'})
+const eur = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
 const money = (cents) => eur.format(cents / 100)
-const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
-  ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]))
+const esc = (value) =>
+  String(value ?? '').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  )
 
 export function receiptHTML(order, printer = {}, now = new Date(), restaurant = {}) {
   const width = Number(printer.width) === 58 ? 58 : 80
-  const font = ['Arial','Verdana','Tahoma','Courier New'].includes(printer.font)
-    ? printer.font : 'Arial'
+  const font = ['Arial', 'Verdana', 'Tahoma', 'Courier New'].includes(printer.font)
+    ? printer.font
+    : 'Arial'
   const size = Math.min(12, Math.max(8, Number(printer.size) || 10))
   const gap = printer.compact ? '0.6mm' : '1.5mm'
   const delivery = order.mode === 'delivery'
@@ -22,21 +32,32 @@ export function receiptHTML(order, printer = {}, now = new Date(), restaurant = 
   const created = new Date(order.createdAt)
   const today = scheduled && day.format(due) === day.format(now)
   const person = order.customer
-  const address = delivery ? `<section class="address">
+  const address = delivery
+    ? `<section class="address">
     <strong>Lieferadresse</strong>
     <div>${esc(person.street)} ${esc(person.house)}</div>
     <div>${esc(person.zip)} ${esc(person.area)}</div>
-  </section>` : ''
-  const appointment = scheduled ? `<div class="appointment ${today ? '' : 'future'}" data-day="${day.format(due)}">
+  </section>`
+    : ''
+  const appointment = scheduled
+    ? `<div class="appointment ${today ? '' : 'future'}" data-day="${day.format(due)}">
     <b class="notice">${today ? 'HEUTE' : 'NICHT HEUTE!'}</b>
     <strong>${day.format(due)}</strong><strong>${clock.format(due)} Uhr</strong>
-  </div>` : ''
-  const lines = order.items.map((item) => `<article>
+  </div>`
+    : ''
+  const lines = order.items
+    .map(
+      (item) => `<article>
     <div class="row"><b>${esc(item.quantity)} × ${esc(item.id)}. ${esc(item.name)}</b>
     <b class="amount">${money(item.total)}</b></div>
-    ${(item.options || []).filter(Boolean).map((option) => `<div class="option">+ ${esc(option)}</div>`).join('')}
+    ${(item.options || [])
+      .filter(Boolean)
+      .map((option) => `<div class="option">+ ${esc(option)}</div>`)
+      .join('')}
     ${item.note ? `<strong class="note">Hinweis: ${esc(item.note)}</strong>` : ''}
-  </article>`).join('')
+  </article>`,
+    )
+    .join('')
   return `<!doctype html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

@@ -7,3 +7,9 @@ __pycache__/
 *.sqlite*
 .env.*
 !.env.example
+
+*.pem
+*.key
+*.pfx
+backups/
+.venv/

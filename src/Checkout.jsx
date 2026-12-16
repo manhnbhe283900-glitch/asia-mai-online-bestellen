@@ -1,16 +1,30 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
-  ArrowLeft, ArrowRight, Check, ChevronRight, CircleAlert, CircleCheck,
-  Clock3, MapPin, Minus, Pencil, Plus, ShoppingBag, Store, Trash2, Truck, X
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronRight,
+  CircleAlert,
+  CircleCheck,
+  Clock3,
+  MapPin,
+  Minus,
+  Pencil,
+  Plus,
+  ShoppingBag,
+  Store,
+  Trash2,
+  Truck,
+  X,
 } from 'lucide-react'
 import { timeOptions, slots, resolveTime, formatBerlin } from './times.js'
 import './checkout.css'
 
 const currency = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
-const euro = cents => currency.format(cents / 100)
-const modeName = mode => mode === 'delivery' ? 'Lieferung' : 'Abholung'
-const timeName = mode => mode === 'delivery' ? 'Lieferzeit' : 'Abholzeit'
-const timingKey = timing => !timing ? '' : timing.at || String(timing.minutes || timing.type)
+const euro = (cents) => currency.format(cents / 100)
+const modeName = (mode) => (mode === 'delivery' ? 'Lieferung' : 'Abholung')
+const timeName = (mode) => (mode === 'delivery' ? 'Lieferzeit' : 'Abholzeit')
+const timingKey = (timing) => (!timing ? '' : timing.at || String(timing.minutes || timing.type))
 const timeLabel = (timing, mode) => {
   if (!timing) return 'Zeit auswählen'
   if (timing.type === 'now') return mode === 'delivery' ? 'Sofort' : 'Ab sofort'
@@ -29,9 +43,12 @@ function timeError(schedule, mode, timing, lunch, now) {
 }
 
 function Hint({ children, warning = false }) {
-  return <div className={'ck-hint' + (warning ? ' ck-warn' : '')} role={warning ? 'alert' : 'note'}>
-    {warning ? <CircleAlert /> : <Clock3 />}<span>{children}</span>
-  </div>
+  return (
+    <div className={'ck-hint' + (warning ? ' ck-warn' : '')} role={warning ? 'alert' : 'note'}>
+      {warning ? <CircleAlert /> : <Clock3 />}
+      <span>{children}</span>
+    </div>
+  )
 }
 
 function TimePicker({ schedule, mode, timing, onChange, lunch, now }) {
@@ -56,160 +73,322 @@ function TimePicker({ schedule, mode, timing, onChange, lunch, now }) {
   const error = timeError(schedule, mode, timing, lunch, now)
   if (schedule.paused) return <Hint warning>Wir nehmen zurzeit keine Bestellungen an.</Hint>
   if (!relative.length && !dates.size) {
-    return <Hint warning>Aktuell ist {lunch ? 'für den Mittagstisch ' : ''}keine {modeName(mode)} möglich.</Hint>
+    return (
+      <Hint warning>
+        Aktuell ist {lunch ? 'für den Mittagstisch ' : ''}keine {modeName(mode)} möglich.
+      </Hint>
+    )
   }
 
-  return <section className="ck-block ck-time">
-    <h3><Clock3 />{timeName(mode)}</h3>
-    {error ? <Hint warning>{error}</Hint> : lunch
-      ? <p>Wir zeigen dir die verfügbaren Zeiten für den Mittagstisch.</p>
-      : !relative.some(o => o.timing.type === 'now') &&
-        <p>Eine sofortige {modeName(mode)} ist gerade nicht möglich. Du kannst vorbestellen.</p>}
-    {!!relative.length && <label>Wann?
-      <select value={fixed ? 'fixed' : error ? '' : timingKey(timing)} required
-        onChange={event => {
-          const key = event.target.value
-          setPlanned(key === 'fixed')
-          onChange(relative.find(o => timingKey(o.timing) === key)?.timing || null)
-        }}>
-        <option value="" disabled>Bitte wählen</option>
-        {relative.map(o => <option key={timingKey(o.timing)} value={timingKey(o.timing)}>{o.label}</option>)}
-        {!!dates.size && <option value="fixed">Vorbestellen · Datum und Uhrzeit</option>}
-      </select>
-    </label>}
-    {fixed && !!dates.size && <div className="ck-pair">
-      <label>Datum
-        <select required value={date} onChange={event => {
-          setPickedDate(event.target.value)
-          onChange(null)
-        }}>
-          {[...dates.keys()].map(d => <option key={d}>{d}</option>)}
-        </select>
-      </label>
-      <label>Uhrzeit
-        <select required value={error ? '' : timing?.at || ''} onChange={event => {
-          onChange(times.find(t => t.timing.at === event.target.value)?.timing || null)
-        }}>
-          <option value="" disabled>Bitte wählen</option>
-          {times.map(({ label, timing }) => <option key={timing.at} value={timing.at}>{label}</option>)}
-        </select>
-      </label>
-    </div>}
-    {timing?.type === 'relative' && !error &&
-      <p>Die {timing.minutes} Minuten zählen ab dem Absenden deiner Bestellung.</p>}
-  </section>
+  return (
+    <section className="ck-block ck-time">
+      <h3>
+        <Clock3 />
+        {timeName(mode)}
+      </h3>
+      {error ? (
+        <Hint warning>{error}</Hint>
+      ) : lunch ? (
+        <p>Wir zeigen dir die verfügbaren Zeiten für den Mittagstisch.</p>
+      ) : (
+        !relative.some((o) => o.timing.type === 'now') && (
+          <p>Eine sofortige {modeName(mode)} ist gerade nicht möglich. Du kannst vorbestellen.</p>
+        )
+      )}
+      {!!relative.length && (
+        <label>
+          Wann?
+          <select
+            value={fixed ? 'fixed' : error ? '' : timingKey(timing)}
+            required
+            onChange={(event) => {
+              const key = event.target.value
+              setPlanned(key === 'fixed')
+              onChange(relative.find((o) => timingKey(o.timing) === key)?.timing || null)
+            }}
+          >
+            <option value="" disabled>
+              Bitte wählen
+            </option>
+            {relative.map((o) => (
+              <option key={timingKey(o.timing)} value={timingKey(o.timing)}>
+                {o.label}
+              </option>
+            ))}
+            {!!dates.size && <option value="fixed">Vorbestellen · Datum und Uhrzeit</option>}
+          </select>
+        </label>
+      )}
+      {fixed && !!dates.size && (
+        <div className="ck-pair">
+          <label>
+            Datum
+            <select
+              required
+              value={date}
+              onChange={(event) => {
+                setPickedDate(event.target.value)
+                onChange(null)
+              }}
+            >
+              {[...dates.keys()].map((d) => (
+                <option key={d}>{d}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Uhrzeit
+            <select
+              required
+              value={error ? '' : timing?.at || ''}
+              onChange={(event) => {
+                onChange(times.find((t) => t.timing.at === event.target.value)?.timing || null)
+              }}
+            >
+              <option value="" disabled>
+                Bitte wählen
+              </option>
+              {times.map(({ label, timing }) => (
+                <option key={timing.at} value={timing.at}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
+      {timing?.type === 'relative' && !error && (
+        <p>Die {timing.minutes} Minuten zählen ab dem Absenden deiner Bestellung.</p>
+      )}
+    </section>
+  )
 }
 
 function Counter({ quantity, onChange, name, max = 50 }) {
-  return <div className="ck-counter" role="group" aria-label={'Anzahl ' + name}>
-    <button type="button" disabled={quantity === 1} aria-label={'Weniger ' + name}
-      onClick={() => onChange(quantity - 1)}><Minus /></button>
-    <output>{quantity}</output>
-    <button type="button" disabled={quantity >= max} aria-label={'Mehr ' + name}
-      onClick={() => onChange(quantity + 1)}><Plus /></button>
-  </div>
+  return (
+    <div className="ck-counter" role="group" aria-label={'Anzahl ' + name}>
+      <button
+        type="button"
+        disabled={quantity === 1}
+        aria-label={'Weniger ' + name}
+        onClick={() => onChange(quantity - 1)}
+      >
+        <Minus />
+      </button>
+      <output>{quantity}</output>
+      <button
+        type="button"
+        disabled={quantity >= max}
+        aria-label={'Mehr ' + name}
+        onClick={() => onChange(quantity + 1)}
+      >
+        <Plus />
+      </button>
+    </div>
+  )
 }
 
 const emptyCustomer = { name: '', phone: '', email: '', street: '', house: '', zip: '', area: '' }
-const activeAreas = (zones, zip) => zones.find(z => z.active && z.zip === zip)?.areas
-  .filter(area => area.active && Number.isInteger(area.min)) || []
+const activeAreas = (zones, zip) =>
+  zones
+    .find((z) => z.active && z.zip === zip)
+    ?.areas.filter((area) => area.active && Number.isInteger(area.min)) || []
 
 function Address({ shop, profile, initialZip, initialMode, lunch, now, submit, hasItem, editing }) {
   const [mode, setMode] = useState(initialMode)
-  const [fields, setFields] = useState({ ...emptyCustomer, ...profile?.customer, ...(initialZip && initialZip!==profile?.customer.zip ? {zip:initialZip,area:''}:{}) })
+  const [fields, setFields] = useState({
+    ...emptyCustomer,
+    ...profile?.customer,
+    ...(initialZip && initialZip !== profile?.customer.zip ? { zip: initialZip, area: '' } : {}),
+  })
   const [pickupTime, setPickupTime] = useState(profile?.mode === 'pickup' ? profile.timing : null)
   const areas = activeAreas(shop.zones, fields.zip)
-  const area = areas.find(a => a.name === fields.area)
+  const area = areas.find((a) => a.name === fields.area)
   const delivery = mode === 'delivery'
   const ready = delivery ? !!area : mode === 'pickup'
   const invalidTime = !delivery && timeError(shop.schedule, mode, pickupTime, lunch, now)
-  const field = name => ({
-    name, required: true, value: fields[name],
-    onChange: e => setFields({ ...fields, [name]: e.target.value, ...(name === 'zip' && { area: '' }) })
+  const field = (name) => ({
+    name,
+    required: true,
+    value: fields[name],
+    onChange: (e) =>
+      setFields({ ...fields, [name]: e.target.value, ...(name === 'zip' && { area: '' }) }),
   })
 
   function save(event) {
     event.preventDefault()
     if (!ready || (!delivery && (!pickupTime || invalidTime))) return
     const keys = delivery ? Object.keys(emptyCustomer) : ['name', 'phone', 'email']
-    const customer = Object.fromEntries(keys.map(key => [key, fields[key].trim()]))
+    const customer = Object.fromEntries(keys.map((key) => [key, fields[key].trim()]))
     const timing = delivery ? (profile?.mode === mode ? profile.timing : null) : pickupTime
     submit({ mode, customer, timing })
   }
 
-  return <form className="ck-form" onSubmit={save}>
-    <div className="ck-content">
-      <div className="ck-mode" role="group" aria-label="Bestellart">
-        <button type="button" aria-pressed={delivery} onClick={() => setMode('delivery')}>
-          <Truck />Lieferung
-        </button>
-        <button type="button" aria-pressed={mode === 'pickup'} onClick={() => setMode('pickup')}>
-          <ShoppingBag />Abholung
-        </button>
+  return (
+    <form className="ck-form" onSubmit={save}>
+      <div className="ck-content">
+        <div className="ck-mode" role="group" aria-label="Bestellart">
+          <button type="button" aria-pressed={delivery} onClick={() => setMode('delivery')}>
+            <Truck />
+            Lieferung
+          </button>
+          <button type="button" aria-pressed={mode === 'pickup'} onClick={() => setMode('pickup')}>
+            <ShoppingBag />
+            Abholung
+          </button>
+        </div>
+        {!mode && <p>Wähle deine Bestellart, um fortzufahren.</p>}
+        {delivery && (
+          <section className="ck-block">
+            <h3>
+              <MapPin />
+              Liefergebiet
+            </h3>
+            <label>
+              Postleitzahl
+              <select {...field('zip')} autoComplete="postal-code">
+                <option value="" disabled>
+                  PLZ auswählen
+                </option>
+                {shop.zones
+                  .filter((z) => z.active)
+                  .map((z) => (
+                    <option key={z.zip}>{z.zip}</option>
+                  ))}
+              </select>
+            </label>
+            {fields.zip &&
+              (areas.length ? (
+                <label>
+                  Liefergebiet
+                  <select {...field('area')}>
+                    <option value="" disabled>
+                      Ort auswählen
+                    </option>
+                    {areas.map((a) => (
+                      <option key={a.name} value={a.name}>
+                        D-{fields.zip} {a.name} – ab {euro(a.min)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <Hint warning>An diese PLZ liefern wir zurzeit nicht.</Hint>
+              ))}
+            {area && (
+              <p>
+                Mindestbestellwert für {area.name} <strong>{euro(area.min)}</strong>
+              </p>
+            )}
+          </section>
+        )}
+        {mode && !delivery && (
+          <div className="ck-venue">
+            <Store />
+            <div>
+              <strong>{shop.site.restaurant.name}</strong>
+              <p>{shop.site.restaurant.address}</p>
+            </div>
+          </div>
+        )}
+        {ready && (
+          <>
+            <section className="ck-block">
+              <h3>Deine Angaben</h3>
+              <label>
+                Vor- und Nachname
+                <input {...field('name')} autoComplete="name" pattern=".*\S.*" maxLength={120} />
+              </label>
+              <label>
+                Telefonnummer
+                <input
+                  {...field('phone')}
+                  type="tel"
+                  autoComplete="tel"
+                  pattern="(?:[^0-9]*[0-9]){4,}[^0-9]*"
+                  title="Bitte gib deine Telefonnummer mit Ortsvorwahl ein."
+                />
+              </label>
+              {delivery && (
+                <div className="ck-pair ck-street">
+                  <label>
+                    Straße
+                    <input
+                      {...field('street')}
+                      autoComplete="address-line1"
+                      pattern=".*\S.*"
+                      maxLength={160}
+                    />
+                  </label>
+                  <label>
+                    Hausnummer
+                    <input
+                      {...field('house')}
+                      autoComplete="address-line2"
+                      pattern=".*\S.*"
+                      maxLength={30}
+                    />
+                  </label>
+                </div>
+              )}
+              <label>
+                E-Mail-Adresse
+                <input {...field('email')} type="email" autoComplete="email" maxLength={254} />
+              </label>
+              <p>
+                Wir verwenden deine Angaben zur Bearbeitung deiner Bestellung.{' '}
+                <a href="/datenschutz" target="_blank" rel="noopener">
+                  Datenschutz
+                </a>
+              </p>
+            </section>
+            {!delivery && (
+              <TimePicker
+                mode={mode}
+                schedule={shop.schedule}
+                timing={pickupTime}
+                lunch={lunch}
+                now={now}
+                onChange={setPickupTime}
+              />
+            )}
+          </>
+        )}
       </div>
-      {!mode && <p>Wähle deine Bestellart, um fortzufahren.</p>}
-      {delivery && <section className="ck-block">
-        <h3><MapPin />Liefergebiet</h3>
-        <label>Postleitzahl
-          <select {...field('zip')} autoComplete="postal-code">
-            <option value="" disabled>PLZ auswählen</option>
-            {shop.zones.filter(z => z.active).map(z => <option key={z.zip}>{z.zip}</option>)}
-          </select>
-        </label>
-        {fields.zip && (areas.length ? <label>Liefergebiet
-          <select {...field('area')}>
-            <option value="" disabled>Ort auswählen</option>
-            {areas.map(a => <option key={a.name} value={a.name}>D-{fields.zip} {a.name} – ab {euro(a.min)}</option>)}
-          </select>
-        </label> : <Hint warning>An diese PLZ liefern wir zurzeit nicht.</Hint>)}
-        {area && <p>Mindestbestellwert für {area.name} <strong>{euro(area.min)}</strong></p>}
-      </section>}
-      {mode && !delivery && <div className="ck-venue">
-        <Store /><div><strong>{shop.site.restaurant.name}</strong><p>{shop.site.restaurant.address}</p></div>
-      </div>}
-      {ready && <>
-        <section className="ck-block">
-          <h3>Deine Angaben</h3>
-          <label>Vor- und Nachname
-            <input {...field('name')} autoComplete="name" pattern=".*\S.*" maxLength={120} />
-          </label>
-          <label>Telefonnummer
-            <input {...field('phone')} type="tel" autoComplete="tel" pattern="(?:[^0-9]*[0-9]){4,}[^0-9]*"
-              title="Bitte gib deine Telefonnummer mit Ortsvorwahl ein." />
-          </label>
-          {delivery && <div className="ck-pair ck-street">
-            <label>Straße<input {...field('street')} autoComplete="address-line1" pattern=".*\S.*" maxLength={160} /></label>
-            <label>Hausnummer<input {...field('house')} autoComplete="address-line2" pattern=".*\S.*" maxLength={30} /></label>
-          </div>}
-          <label>E-Mail-Adresse
-            <input {...field('email')} type="email" autoComplete="email" maxLength={254} />
-          </label>
-          <p>Wir verwenden deine Angaben zur Bearbeitung deiner Bestellung. <a href="/datenschutz" target="_blank" rel="noopener">Datenschutz</a></p>
-        </section>
-        {!delivery && <TimePicker mode={mode} schedule={shop.schedule} timing={pickupTime}
-          lunch={lunch} now={now} onChange={setPickupTime} />}
-      </>}
-    </div>
-    {mode && <footer className="ck-footer">
-      <button className="ck-action" type="submit"
-        disabled={!ready || (!delivery && (!pickupTime || !!invalidTime)) || shop.schedule.paused}>
-        {editing ? 'Angaben übernehmen' : hasItem ? 'Weiter zum Gericht' : 'Zur Speisekarte'} <ArrowRight />
-      </button>
-    </footer>}
-  </form>
+      {mode && (
+        <footer className="ck-footer">
+          <button
+            className="ck-action"
+            type="submit"
+            disabled={!ready || (!delivery && (!pickupTime || !!invalidTime)) || shop.schedule.paused}
+          >
+            {editing ? 'Angaben übernehmen' : hasItem ? 'Weiter zum Gericht' : 'Zur Speisekarte'}{' '}
+            <ArrowRight />
+          </button>
+        </footer>
+      )}
+    </form>
+  )
 }
 
 function unitPrice(item, options, mode) {
-  return item.groups.reduce((sum, group, index) =>
-    sum + (group.options.find(o => o.name === options[index])?.[mode] || 0), item[mode])
+  return item.groups.reduce(
+    (sum, group, index) => sum + (group.options.find((o) => o.name === options[index])?.[mode] || 0),
+    item[mode],
+  )
 }
 
 function Prices({ item, options, mode }) {
-  return <div className="ck-prices">{['pickup', 'delivery'].map(kind =>
-    <div key={kind} aria-current={mode === kind}>
-      <span>{modeName(kind)}</span><strong>{euro(unitPrice(item, options, kind))}</strong>
+  return (
+    <div className="ck-prices">
+      {['pickup', 'delivery'].map((kind) => (
+        <div key={kind} aria-current={mode === kind}>
+          <span>{modeName(kind)}</span>
+          <strong>{euro(unitPrice(item, options, kind))}</strong>
+        </div>
+      ))}
     </div>
-  )}</div>
+  )
 }
 
 function Dish({ item, existing, profile, schedule, now, submit, changeMode, error }) {
@@ -218,8 +397,8 @@ function Dish({ item, existing, profile, schedule, now, submit, changeMode, erro
   const [choices, setChoices] = useState(existing?.options || item.groups.map(() => ''))
   const [note, setNote] = useState(existing?.note || '')
   const [timing, setTiming] = useState(profile.timing)
-  const mustSelectTime = mode === 'pickup' && item.lunch &&
-    !!timeError(schedule, mode, profile.timing, true, now)
+  const mustSelectTime =
+    mode === 'pickup' && item.lunch && !!timeError(schedule, mode, profile.timing, true, now)
   const amount = unitPrice(item, choices, mode) * quantity
   const missing = item.groups.some((group, i) => group.required && !choices[i])
 
@@ -229,167 +408,315 @@ function Dish({ item, existing, profile, schedule, now, submit, changeMode, erro
     submit({ id: item.id, options: choices, quantity, note: note.trim() }, timing)
   }
 
-  return <form className="ck-form" onSubmit={save}>
-    <div className="ck-content">
-      <div className="ck-dish">
-        {item.image && <img alt={item.name} src={item.image} />}
-        <div>
-          <p>{item.description}</p>
-          {item.allergens && <p className="ck-fine">Allergene und Zusatzstoffe · {item.allergens}</p>}
+  return (
+    <form className="ck-form" onSubmit={save}>
+      <div className="ck-content">
+        <div className="ck-dish">
+          {item.image && <img alt={item.name} src={item.image} />}
+          <div>
+            <p>{item.description}</p>
+            {item.allergens && <p className="ck-fine">Allergene und Zusatzstoffe · {item.allergens}</p>}
+          </div>
         </div>
+        <Prices item={item} options={choices} mode={mode} />
+        {!existing && (
+          <button className="ck-link ck-end" type="button" onClick={changeMode}>
+            Bestellart ändern
+          </button>
+        )}
+        {mustSelectTime && (
+          <TimePicker
+            mode={mode}
+            schedule={schedule}
+            timing={timing}
+            lunch
+            now={now}
+            onChange={setTiming}
+          />
+        )}
+        {mode === 'delivery' && item.lunch && (
+          <Hint>Wähle an der Kasse eine Lieferzeit innerhalb der Mittagstischzeiten.</Hint>
+        )}
+        {item.groups.map((group, i) => (
+          <fieldset key={i} className="ck-options">
+            <legend>
+              {group.name} <small>{group.required ? 'Pflichtauswahl' : 'Optional'}</small>
+            </legend>
+            {group.options.map((option) => {
+              const selected = choices[i] === option.name
+              return (
+                <label key={option.name} className="ck-option">
+                  <input
+                    type={group.required ? 'radio' : 'checkbox'}
+                    name={'group-' + i}
+                    checked={selected}
+                    required={group.required}
+                    onChange={() =>
+                      setChoices(
+                        choices.map((choice, j) => (i === j ? (selected ? '' : option.name) : choice)),
+                      )
+                    }
+                  />
+                  <span>{option.name}</span>
+                  {!!option[mode] && <strong>+ {euro(option[mode])}</strong>}
+                </label>
+              )
+            })}
+          </fieldset>
+        ))}
+        <label>
+          Anmerkung <small>Optional</small>
+          <textarea
+            rows={2}
+            placeholder="Dein Wunsch an die Küche"
+            maxLength={300}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </label>
+        {error && <Hint warning>{error}</Hint>}
       </div>
-      <Prices item={item} options={choices} mode={mode} />
-      {!existing && <button className="ck-link ck-end" type="button" onClick={changeMode}>Bestellart ändern</button>}
-      {mustSelectTime && <TimePicker mode={mode} schedule={schedule}
-        timing={timing} lunch now={now} onChange={setTiming} />}
-      {mode === 'delivery' && item.lunch &&
-        <Hint>Wähle an der Kasse eine Lieferzeit innerhalb der Mittagstischzeiten.</Hint>}
-      {item.groups.map((group, i) => <fieldset key={i} className="ck-options">
-        <legend>{group.name} <small>{group.required ? 'Pflichtauswahl' : 'Optional'}</small></legend>
-        {group.options.map(option => {
-          const selected = choices[i] === option.name
-          return <label key={option.name} className="ck-option">
-            <input type={group.required ? 'radio' : 'checkbox'} name={'group-' + i}
-              checked={selected} required={group.required}
-              onChange={() => setChoices(choices.map((choice, j) => i === j
-                ? selected ? '' : option.name
-                : choice))} />
-            <span>{option.name}</span>
-            {!!option[mode] && <strong>+ {euro(option[mode])}</strong>}
-          </label>
-        })}
-      </fieldset>)}
-      <label>Anmerkung <small>Optional</small>
-        <textarea rows={2} placeholder="Dein Wunsch an die Küche" maxLength={300}
-          value={note} onChange={e => setNote(e.target.value)} />
-      </label>
-      {error && <Hint warning>{error}</Hint>}
-    </div>
-    <footer className="ck-footer ck-add">
-      <Counter quantity={quantity} onChange={setQuantity} name={item.name} />
-      <button className="ck-action" disabled={!item.active || (mustSelectTime && (!timing ||
-        !!timeError(schedule, mode, timing, true, now)))} type="submit">
-        {existing ? 'Übernehmen' : 'In den Warenkorb'} <span>{euro(amount)}</span>
-      </button>
-    </footer>
-  </form>
+      <footer className="ck-footer ck-add">
+        <Counter quantity={quantity} onChange={setQuantity} name={item.name} />
+        <button
+          className="ck-action"
+          disabled={
+            !item.active ||
+            (mustSelectTime && (!timing || !!timeError(schedule, mode, timing, true, now)))
+          }
+          type="submit"
+        >
+          {existing ? 'Übernehmen' : 'In den Warenkorb'} <span>{euro(amount)}</span>
+        </button>
+      </footer>
+    </form>
+  )
 }
 
 function Summary({ profile: { mode, customer, timing }, restaurant, edit, compact = false }) {
   const delivery = mode === 'delivery'
-  return <section className="ck-summary">
-    <div className="ck-between">
-      <h3>{delivery ? <Truck /> : <ShoppingBag />}{modeName(mode)}</h3>
-      {edit && <button className="ck-link" type="button" onClick={edit}><Pencil />Ändern</button>}
-    </div>
-    {!compact && <p>{customer.name}<br />{customer.phone} · {customer.email}</p>}
-    {delivery ? <p>{customer.street} {customer.house}, {customer.zip} {customer.area}</p>
-      : <p>{restaurant.address}</p>}
-    {compact && timing && <p>{timeLabel(timing, mode)}</p>}
-  </section>
+  return (
+    <section className="ck-summary">
+      <div className="ck-between">
+        <h3>
+          {delivery ? <Truck /> : <ShoppingBag />}
+          {modeName(mode)}
+        </h3>
+        {edit && (
+          <button className="ck-link" type="button" onClick={edit}>
+            <Pencil />
+            Ändern
+          </button>
+        )}
+      </div>
+      {!compact && (
+        <p>
+          {customer.name}
+          <br />
+          {customer.phone} · {customer.email}
+        </p>
+      )}
+      {delivery ? (
+        <p>
+          {customer.street} {customer.house}, {customer.zip} {customer.area}
+        </p>
+      ) : (
+        <p>{restaurant.address}</p>
+      )}
+      {compact && timing && <p>{timeLabel(timing, mode)}</p>}
+    </section>
+  )
 }
 
 function CartLines({ lines, edit, adjust }) {
-  return <ul className="ck-lines">
-    {lines.map(({ item, line, price }, index) =>
-      <li key={index}>
-        <div className="ck-between">
-          <strong>{!edit && line.quantity + ' × '}{item.id}. {item.name}</strong>
-          <strong>{euro(price)}</strong>
-        </div>
-        {line.options.some(Boolean) && <p>{line.options.filter(Boolean).join(' · ')}</p>}
-        {line.note && <p><em>„{line.note}“</em></p>}
-        {edit && <div className="ck-between ck-controls">
-          <Counter quantity={line.quantity} name={item.name} onChange={n => adjust(index, n)} />
-          <button type="button" className="ck-link" onClick={() => edit(index)}>
-            <Pencil />Bearbeiten
-          </button>
-          <button type="button" className="ck-icon" aria-label={item.name + ' löschen'} onClick={() => adjust(index, 0)}>
-            <Trash2 />
-          </button>
-        </div>}
-      </li>)}
-  </ul>
+  return (
+    <ul className="ck-lines">
+      {lines.map(({ item, line, price }, index) => (
+        <li key={index}>
+          <div className="ck-between">
+            <strong>
+              {!edit && line.quantity + ' × '}
+              {item.id}. {item.name}
+            </strong>
+            <strong>{euro(price)}</strong>
+          </div>
+          {line.options.some(Boolean) && <p>{line.options.filter(Boolean).join(' · ')}</p>}
+          {line.note && (
+            <p>
+              <em>„{line.note}“</em>
+            </p>
+          )}
+          {edit && (
+            <div className="ck-between ck-controls">
+              <Counter quantity={line.quantity} name={item.name} onChange={(n) => adjust(index, n)} />
+              <button type="button" className="ck-link" onClick={() => edit(index)}>
+                <Pencil />
+                Bearbeiten
+              </button>
+              <button
+                type="button"
+                className="ck-icon"
+                aria-label={item.name + ' löschen'}
+                onClick={() => adjust(index, 0)}
+              >
+                <Trash2 />
+              </button>
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
 }
 
 function Total({ amount }) {
-  return <div className="ck-between ck-total"><strong>Gesamtbetrag</strong><strong>{euro(amount)}</strong></div>
+  return (
+    <div className="ck-between ck-total">
+      <strong>Gesamtbetrag</strong>
+      <strong>{euro(amount)}</strong>
+    </div>
+  )
 }
 
 function Cart({ lines, total, profile, restaurant, editProfile, edit, adjust, browse, next, minimum }) {
-  if (!lines.length) return <>
-    <div className="ck-empty">
-      <ShoppingBag />
-      <h3>Dein Warenkorb ist leer</h3>
-      <p>Wähle ein Gericht aus unserer Speisekarte.</p>
-    </div>
-    <footer className="ck-footer"><button className="ck-action" onClick={browse}>Zur Speisekarte <ArrowRight /></button></footer>
-  </>
+  if (!lines.length)
+    return (
+      <>
+        <div className="ck-empty">
+          <ShoppingBag />
+          <h3>Dein Warenkorb ist leer</h3>
+          <p>Wähle ein Gericht aus unserer Speisekarte.</p>
+        </div>
+        <footer className="ck-footer">
+          <button className="ck-action" onClick={browse}>
+            Zur Speisekarte <ArrowRight />
+          </button>
+        </footer>
+      </>
+    )
   const missing = minimum - total
-  return <>
-    <div className="ck-content">
-      <Summary profile={profile} restaurant={restaurant} edit={editProfile} compact />
-      <CartLines lines={lines} edit={edit} adjust={adjust} />
-      {missing <= 0 &&
-        <button className="ck-link" onClick={browse}><Plus />Weitere Gerichte hinzufügen</button>}
-    </div>
-    <footer className="ck-footer">
-      {missing > 0 && <Hint warning>Noch <strong>{euro(missing)}</strong> bis zum Mindestbestellwert von {euro(minimum)}. Bitte wähle weitere Gerichte.</Hint>}
-      <Total amount={total} />
-      {missing > 0 ? <button className="ck-action" onClick={browse}>Zur Speisekarte <ArrowRight /></button>
-        : <button className="ck-action" onClick={next}>Zur Kasse <ArrowRight /></button>}
-    </footer>
-  </>
+  return (
+    <>
+      <div className="ck-content">
+        <Summary profile={profile} restaurant={restaurant} edit={editProfile} compact />
+        <CartLines lines={lines} edit={edit} adjust={adjust} />
+        {missing <= 0 && (
+          <button className="ck-link" onClick={browse}>
+            <Plus />
+            Weitere Gerichte hinzufügen
+          </button>
+        )}
+      </div>
+      <footer className="ck-footer">
+        {missing > 0 && (
+          <Hint warning>
+            Noch <strong>{euro(missing)}</strong> bis zum Mindestbestellwert von {euro(minimum)}. Bitte
+            wähle weitere Gerichte.
+          </Hint>
+        )}
+        <Total amount={total} />
+        {missing > 0 ? (
+          <button className="ck-action" onClick={browse}>
+            Zur Speisekarte <ArrowRight />
+          </button>
+        ) : (
+          <button className="ck-action" onClick={next}>
+            Zur Kasse <ArrowRight />
+          </button>
+        )}
+      </footer>
+    </>
+  )
 }
 
-function Review({ lines, total, profile, shop, editProfile, setTiming, lunch, now, submit, error, busy }) {
+function Review({
+  lines,
+  total,
+  profile,
+  shop,
+  editProfile,
+  setTiming,
+  lunch,
+  now,
+  submit,
+  error,
+  busy,
+}) {
   const { mode, timing } = profile
   const invalidTime = timeError(shop.schedule, mode, timing, lunch, now)
-  return <form className="ck-form" onSubmit={e => {
-    e.preventDefault()
-    if (timing && !invalidTime) submit()
-  }}>
-    <div className="ck-content">
-      <Summary profile={profile} restaurant={shop.site.restaurant} edit={busy ? null : editProfile} />
-      <fieldset disabled={busy} className="ck-timing">
-        <TimePicker mode={mode} schedule={shop.schedule} timing={timing} lunch={lunch} now={now} onChange={setTiming} />
-      </fieldset>
-      <section>
-        <h3>Deine Bestellung</h3>
-        <CartLines lines={lines} />
-      </section>
-      <p className="ck-fine">Bitte prüfe deine Angaben. Hier findest du unsere{' '}
-        <a href="/bestellbedingungen" target="_blank" rel="noopener">Bestellbedingungen</a> und die{' '}
-        <a href="/datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a>.
-      </p>
-    </div>
-    <footer className="ck-footer">
-      {error && <Hint warning>{error}</Hint>}
-      <div>
-        <Total amount={total} />
-        <p>{mode === 'delivery' ? 'Barzahlung bei Lieferung' : 'Bezahlung bei Abholung'}</p>
+  return (
+    <form
+      className="ck-form"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (timing && !invalidTime) submit()
+      }}
+    >
+      <div className="ck-content">
+        <Summary profile={profile} restaurant={shop.site.restaurant} edit={busy ? null : editProfile} />
+        <fieldset disabled={busy} className="ck-timing">
+          <TimePicker
+            mode={mode}
+            schedule={shop.schedule}
+            timing={timing}
+            lunch={lunch}
+            now={now}
+            onChange={setTiming}
+          />
+        </fieldset>
+        <section>
+          <h3>Deine Bestellung</h3>
+          <CartLines lines={lines} />
+        </section>
+        <p className="ck-fine">
+          Bitte prüfe deine Angaben. Hier findest du unsere{' '}
+          <a href="/bestellbedingungen" target="_blank" rel="noopener">
+            Bestellbedingungen
+          </a>{' '}
+          und die{' '}
+          <a href="/datenschutz" target="_blank" rel="noopener">
+            Datenschutzerklärung
+          </a>
+          .
+        </p>
       </div>
-      <button className="ck-action" type="submit" disabled={busy || !timing || !!invalidTime}>
-        {busy ? 'Wird übermittelt …' : 'Zahlungspflichtig bestellen'}
-      </button>
-    </footer>
-  </form>
+      <footer className="ck-footer">
+        {error && <Hint warning>{error}</Hint>}
+        <div>
+          <Total amount={total} />
+          <p>{mode === 'delivery' ? 'Barzahlung bei Lieferung' : 'Bezahlung bei Abholung'}</p>
+        </div>
+        <button className="ck-action" type="submit" disabled={busy || !timing || !!invalidTime}>
+          {busy ? 'Wird übermittelt …' : 'Zahlungspflichtig bestellen'}
+        </button>
+      </footer>
+    </form>
+  )
 }
 
 function Confirmation({ result, close }) {
   const accepted = result.status === 'accepted'
-  return <>
-    <div className="ck-empty">
-      {accepted ? <CircleCheck /> : <Clock3 />}
-      <h3>{accepted ? 'Deine Bestellung ist bestätigt.' : 'Deine Anfrage ist eingegangen.'}</h3>
-      <p>{accepted ? 'Vielen Dank für deine Bestellung!' :
-        'Wir prüfen deine Bestellung noch. Sie ist noch nicht bestätigt. Bitte bleib telefonisch erreichbar.'}</p>
-      <p>Gesamtbetrag <strong>{euro(result.total)}</strong></p>
-    </div>
-    <footer className="ck-footer">
-      <button className="ck-action" onClick={close}>Schließen</button>
-    </footer>
-  </>
+  return (
+    <>
+      <div className="ck-empty">
+        {accepted ? <CircleCheck /> : <Clock3 />}
+        <h3>{accepted ? 'Deine Bestellung ist bestätigt.' : 'Deine Anfrage ist eingegangen.'}</h3>
+        <p>
+          {accepted
+            ? 'Vielen Dank für deine Bestellung!'
+            : 'Wir prüfen deine Bestellung noch. Sie ist noch nicht bestätigt. Bitte bleib telefonisch erreichbar.'}
+        </p>
+        <p>
+          Gesamtbetrag <strong>{euro(result.total)}</strong>
+        </p>
+      </div>
+      <footer className="ck-footer">
+        <button className="ck-action" onClick={close}>
+          Schließen
+        </button>
+      </footer>
+    </>
+  )
 }
 
 function keyForOrder() {
@@ -397,8 +724,10 @@ function keyForOrder() {
   const bytes = crypto.getRandomValues(new Uint8Array(16))
   bytes[6] = (bytes[6] & 15) | 64
   bytes[8] = (bytes[8] & 63) | 128
-  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
-  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-')
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join(
+    '-',
+  )
 }
 
 function Sheet({ title, back, close, busy, children, stage }) {
@@ -418,23 +747,37 @@ function Sheet({ title, back, close, busy, children, stage }) {
     heading.current.focus({ preventScroll: true })
     ref.current.querySelector('.ck-content')?.scrollTo(0, 0)
   }, [stage])
-  return <dialog className="checkout ck-dialog" ref={ref} aria-labelledby="ck-heading"
-    onCancel={event => {
-      event.preventDefault()
-      if (!busy) close()
-    }}
-    onClick={event => {
-      if (event.target === ref.current && !busy) close()
-    }}>
-    <div className="ck-sheet">
-      <header className="ck-header">
-        {back && <button className="ck-icon" onClick={back} aria-label="Zurück" disabled={busy}><ArrowLeft /></button>}
-        <h2 tabIndex={-1} ref={heading} id="ck-heading">{title}</h2>
-        <button className="ck-icon" onClick={close} aria-label="Schließen" disabled={busy}><X /></button>
-      </header>
-      {children}
-    </div>
-  </dialog>
+  return (
+    <dialog
+      className="checkout ck-dialog"
+      ref={ref}
+      aria-labelledby="ck-heading"
+      onCancel={(event) => {
+        event.preventDefault()
+        if (!busy) close()
+      }}
+      onClick={(event) => {
+        if (event.target === ref.current && !busy) close()
+      }}
+    >
+      <div className="ck-sheet">
+        <header className="ck-header">
+          {back && (
+            <button className="ck-icon" onClick={back} aria-label="Zurück" disabled={busy}>
+              <ArrowLeft />
+            </button>
+          )}
+          <h2 tabIndex={-1} ref={heading} id="ck-heading">
+            {title}
+          </h2>
+          <button className="ck-icon" onClick={close} aria-label="Schließen" disabled={busy}>
+            <X />
+          </button>
+        </header>
+        {children}
+      </div>
+    </dialog>
+  )
 }
 
 export default function Checkout({ shop, action, onUpdate, onBrowse, onClose }) {
@@ -450,11 +793,13 @@ export default function Checkout({ shop, action, onUpdate, onBrowse, onClose }) 
   const [busy, setBusy] = useState(false)
   const sending = useRef(false)
   const pendingRequest = useRef(null)
-  const offset = useMemo(() => shop.now ? Date.parse(shop.now) - Date.now() : 0, [shop.now])
+  const offset = useMemo(() => (shop.now ? Date.parse(shop.now) - Date.now() : 0), [shop.now])
   const [now, setNow] = useState(() => new Date(Date.now() + offset))
-  const catalog = useMemo(() => new Map(shop.menu.flatMap(category =>
-    category.items.map(item => [item.id, item]))), [shop.menu])
-  const lines = cart.map(line => {
+  const catalog = useMemo(
+    () => new Map(shop.menu.flatMap((category) => category.items.map((item) => [item.id, item]))),
+    [shop.menu],
+  )
+  const lines = cart.map((line) => {
     const item = catalog.get(line.id)
     return { line, item, price: unitPrice(item, line.options, profile.mode) * line.quantity }
   })
@@ -462,7 +807,9 @@ export default function Checkout({ shop, action, onUpdate, onBrowse, onClose }) 
   const count = cart.reduce((sum, line) => sum + line.quantity, 0)
   const lunch = lines.some(({ item }) => item.lunch)
   const mode = profile?.mode || null
-  const area = mode === 'delivery' && activeAreas(shop.zones, profile.customer.zip).find(a => a.name === profile.customer.area)
+  const area =
+    mode === 'delivery' &&
+    activeAreas(shop.zones, profile.customer.zip).find((a) => a.name === profile.customer.area)
   const minimum = area?.min || 0
 
   function go(stage) {
@@ -533,20 +880,28 @@ export default function Checkout({ shop, action, onUpdate, onBrowse, onClose }) 
   }, [action])
 
   function adjust(index, quantity) {
-    setCart(lines => quantity === 0 ? lines.filter((_, n) => n !== index)
-      : lines.map((line, n) => n === index ? { ...line, quantity } : line))
+    setCart((lines) =>
+      quantity === 0
+        ? lines.filter((_, n) => n !== index)
+        : lines.map((line, n) => (n === index ? { ...line, quantity } : line)),
+    )
   }
 
   function saveDish(next, timing) {
     const updated = cart.filter((_, n) => n !== index)
-    const matching = updated.findIndex(line => next.id === line.id && next.note === line.note
-      && next.options.every((choice, n) => choice === line.options[n]))
+    const matching = updated.findIndex(
+      (line) =>
+        next.id === line.id &&
+        next.note === line.note &&
+        next.options.every((choice, n) => choice === line.options[n]),
+    )
     if (matching >= 0) {
       const quantity = updated[matching].quantity + next.quantity
       if (quantity > 50) return setError('Pro Position sind höchstens 50 Stück möglich.')
       updated[matching] = { ...updated[matching], quantity }
     } else if (index >= 0) updated.splice(index, 0, next)
-    else if (updated.length >= 60) return setError('Der Warenkorb kann höchstens 60 Positionen enthalten.')
+    else if (updated.length >= 60)
+      return setError('Der Warenkorb kann höchstens 60 Positionen enthalten.')
     else updated.push(next)
     setCart(updated)
     setProfile({ ...profile, timing })
@@ -564,15 +919,22 @@ export default function Checkout({ shop, action, onUpdate, onBrowse, onClose }) 
     setError('')
     const retry = !!pendingRequest.current
     pendingRequest.current ||= JSON.stringify({
-      version: shop.version, idempotencyKey: keyForOrder(), ...profile, items: cart, total
+      version: shop.version,
+      idempotencyKey: keyForOrder(),
+      ...profile,
+      items: cart,
+      total,
     })
     try {
       const response = await fetch('/api/orders', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: pendingRequest.current, signal: AbortSignal.timeout(20000)
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: pendingRequest.current,
+        signal: AbortSignal.timeout(20000),
       })
       const data = await response.json()
-      if (response.status >= 500 || (retry && [408, 425, 429].includes(response.status))) throw new Error()
+      if (response.status >= 500 || (retry && [408, 425, 429].includes(response.status)))
+        throw new Error()
       if (!response.ok) {
         pendingRequest.current = null
         go('review')
@@ -594,59 +956,131 @@ export default function Checkout({ shop, action, onUpdate, onBrowse, onClose }) 
   }
 
   const titles = {
-    paused: 'Bestellpause', address: 'Deine Bestellung', cart: 'Warenkorb',
-    dish: item && item.id + '. ' + item.name, review: 'Bestellung prüfen',
-    done: 'Vielen Dank', uncertain: 'Bestätigung ausstehend'
+    paused: 'Bestellpause',
+    address: 'Deine Bestellung',
+    cart: 'Warenkorb',
+    dish: item && item.id + '. ' + item.name,
+    review: 'Bestellung prüfen',
+    done: 'Vielen Dank',
+    uncertain: 'Bestätigung ausstehend',
   }
   let back
   if (stage === 'review' || (stage === 'dish' && index >= 0)) back = () => go('cart')
   if (stage === 'address' && afterAddress && profile) back = () => go(afterAddress)
 
-  return <>
-    {!!stage && <Sheet stage={stage} title={titles[stage]} back={back} close={close} busy={busy}>
-      {stage === 'paused' && <div className="ck-content">
-        <Hint warning>Wir nehmen zurzeit keine Bestellungen an. Bitte versuche es später erneut.</Hint>
-      </div>}
-      {stage === 'address' && <Address shop={shop} profile={profile} now={now}
-        initialMode={action?.mode || mode} initialZip={action?.zip} lunch={lunch || !!(afterAddress === 'dish' && item?.lunch)}
-        hasItem={afterAddress === 'dish'} editing={!!profile && !!afterAddress}
-        submit={details => {
-          setProfile(details)
-          if (afterAddress === 'review') return go('cart')
-          if (afterAddress) return go(afterAddress)
-          browse()
-        }} />}
-      {stage === 'dish' && <Dish item={item} existing={cart[index]} profile={profile} schedule={shop.schedule}
-        now={now} submit={saveDish} changeMode={() => address('dish')} error={error} />}
-      {stage === 'cart' && <Cart lines={lines} total={total} profile={profile} restaurant={shop.site.restaurant}
-        editProfile={() => address('cart')} browse={browse} minimum={minimum} adjust={adjust}
-        edit={i => {
-          setItem(lines[i].item)
-          setIndex(i)
-          go('dish')
-        }}
-        next={() => go('review')} />}
-      {stage === 'review' && <Review lines={lines} total={total} profile={profile} shop={shop}
-        editProfile={() => address('review')} lunch={lunch} now={now} error={error} busy={busy}
-        setTiming={timing => {
-          setError('')
-          setProfile({ ...profile, timing })
-        }} submit={send} />}
-      {stage === 'done' && <Confirmation result={result} close={close} />}
-      {stage === 'uncertain' && <>
-        <div className="ck-content">
-          <Hint warning>Die Verbindung wurde unterbrochen. Deine Bestellung könnte bereits eingegangen sein.</Hint>
-          <p>Versuche es hier mit derselben Bestellung erneut. Falls das Problem bleibt, rufe uns bitte unter{' '}
-            <a href={'tel:' + shop.site.restaurant.phone.replace(/[^+0-9]/g, '')}>{shop.site.restaurant.phone}</a> an.</p>
+  return (
+    <>
+      {!!stage && (
+        <Sheet stage={stage} title={titles[stage]} back={back} close={close} busy={busy}>
+          {stage === 'paused' && (
+            <div className="ck-content">
+              <Hint warning>
+                Wir nehmen zurzeit keine Bestellungen an. Bitte versuche es später erneut.
+              </Hint>
+            </div>
+          )}
+          {stage === 'address' && (
+            <Address
+              shop={shop}
+              profile={profile}
+              now={now}
+              initialMode={action?.mode || mode}
+              initialZip={action?.zip}
+              lunch={lunch || !!(afterAddress === 'dish' && item?.lunch)}
+              hasItem={afterAddress === 'dish'}
+              editing={!!profile && !!afterAddress}
+              submit={(details) => {
+                setProfile(details)
+                if (afterAddress === 'review') return go('cart')
+                if (afterAddress) return go(afterAddress)
+                browse()
+              }}
+            />
+          )}
+          {stage === 'dish' && (
+            <Dish
+              item={item}
+              existing={cart[index]}
+              profile={profile}
+              schedule={shop.schedule}
+              now={now}
+              submit={saveDish}
+              changeMode={() => address('dish')}
+              error={error}
+            />
+          )}
+          {stage === 'cart' && (
+            <Cart
+              lines={lines}
+              total={total}
+              profile={profile}
+              restaurant={shop.site.restaurant}
+              editProfile={() => address('cart')}
+              browse={browse}
+              minimum={minimum}
+              adjust={adjust}
+              edit={(i) => {
+                setItem(lines[i].item)
+                setIndex(i)
+                go('dish')
+              }}
+              next={() => go('review')}
+            />
+          )}
+          {stage === 'review' && (
+            <Review
+              lines={lines}
+              total={total}
+              profile={profile}
+              shop={shop}
+              editProfile={() => address('review')}
+              lunch={lunch}
+              now={now}
+              error={error}
+              busy={busy}
+              setTiming={(timing) => {
+                setError('')
+                setProfile({ ...profile, timing })
+              }}
+              submit={send}
+            />
+          )}
+          {stage === 'done' && <Confirmation result={result} close={close} />}
+          {stage === 'uncertain' && (
+            <>
+              <div className="ck-content">
+                <Hint warning>
+                  Die Verbindung wurde unterbrochen. Deine Bestellung könnte bereits eingegangen sein.
+                </Hint>
+                <p>
+                  Versuche es hier mit derselben Bestellung erneut. Falls das Problem bleibt, rufe uns
+                  bitte unter{' '}
+                  <a href={'tel:' + shop.site.restaurant.phone.replace(/[^+0-9]/g, '')}>
+                    {shop.site.restaurant.phone}
+                  </a>{' '}
+                  an.
+                </p>
+              </div>
+              <footer className="ck-footer">
+                <button className="ck-action" disabled={busy} onClick={send}>
+                  {busy ? 'Wird geprüft …' : 'Erneut versuchen'}
+                </button>
+              </footer>
+            </>
+          )}
+        </Sheet>
+      )}
+      {!stage && toast && (
+        <div className="checkout ck-toast" role="status">
+          <Check />
+          <span>
+            {toast.quantity} × {toast.name} hinzugefügt
+          </span>
+          <button onClick={() => go('cart')}>
+            Zum Warenkorb <ChevronRight />
+          </button>
         </div>
-        <footer className="ck-footer">
-          <button className="ck-action" disabled={busy} onClick={send}>{busy ? 'Wird geprüft …' : 'Erneut versuchen'}</button>
-        </footer>
-      </>}
-    </Sheet>}
-    {!stage && toast && <div className="checkout ck-toast" role="status">
-      <Check /><span>{toast.quantity} × {toast.name} hinzugefügt</span>
-      <button onClick={() => go('cart')}>Zum Warenkorb <ChevronRight /></button>
-    </div>}
-  </>
+      )}
+    </>
+  )
 }

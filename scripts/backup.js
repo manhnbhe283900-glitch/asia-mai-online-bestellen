@@ -23,10 +23,7 @@ export function check(value, message) {
 export async function cli(command) {
   process.umask(0o077)
   try {
-    check(
-      process.argv.length === 3 && process.argv[2],
-      'Bitte genau ein Sicherungsverzeichnis angeben.',
-    )
+    check(process.argv.length === 3 && process.argv[2], 'Bitte genau ein Sicherungsverzeichnis angeben.')
     const dir = resolve(process.argv[2])
     check(
       ![dbPath, mediaDir].some((p) => p === dir || p.startsWith(dir + sep)) &&

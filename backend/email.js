@@ -6,35 +6,41 @@ const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM } = process.en
 const port = Number(SMTP_PORT)
 
 export const smtpConfigured = Boolean(
-  SMTP_HOST?.trim() && SMTP_USER?.trim() && SMTP_PASSWORD &&
-  /^\d{1,5}$/.test(SMTP_PORT) && port > 0 && port <= 65535 &&
+  SMTP_HOST?.trim() &&
+  SMTP_USER?.trim() &&
+  SMTP_PASSWORD &&
+  /^\d{1,5}$/.test(SMTP_PORT) &&
+  port > 0 &&
+  port <= 65535 &&
   address.safeParse(SMTP_FROM).success,
 )
 
-const smtp = smtpConfigured && createTransport({
-  host: SMTP_HOST.trim(),
-  port,
-  secure: port === 465,
-  requireTLS: true,
-  tls: { minVersion: 'TLSv1.2', rejectUnauthorized: true },
-  auth: { user: SMTP_USER, pass: SMTP_PASSWORD },
-  connectionTimeout: 15_000,
-  greetingTimeout: 10_000,
-  socketTimeout: 30_000,
-  disableFileAccess: true,
-  disableUrlAccess: true,
-})
+const smtp =
+  smtpConfigured &&
+  createTransport({
+    host: SMTP_HOST.trim(),
+    port,
+    secure: port === 465,
+    requireTLS: true,
+    tls: { minVersion: 'TLSv1.2', rejectUnauthorized: true },
+    auth: { user: SMTP_USER, pass: SMTP_PASSWORD },
+    connectionTimeout: 15_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 30_000,
+    disableFileAccess: true,
+    disableUrlAccess: true,
+  })
 
 const euros = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
-const price = cents => euros.format(cents / 100)
-const line = value => String(value).replace(/[\r\n]/g, ' ')
+const price = (cents) => euros.format(cents / 100)
+const line = (value) => String(value).replace(/[\r\n]/g, ' ')
 
 function confirmation(row) {
   const { customer, mode, items, total } = JSON.parse(row.payload)
   const { status } = JSON.parse(row.response)
   if (status !== 'accepted' && status !== 'pending') throw new Error('Bestellantwort ungültig')
   const accepted = status === 'accepted'
-  const summary = items.map(item => {
+  const summary = items.map((item) => {
     const options = item.options?.length ? ' (' + item.options.map(line).join(', ') + ')' : ''
     return `${item.quantity} × ${line(item.name)}${options} – ${price(item.total)}`
   })
@@ -69,8 +75,10 @@ export async function processMail(db, transport = smtp, now = Date.now()) {
   if (!transport || busy.has(db)) return
   busy.add(db)
   try {
-    db.prepare(`UPDATE sales SET mail='failed',retry_after=0
-      WHERE mail='queued' AND mail_attempts>=3 AND retry_after<=?`).run(now)
+    db.prepare(
+      `UPDATE sales SET mail='failed',retry_after=0
+      WHERE mail='queued' AND mail_attempts>=3 AND retry_after<=?`,
+    ).run(now)
     const claim = db.prepare(`UPDATE sales SET mail_attempts=mail_attempts+1,retry_after=?
       WHERE id=(
         SELECT id FROM sales WHERE mail='queued' AND mail_attempts<3 AND retry_after<=?

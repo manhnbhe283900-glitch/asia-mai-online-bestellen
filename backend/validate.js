@@ -1,59 +1,164 @@
-import {z} from 'zod'
-import {validateSchedule} from '../src/times.js'
+import { z } from 'zod'
+import { validateSchedule } from '../src/times.js'
 export class Problem extends Error {
- constructor(message,status=400){super(message);this.status=status}
+  constructor(message, status = 400) {
+    super(message)
+    this.status = status
+  }
 }
-export function check(condition,message,status){if(!condition)throw new Problem(message,status)}
-const flag=z.boolean()
-const label=(max=120)=>z.string().trim().min(1).max(max).regex(/^[^\x00-\x1f]+$/u)
-const cents=z.number().int().min(0).max(1000000)
-const fee={pickup:cents,delivery:cents}
-const image=z.string().regex(/^\/(?:logo|media\/[a-f0-9]{64})\.webp$/)
-const group=z.object({name:label(),required:flag,options:z.array(z.object({name:label(),...fee})).min(1).max(60)})
-const item=z.object({id:label(30),name:label(160),description:z.string().max(1500),...fee,groups:z.array(group).max(15),lunch:flag,active:flag,vegan:flag,spicy:flag,allergens:z.string().max(2000),image:image.nullable()})
-const zip=z.string().regex(/^\d{5}$/)
-const days=z.array(z.string().max(200)).length(7)
-const dates=z.array(z.string()).max(1000)
-const legal=z.string().max(60000)
-const schema=z.object({
- menu:z.array(z.object({id:label(),name:label(),items:z.array(item).max(600)})).max(150),
- zones:z.array(z.object({zip,active:flag,areas:z.array(z.object({name:label(),min:cents.nullable(),active:flag})).max(300)})).max(300),
- schedule:z.object({opening:days,delivery:days,lunch:days,holidays:dates,closures:dates,autoHolidays:flag,paused:flag,pickupMin:cents,deliveryMin:cents,pickupStep:cents,deliveryStep:cents,days:cents}),
- site:z.object({picks:z.array(z.string().max(30)).length(4).default(["13","6","66","41a"]),logo:image,restaurant:z.object({name:label(),address:label(400),phone:label()}),banners:z.array(z.object({title:label(150),subtitle:z.string().max(300),image:image.nullable()})).length(3),legal:z.object({impressum:legal,privacy:legal,terms:legal,allergens:legal})}),
- autoAccept:flag,threshold:cents,mailEnabled:flag,printer:z.object({name:z.string().max(300),width:z.union([z.literal(58),z.literal(80)]),font:z.enum(['Arial','Verdana','Tahoma','Courier New']),size:z.number().min(8).max(12),copies:z.number().int().min(1).max(3),compact:flag})
+export function check(condition, message, status) {
+  if (!condition) throw new Problem(message, status)
+}
+const flag = z.boolean()
+const label = (max = 120) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .regex(/^[^\x00-\x1f]+$/u)
+const cents = z.number().int().min(0).max(1000000)
+const fee = { pickup: cents, delivery: cents }
+const image = z.string().regex(/^\/(?:logo|media\/[a-f0-9]{64})\.webp$/)
+const group = z.object({
+  name: label(),
+  required: flag,
+  options: z
+    .array(z.object({ name: label(), ...fee }))
+    .min(1)
+    .max(60),
 })
-function unique(rows,key){
- const names=rows.map(r=>r[key].toLowerCase())
- check(new Set(names).size===names.length,'Doppelte Nummer oder doppelter Name. Bitte Eingaben prüfen.')
+const item = z.object({
+  id: label(30),
+  name: label(160),
+  description: z.string().max(1500),
+  ...fee,
+  groups: z.array(group).max(15),
+  lunch: flag,
+  active: flag,
+  vegan: flag,
+  spicy: flag,
+  allergens: z.string().max(2000),
+  image: image.nullable(),
+})
+const zip = z.string().regex(/^\d{5}$/)
+const days = z.array(z.string().max(200)).length(7)
+const dates = z.array(z.string()).max(1000)
+const legal = z.string().max(60000)
+const schema = z.object({
+  menu: z.array(z.object({ id: label(), name: label(), items: z.array(item).max(600) })).max(150),
+  zones: z
+    .array(
+      z.object({
+        zip,
+        active: flag,
+        areas: z.array(z.object({ name: label(), min: cents.nullable(), active: flag })).max(300),
+      }),
+    )
+    .max(300),
+  schedule: z.object({
+    opening: days,
+    delivery: days,
+    lunch: days,
+    holidays: dates,
+    closures: dates,
+    autoHolidays: flag,
+    paused: flag,
+    pickupMin: cents,
+    deliveryMin: cents,
+    pickupStep: cents,
+    deliveryStep: cents,
+    days: cents,
+  }),
+  site: z.object({
+    picks: z.array(z.string().max(30)).length(4).default(['13', '6', '66', '41a']),
+    logo: image,
+    restaurant: z.object({ name: label(), address: label(400), phone: label() }),
+    banners: z
+      .array(z.object({ title: label(150), subtitle: z.string().max(300), image: image.nullable() }))
+      .length(3),
+    legal: z.object({ impressum: legal, privacy: legal, terms: legal, allergens: legal }),
+  }),
+  autoAccept: flag,
+  threshold: cents,
+  mailEnabled: flag,
+  printer: z.object({
+    name: z.string().max(300),
+    width: z.union([z.literal(58), z.literal(80)]),
+    font: z.enum(['Arial', 'Verdana', 'Tahoma', 'Courier New']),
+    size: z.number().min(8).max(12),
+    copies: z.number().int().min(1).max(3),
+    compact: flag,
+  }),
+})
+function unique(rows, key) {
+  const names = rows.map((r) => r[key].toLowerCase())
+  check(
+    new Set(names).size === names.length,
+    'Doppelte Nummer oder doppelter Name. Bitte Eingaben prüfen.',
+  )
 }
-export function parseConfig(raw){
- const result=schema.safeParse(raw)
- check(result.success,'Eingabe ungültig. Bitte prüfen Sie das Feld '+result.error?.issues[0]?.path.join(' → ')+'.')
- const data=result.data
- unique(data.menu,'id')
- unique(data.zones,'zip')
- for (const zone of data.zones) {
- unique(zone.areas,'name')
- for(const area of zone.areas)check(!area.active||area.min>0,'Für aktive Liefergebiete fehlt der Mindestbestellwert.')
- }
- const dishes=data.menu.flatMap(c=>c.items)
- unique(dishes,'id')
- for(const d of dishes){
- check(!d.active||(d.pickup>0&&d.delivery>0),'Für aktive Artikel müssen beide Preise größer als null sein.')
- for (const g of d.groups) unique(g.options,'name')
- }
- try {validateSchedule(data.schedule)}catch(error){throw new Problem(error.message)}
- return data
+export function parseConfig(raw) {
+  const result = schema.safeParse(raw)
+  check(
+    result.success,
+    'Eingabe ungültig. Bitte prüfen Sie das Feld ' + result.error?.issues[0]?.path.join(' → ') + '.',
+  )
+  const data = result.data
+  unique(data.menu, 'id')
+  unique(data.zones, 'zip')
+  for (const zone of data.zones) {
+    unique(zone.areas, 'name')
+    for (const area of zone.areas)
+      check(!area.active || area.min > 0, 'Für aktive Liefergebiete fehlt der Mindestbestellwert.')
+  }
+  const dishes = data.menu.flatMap((c) => c.items)
+  unique(dishes, 'id')
+  for (const d of dishes) {
+    check(
+      !d.active || (d.pickup > 0 && d.delivery > 0),
+      'Für aktive Artikel müssen beide Preise größer als null sein.',
+    )
+    for (const g of d.groups) unique(g.options, 'name')
+  }
+  try {
+    validateSchedule(data.schedule)
+  } catch (error) {
+    throw new Problem(error.message)
+  }
+  return data
 }
-const customer=z.object({name:label(),phone:label().regex(/^\+?[\d ()\/.\-]+$/).refine(v=>v.replace(/\D/g,'').length>=4),email:z.string().trim().max(254).email()})
-const delivery=customer.extend({street:label(160),house:label(30),zip,area:label()})
-const selection=z.object({id:label(30),quantity:z.number().int().min(1).max(50),note:z.string().trim().max(300).default(''),options:z.array(z.string().max(120)).max(15).default([])})
-const timing=z.discriminatedUnion('type',[z.object({type:z.literal('now')}),z.object({type:z.literal('relative'),minutes:cents}),z.object({type:z.literal('fixed'),at:z.string().datetime()})])
-const body=z.object({version:z.number().int().positive(),idempotencyKey:z.string().regex(/^[a-zA-Z0-9_-]{20,100}$/),mode:z.enum(['pickup','delivery']),timing,items:z.array(selection).min(1).max(60),total:z.number().int().positive()})
-export function parseOrder(raw){
- const order=body.safeParse(raw)
- check(order.success,'Bitte Warenkorb, Bestellart und Zeitpunkt prüfen.')
- const client=(raw.mode==='delivery'?delivery:customer).safeParse(raw.customer)
- check(client.success,'Bitte Name, Telefonnummer, E-Mail und ggf. Lieferanschrift prüfen.')
- return {...order.data,customer:client.data}
+const customer = z.object({
+  name: label(),
+  phone: label()
+    .regex(/^\+?[\d ()\/.\-]+$/)
+    .refine((v) => v.replace(/\D/g, '').length >= 4),
+  email: z.string().trim().max(254).email(),
+})
+const delivery = customer.extend({ street: label(160), house: label(30), zip, area: label() })
+const selection = z.object({
+  id: label(30),
+  quantity: z.number().int().min(1).max(50),
+  note: z.string().trim().max(300).default(''),
+  options: z.array(z.string().max(120)).max(15).default([]),
+})
+const timing = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('now') }),
+  z.object({ type: z.literal('relative'), minutes: cents }),
+  z.object({ type: z.literal('fixed'), at: z.string().datetime() }),
+])
+const body = z.object({
+  version: z.number().int().positive(),
+  idempotencyKey: z.string().regex(/^[a-zA-Z0-9_-]{20,100}$/),
+  mode: z.enum(['pickup', 'delivery']),
+  timing,
+  items: z.array(selection).min(1).max(60),
+  total: z.number().int().positive(),
+})
+export function parseOrder(raw) {
+  const order = body.safeParse(raw)
+  check(order.success, 'Bitte Warenkorb, Bestellart und Zeitpunkt prüfen.')
+  const client = (raw.mode === 'delivery' ? delivery : customer).safeParse(raw.customer)
+  check(client.success, 'Bitte Name, Telefonnummer, E-Mail und ggf. Lieferanschrift prüfen.')
+  return { ...order.data, customer: client.data }
 }
