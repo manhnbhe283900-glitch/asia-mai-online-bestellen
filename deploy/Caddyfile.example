@@ -1,0 +1,8 @@
+# Replace the hostname in this file and PUBLIC_ORIGIN in the environment.
+bestellen.example.invalid {
+    encode zstd gzip
+    request_body {
+        max_size 22MB
+    }
+    reverse_proxy 127.0.0.1:3000
+}

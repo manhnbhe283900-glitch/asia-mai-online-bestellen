@@ -1,0 +1,30 @@
+[Unit]
+Description=ASIA MAI online ordering
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=asia-mai
+Group=asia-mai
+WorkingDirectory=/srv/asia-mai/current
+EnvironmentFile=/etc/asia-mai.env
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+RestartSec=5
+StateDirectory=asia-mai
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+ReadWritePaths=/var/lib/asia-mai
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

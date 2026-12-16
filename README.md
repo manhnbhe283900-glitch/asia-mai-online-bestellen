@@ -1,28 +1,68 @@
-# ASIA MAI – single-source full-stack prototype
+# ASIA MAI · Online bestellen
 
-This project starts from `ASIA_MAI_PLZ_Time_regex_fixed(1).zip` and adds a Node.js API and SQLite database. One repository, one `index.html`, one backend.
+Hệ thống đặt món cho ASIA MAI, Glüsinger Str. 22b, 21217 Seevetal. Trang khách và bảng quản trị dùng tiếng Đức. Giờ hoạt động tính theo Europe/Berlin. Giá và phụ phí món lưu bằng cent. Khách trả tiền tại quầy hoặc trả tiền mặt khi nhận hàng. Hệ thống không thu phí giao hàng hay phí dịch vụ.
 
-## Run locally
+**Tình trạng bàn giao** — Đã kiểm thử trên máy Cloud với cơ sở dữ liệu tách biệt. Cần duyệt dữ liệu, nội dung pháp lý và thử máy in Windows trước khi nhận đơn thật. [Danh sách kiểm tra tại quán](docs/launch.md) · [Kết quả kiểm thử](docs/tests.md)
 
-Requires Node.js 22.13+.
+## 1. Chạy trên máy cá nhân
 
-```bash
-export ADMIN_KEY="$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))")"
+Dùng **Node.js 24 LTS** kèm npm. Nếu tải ZIP từ GitHub, giải nén trước. Mở Terminal hoặc PowerShell ngay trong thư mục có `package.json`. Không cần sao chép `.env.example` trước bước tạo mật khẩu.
+
+```sh
+npm ci
+npm run build
+npm run password -- --init
 npm start
 ```
 
-Open `http://localhost:3000`. Use the same `ADMIN_KEY` when opening **Management**. Orders are saved in `data/orders.sqlite`. Open the same URL from another device on the same network (using the computer's IP address) to test cross-device orders. Server must be reachable from the device.
+Lệnh khởi tạo tạo riêng tệp `.env` với giá trị băm scrypt cho Admin và một khóa ngẫu nhiên cho máy in. Mật khẩu Admin chỉ hiện một lần trên máy của bạn. Lưu vào trình quản lý mật khẩu. Lệnh từ chối ghi đè nếu đã có `.env`. Mọi lần sau chỉ cần `npm start`. Với máy dùng thử riêng, đặt `HOST=127.0.0.1` trong `.env` để giới hạn truy cập.
 
-## Deploy
+- [Trang đặt món](http://localhost:3000/) hiển thị giá lấy tại quán và giao hàng. Khách có thể xem menu trước khi chọn hình thức nhận món.
+- [Admin](http://localhost:3000/admin) có đường dẫn riêng. Có thể cài thành cửa sổ độc lập qua menu cài ứng dụng của Chrome hoặc Edge trên localhost hoặc HTTPS.
+- [Kiểm tra dịch vụ](http://localhost:3000/api/health) trả về `{"ok":true}` khi truy vấn SQLite thành công.
 
-**Recommended:** push all source files to the GitHub repository's `main` branch and deploy the same repository to a Node hosting provider with **persistent disk storage**. Set environment variables `ADMIN_KEY` (random >=24 chars), `DB_PATH` (path on persistent disk), and optionally `PORT`. GitHub remains the single source of truth; hosting builds directly from it.
+Khi quên hoặc muốn đổi mật khẩu, chạy `npm run password`, nhập 12–256 ký tự, thay riêng dòng `ADMIN_HASH` trong cấu hình bảo mật rồi khởi động lại. Thay đổi này vô hiệu hóa phiên cũ. Không đặt khóa máy in trùng mật khẩu Admin.
 
-**GitHub Pages alone cannot run Node.js or SQLite.** If retaining GitHub Pages as the frontend, deploy the API separately, set `window.ASIA_API_BASE` in `config.js` to the API's HTTPS URL, and set backend `FRONTEND_ORIGIN` to the exact GitHub Pages origin (e.g. `https://username.github.io`). Both deployments can use the same repository.
+Sau khi sửa frontend chạy lại `npm run build`. Thay đổi qua Admin có hiệu lực sau **Speichern** và tải lại trang khách. Khi cấu hình thay đổi trong lúc khách đang đặt, máy chủ sẽ yêu cầu kiểm tra lại đơn nếu phiên bản dữ liệu không còn khớp.
 
-## Current scope and critical production gaps
+## 2. Bản đồ dự án
 
-- SQLite persistence, order creation, private tracking status, password-protected management API, and 5-second management polling are implemented.
-- PayPal remains disabled. No live payment capture.
-- **Do not accept real public orders yet.** Product prices and delivery fees are still sent by the browser and are NOT validated against a server-controlled menu; opening hours, PLZ eligibility, and delivery distance are not authoritatively enforced on the backend. Before launch, implement server-controlled catalog/pricing, exact PLZ allowlist and opening-hours validation (including timezone/DST), HTTPS, stronger admin authentication, rate limiting, backups, and privacy/retention policy.
-- Existing localStorage UI remains for backward compatibility, but API orders are authoritative for shared ordering. Old demo orders are not migrated.
-- SQLite data must reside on a persistent volume. Without one, orders may be lost on redeploy.
+| Đường dẫn | Chức năng |
+|---|---|
+| `src/Shop.jsx`, `src/Checkout.jsx` | Trang chủ ba banner, danh mục và tìm kiếm, chọn thời gian, cấu hình món, giỏ hàng và thanh toán |
+| `src/Admin.jsx`, `src/admin/`, `public/admin.webmanifest` | Quản lý đơn, thực đơn, thư viện ảnh, khu vực giao hàng, lịch, email và in |
+| `src/times.js`, `src/receipt.js` | Quy tắc giờ Berlin và mẫu Bon nhiệt dùng chung |
+| `server.js`, `backend/` | Express, phân quyền, kiểm tra dữ liệu, tính tiền, hàng đợi email và in |
+| `migrations/`, `seed/` | Lược đồ SQLite, menu, khu vực, nội dung trang, 20 ảnh WebP và 20 ảnh thu nhỏ |
+| `print-service/` | Chương trình riêng trên Windows, sử dụng máy in đã cài driver |
+| `scripts/`, `deploy/`, `test/` | Công cụ cấu hình, sao lưu, mẫu triển khai và kiểm thử |
+
+Bản phát hành gồm mã nguồn và tệp khóa phiên bản thư viện. Máy cài đặt tự tạo `node_modules/`, `dist/`, cơ sở dữ liệu và thông tin xác thực. Không có mật khẩu dùng chung hoặc dữ liệu khách trong bản phát hành.
+
+## 3. Dữ liệu ban đầu
+
+Máy chủ áp dụng các migration đánh số trong một giao dịch. Lần đầu chạy, dữ liệu gốc được nạp vào SQLite. Những lần khởi động tiếp theo giữ chỉnh sửa của quán, không ghi đè menu bằng tệp JSON. Đơn đã lưu giữ nguyên giá, lựa chọn, ghi chú, hình thức nhận, thời điểm gửi và thời điểm nhận. Nếu nâng cấp V1, sao lưu trước. Bảng `orders` cũ được bảo toàn riêng, không hiển thị lại trong hàng đợi `sales` và không tự in lại. Thời hạn xóa tự động chỉ áp dụng cho dữ liệu mới. Xem xét riêng thời hạn lưu bảng cũ.
+
+- Menu có 19 nhóm, 64 mục. Có 53 mục đang bật, gồm M1–M6. 11 mục chưa đủ căn cứ xác nhận hai cột giá đang tắt. [Bảng đối chiếu giá và thành phần](docs/menu-check.md)
+- Sáu món minh họa dùng ảnh thật. 14 ảnh còn lại có trong **Mediathek → Ohne Zuordnung**. Các món không ảnh vẫn tìm và đặt được. Ảnh tải mới được chuyển sang WebP và chờ gán thủ công. Lệnh tùy chọn `npm run photos -- "/duong-dan/thu-muc-anh"` nhập hàng loạt JPG, PNG, WebP vào thư viện của database đang cấu hình, không gán theo tên tệp.
+- Bốn PLZ có 20 khu vực tham khảo. Chín khu vực có mức tối thiểu khớp menu đang bật. [Danh sách và phần cần xác minh](docs/zones.md)
+
+## 4. Vận hành
+
+- [Sổ tay Admin bằng tiếng Việt](docs/admin.md)
+- [Triển khai HTTPS, tên miền, biến môi trường và dữ liệu lâu dài](docs/deploy.md)
+- [Cấu hình SMTP và xử lý lỗi gửi thư](docs/smtp.md)
+- [Cài đặt Print Service và quy trình in dự phòng](docs/print.md)
+- [Sao lưu, kiểm tra và khôi phục](docs/backup.md)
+
+Khi tạm ngừng nhận đơn, vào **Bestelleinstellungen → Online-Bestellungen pausieren → Speichern**. Đơn cũ vẫn cần xử lý. Trang không có PayPal, theo dõi đơn cho khách, tài khoản khách hay công cụ quảng cáo.
+
+## 5. Kiểm tra trước mỗi lần nâng cấp
+
+```sh
+npm run build
+npm test
+npm audit
+```
+
+Dùng các bài kiểm thử trình duyệt và máy in trong [hướng dẫn QA](docs/tests.md) trước khi nâng cấp tại quán. Không nối bộ thử vào máy in hay SMTP đang nhận đơn thật.

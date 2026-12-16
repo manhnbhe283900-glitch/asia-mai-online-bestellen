@@ -1,0 +1,36 @@
+# Triển khai ASIA MAI trên máy chủ EU
+
+## Hạ tầng
+
+Chọn dịch vụ hỗ trợ Node.js 24, HTTPS, một tiến trình chạy liên tục và ổ đĩa ghi bền vững. Đặt ứng dụng lẫn dữ liệu tại EU nếu phù hợp với phương án bảo vệ dữ liệu đã duyệt. Mô hình hiện tại là **một máy chủ, một tiến trình Node, một SQLite trên ổ cục bộ**. SQLite dùng WAL và khóa giao dịch khi xác nhận đơn. Không đặt database trên NFS, trong thư mục Git, trong image chỉ đọc hoặc ổ tạm bị xóa khi redeploy. GitHub Pages chỉ phục vụ tệp tĩnh nên không chạy được API này.
+
+## Đưa bản phát hành lên máy chủ
+
+1. Khởi tạo một môi trường thử nghiệm. Tải ZIP đúng commit đã kiểm thử, giải nén vào thư mục bản phát hành mới. Trỏ `/srv/asia-mai/current` đến thư mục chứa `package.json`. Giữ bản trước để quay về khi cần.
+2. Cài Node 24. Chạy `npm ci --include=dev`, `npm run build`, `npm test`. Có thể chạy `npm prune --omit=dev` sau khi build. Việc build không cần mật khẩu hay khóa SMTP. Không dùng `vite preview` làm máy chủ nhận đơn.
+3. Dùng tài khoản hệ thống riêng `asia-mai` không có quyền đăng nhập. Tài khoản chỉ đọc mã nguồn, được ghi trong thư mục `/var/lib/asia-mai` riêng. Trên nền tảng quản lý sẵn, thay đường dẫn này bằng điểm gắn ổ bền vững.
+4. Tạo khóa mới cho từng môi trường bằng `npm run password -- --init` trong một bản giải nén riêng được bảo vệ. Cất mật khẩu Admin vào kho mật khẩu của quán, chuyển hai dòng cấu hình sang secret manager của hosting hoặc `/etc/asia-mai.env` do root quản lý với quyền 0600. Cấu hình vận hành như bên dưới. Giữ tệp chứa bí mật ngoài Git, ZIP, thư mục web và bản sao lưu mã. Tránh lưu giá trị thật trong lệnh shell, log hoặc ticket hỗ trợ.
+5. Trên Linux có systemd, dùng [mẫu service](../deploy/asia-mai.service), điều chỉnh vị trí Node theo `command -v node`. Chép service vào `/etc/systemd/system/`. Chạy `systemctl daemon-reload` và `systemctl enable --now asia-mai` với quyền quản trị máy chủ. Hạ tầng có sẵn trình quản lý tiến trình có thể dùng trực tiếp `npm start` từ thư mục dự án. Cấu hình health check `/api/health`.
+6. Nếu đã có tên miền, tạo bản ghi A đến IPv4 của máy chủ. Chỉ tạo AAAA khi IPv6 hoạt động. Với hosting quản lý, dùng CNAME theo hướng dẫn của nhà cung cấp. Trên VPS, cài Caddy, thay hostname trong [mẫu Caddyfile](../deploy/Caddyfile.example), chạy `caddy validate --config /etc/caddy/Caddyfile` trước khi nạp lại. Chỉ mở cổng web 80 và 443 ra Internet, giữ cổng 3000 nội bộ. Caddy cấp và gia hạn TLS nếu DNS, cổng và quyền cấp chứng chỉ hợp lệ.
+7. Chờ DNS và HTTPS hoạt động. Xác minh `https://<ten-mien>/api/health`, đăng nhập tại `/admin`, kiểm tra cookie Secure, tải ảnh, đơn thử, in và email trên môi trường thử. Không ghi đầy đủ nội dung yêu cầu, cookie, Authorization hay chuỗi tìm kiếm đơn của nhân viên vào log reverse proxy. Sau khi xác minh, dùng database sạch cho quán, không chép lịch sử đơn từ môi trường thử.
+8. Khi nâng cấp, tạm ngừng nhận đơn và xử lý xong lệnh in. Tạo bản sao lưu có kiểm chứng, dừng ứng dụng, đổi phiên bản mã và khởi động lại. Kiểm tra thay đổi lược đồ trước khi quay về mã cũ. Với schema không tương thích, dùng [quy trình khôi phục](backup.md) sang đích mới. Đối chiếu đơn được tạo từ sau bản sao lưu trước khi mở lại.
+
+## Biến môi trường
+
+Mẫu gốc trong [`.env.example`](../.env.example). Bảng này áp dụng cho VPS với một Caddy ở phía trước.
+
+| Tên | Giá trị hoặc cách đặt |
+|---|---|
+| NODE_ENV | `production` yêu cầu PUBLIC_ORIGIN có HTTPS |
+| PUBLIC_ORIGIN | `https://bestellen.example.invalid` thay bằng domain thật, không có đường dẫn hay dấu / cuối |
+| HOST, PORT | `127.0.0.1` và `3000` sau Caddy. Trên PaaS có thể cần `0.0.0.0` và cổng do nền tảng cung cấp |
+| TRUST_PROXY | `1` chỉ khi đúng một reverse proxy tin cậy ghi lại X-Forwarded-For và chặn truy cập trực tiếp. Mặc định `0` |
+| DB_PATH | `/var/lib/asia-mai/orders.sqlite` |
+| MEDIA_DIR | `/var/lib/asia-mai/media`, mặc định thư mục media cạnh DB_PATH |
+| ADMIN_HASH | Kết quả scrypt từ công cụ tạo mật khẩu. Cookie Admin HttpOnly, SameSite Strict, hết hạn sau 12 giờ |
+| PRINT_TOKEN | Khóa ngẫu nhiên độc lập tối thiểu 32 ký tự. Không có khóa hợp lệ thì API máy in bị khóa |
+| RETENTION_DAYS | Từ 1 đến 3650, mặc định 30 ngày kể từ ngày giờ nhận món. Chủ quán cần chốt chính sách trước khi bán |
+| SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM | Cần cả năm trường cho xác nhận qua email, xem [SMTP](smtp.md) |
+| BACKUP_SHA256 | Chỉ dùng khi khôi phục, so khớp manifest với mã SHA-256 lưu độc lập |
+
+Thiết lập lịch `npm run backup -- <thu-muc-moi>` mỗi ngày và trước nâng cấp với đúng DB_PATH, MEDIA_DIR. Lưu một bản đã mã hóa ở nơi khác và thử khôi phục định kỳ. Hạn chế quyền truy cập theo ca, khóa màn hình khi rời quầy, thay khóa nếu có nghi ngờ lộ. Ngày hết hạn đơn sẽ xóa cả dữ liệu liên quan trên máy chủ. Bản sao lưu, log hạ tầng, chứng từ kế toán, thư đã nhận, bản in và V1 cần chính sách lưu riêng. Hệ thống này phục vụ đặt món, không thay thế phần mềm kế toán hay hóa đơn tài chính.
