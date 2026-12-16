@@ -68,7 +68,7 @@ Khi thấy **Verbindung unterbrochen**, kiểm tra mạng, đợi kết nối l�
 | **Gedruckt** | Windows đã nhận lệnh. Kiểm tra máy có ra giấy. |
 | **Fehler** / **Unklar** | Kiểm tra Bon đã in, `Status.cmd` và hàng đợi Windows. Sau khi xử lý lỗi, nếu chắc chắn thiếu Bon và không còn lệnh chờ, mở đơn → **Nachdrucken** và xác nhận một lần. |
 
-Xem [hướng dẫn máy in](print.md) để hủy lệnh còn chờ trên máy Windows. Khi cần in dự phòng, mở đơn đã nhận → **Bonvorschau → Manuell drucken**. Chỉ in thủ công khi đã chắc chắn không có lệnh chờ. Khi quán đang dùng dịch vụ in, nút in tay bị khóa nếu Bon đã xếp hàng hoặc đã được chuyển cho dịch vụ. Dùng mã đơn đối chiếu để bếp tránh làm hai lần.
+Xem [hướng dẫn máy in](print-vi.md) để hủy lệnh còn chờ trên máy Windows. Khi cần in dự phòng, mở đơn đã nhận → **Bonvorschau → Manuell drucken**. Chỉ in thủ công khi đã chắc chắn không có lệnh chờ. Khi quán đang dùng dịch vụ in, nút in tay bị khóa nếu Bon đã xếp hàng hoặc đã được chuyển cho dịch vụ. Dùng mã đơn đối chiếu để bếp tránh làm hai lần.
 
 ## Trang chủ và email
 

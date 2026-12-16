@@ -23,6 +23,10 @@ Chọn dịch vụ hỗ trợ Node.js 24, HTTPS, một tiến trình chạy liê
 7. Chờ DNS và HTTPS hoạt động. Xác minh `https://<ten-mien>/api/health`, đăng nhập tại `/admin`, kiểm tra cookie Secure, tải ảnh, đơn thử, in và email trên môi trường thử. Không ghi đầy đủ nội dung yêu cầu, cookie, Authorization hay chuỗi tìm kiếm đơn của nhân viên vào log reverse proxy. Sau khi xác minh, dùng database sạch cho quán, không chép lịch sử đơn từ môi trường thử.
 8. Khi nâng cấp, tạm ngừng nhận đơn và xử lý xong lệnh in. Tạo bản sao lưu có kiểm chứng, dừng ứng dụng, đổi phiên bản mã và khởi động lại. Kiểm tra thay đổi lược đồ trước khi quay về mã cũ. Với schema không tương thích, dùng [quy trình khôi phục](backup.md) sang đích mới. Đối chiếu đơn được tạo từ sau bản sao lưu trước khi mở lại.
 
+## Nối máy quầy sau khi có HTTPS
+
+Trên hosting, giữ khóa in riêng cho từng môi trường. Trên máy Windows của quán, dùng [bộ cài x64 từ USB](print-vi.md), nhập đúng địa chỉ `PUBLIC_ORIGIN` và khóa `PRINT_TOKEN`. Bản cài không có sẵn thông tin kết nối. Không đưa khóa vào URL và không gửi cùng bộ cài. Đặt tên máy in, khổ giấy và số bản trong Admin. Giữ tạm dừng thủ công trong khi kiểm tra kết nối, bật chuông và in thử. Đối chiếu luồng đặt món bằng dữ liệu thử trước khi công bố tên miền. Khi chuyển sang production cần ghép đúng máy chủ, thử lại và xác nhận quán đã sẵn sàng trước khi mở bán. [Các bước nghiệm thu tại quán](launch.md)
+
 ## Biến môi trường
 
 Mẫu gốc trong [`.env.example`](../.env.example). Bảng này áp dụng cho VPS với một Caddy ở phía trước.

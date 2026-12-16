@@ -4,6 +4,10 @@ Hệ thống đặt món cho ASIA MAI, Glüsinger Str. 22b, 21217 Seevetal. Tran
 
 **Tình trạng bàn giao** — Đã kiểm thử trên máy Cloud với cơ sở dữ liệu tách biệt. Cần duyệt dữ liệu, nội dung pháp lý và thử máy in Windows trước khi nhận đơn thật. [Danh sách kiểm tra tại quán](docs/launch.md) · [Kết quả kiểm thử](docs/tests.md)
 
+## Máy in tại quầy
+
+Chép riêng [ASIA-MAI-Print-Setup-x64.exe](windows/ASIA-MAI-Print-Setup-x64.exe) ra USB. Kiểm tra [SHA-256](windows/SHA256SUMS.txt) trước khi chạy. Bộ cài chưa ký số. Máy Windows 10/11 x64 cần Microsoft Edge và driver đồ họa của nhà sản xuất. Chọn máy in, điền địa chỉ HTTPS cùng khóa in của quán, bấm **Lưu và chạy**. Chọn **In thử** trong Admin và kiểm tra Bon trên giấy. [Hướng dẫn chi tiết](docs/print-vi.md)
+
 ## Bắt đầu ca và thử bản cập nhật
 
 Mở **/admin** trong cửa sổ riêng, đăng nhập, chọn ngôn ngữ ở góc trên bên phải và bật chuông nếu được yêu cầu. Kiểm tra loa và bốn ô trạng thái. Sau đó mở trang khách. Nếu đã mở sẵn, chờ khoảng 12 giây hoặc tải lại. Khi chưa có trạm nhận đơn, trang vẫn cho xem thực đơn và hiển thị số điện thoại quán.
@@ -44,6 +48,7 @@ Sau khi sửa frontend chạy lại `npm run build`. Thay đổi qua Admin có h
 | `src/times.js`, `src/receipt.js` | Quy tắc giờ Berlin và mẫu Bon nhiệt dùng chung |
 | `server.js`, `backend/` | Express, phân quyền, kiểm tra dữ liệu, tính tiền, hàng đợi email và in |
 | `migrations/`, `seed/` | Lược đồ SQLite, menu, khu vực, nội dung trang, 20 ảnh WebP và 20 ảnh thu nhỏ |
+| `windows/ASIA-MAI-Print-Setup-x64.exe` | [Cài máy quầy từ USB](docs/print-vi.md) trên Windows 10/11 x64. Cần Edge, driver, tên miền HTTPS và khóa riêng. [Đóng gói lại](print-service/installer/README.md) |
 | `print-service/` | Chương trình riêng trên Windows, sử dụng máy in đã cài driver |
 | `scripts/`, `deploy/`, `test/` | Công cụ cấu hình, sao lưu, mẫu triển khai và kiểm thử |
 
@@ -63,7 +68,7 @@ Máy chủ áp dụng các migration đánh số trong một giao dịch. Lần 
 - [Sổ tay Admin bằng tiếng Việt](docs/admin.md)
 - [Triển khai HTTPS, tên miền, biến môi trường và dữ liệu lâu dài](docs/deploy.md)
 - [Cấu hình SMTP và xử lý lỗi gửi thư](docs/smtp.md)
-- [Cài đặt Print Service và quy trình in dự phòng](docs/print.md)
+- [Cài máy in Bon trên Windows và xử lý sự cố bằng tiếng Việt](docs/print-vi.md) · [Deutsch](docs/print.md)
 - [Sao lưu, kiểm tra và khôi phục](docs/backup.md)
 
 Khi tạm ngừng nhận đơn, vào **Bestelleinstellungen → Online-Bestellungen pausieren → Speichern**. Đơn cũ vẫn cần xử lý. Trang không có PayPal, theo dõi đơn cho khách, tài khoản khách hay công cụ quảng cáo.

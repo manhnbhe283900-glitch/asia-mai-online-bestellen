@@ -204,11 +204,13 @@ class WindowsAdapterTest(unittest.TestCase):
         printer = MagicMock()
         printer.EnumPrinters.return_value = [{"pPrinterName": "Test"}]
         printer.GetPrinter.return_value = {"Status": 0x80, "Attributes": 0}
-        ui = MagicMock()
-        dc = ui.CreateDC.return_value
+        dc = MagicMock()
         dc.GetDeviceCaps.side_effect = {8: 384, 10: 2000, 88: 203, 90: 203}.__getitem__
-        with patch.dict(sys.modules, {"win32print": printer, "win32ui": ui, "win32crypt": MagicMock()}):
+        with patch.dict(sys.modules, {"win32print": printer, "win32crypt": MagicMock()}):
             import windows_adapter as adapter
+            context = patch.object(adapter, "PrinterDC", return_value=dc)
+            self.addCleanup(context.stop)
+            context.start()
             driver = adapter.WindowsPrinter("Test")
             job = {"id": 13, "html": "test", "printer": {"width": 58, "copies": 2}}
             self.assertEqual(driver.health(job["printer"]), ("Test", False))

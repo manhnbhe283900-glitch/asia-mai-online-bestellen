@@ -1,5 +1,8 @@
 """Offline rasterizer shared by the Windows adapter and the simulation."""
 from io import BytesIO
+import os
+from pathlib import Path
+import sys
 
 from PIL import Image, ImageOps
 from playwright.sync_api import sync_playwright
@@ -7,6 +10,9 @@ from playwright.sync_api import sync_playwright
 
 def render(html, dpi, executable=None):
     launch = dict(executable_path=executable) if executable else dict(channel="msedge", chromium_sandbox=True)
+    if sys.platform == "win32" and Path(sys.executable).with_name("python313._pth").exists():
+        # A workstation-wide Node override must not replace the bundled driver.
+        os.environ.pop("PLAYWRIGHT_NODEJS_PATH", None)
     with sync_playwright() as runtime:
         browser = runtime.chromium.launch(headless=True, **launch)
         try:

@@ -19,6 +19,19 @@
 
 Tổng cộng 49 bài Node và 11 bài Python, cộng bốn chương trình kiểm thử tích hợp. Lần chạy `npm audit` không báo lỗ hổng đã biết trong cây thư viện đã khóa. Đây là kết quả tại thời điểm kiểm tra. Không thay thế đánh giá bảo mật vận hành.
 
+## Bộ cài USB cho Windows x64
+
+Đã chạy chính [bộ cài](../windows/ASIA-MAI-Print-Setup-x64.exe) trong Wine 64 bit trên Linux, tách biệt với preview. [Mã kiểm tra SHA-256](../windows/SHA256SUMS.txt) · [Cách cài và đổi máy in](print-vi.md) · [Cách tạo bộ cài](../print-service/installer/README.md)
+
+| Hạng mục | Kết quả mô phỏng |
+|---|---|
+| Cài đặt | Cài tự động và cài bằng nút bấm, mở cài đặt từ trang cuối và từ lối tắt Desktop. So khớp nội dung 703 tệp đã cài với bộ thành phần sạch, ngoài ra có chương trình gỡ. |
+| Cửa sổ quản lý | Đổi tiếng Việt sang tiếng Đức, che ô nhập khóa, làm mới danh sách máy in, báo thiếu driver, từ chối URL sai. Dùng máy in và phản hồi máy chủ giả để thử ghép máy, kiểm tra truy vấn không lấy lệnh, lưu rồi giải mã cấu hình qua API DPAPI trong Wine. |
+| Chạy nền | Tạo, đọc lại và xóa lối tắt tự chạy. Thử tiến trình nền khi không kết nối được máy chủ thử cục bộ, kiểm tra khóa tiến trình, dừng và nhả khóa. Bộ cài từ chối ghi đè khi còn mở cửa sổ. Gỡ cài đặt xóa chương trình và lối tắt, giữ tệp kiểm tra riêng, sau đó cài lại thành công. |
+| Đồ họa | Trình điều khiển Playwright đi kèm khởi động được. GDI từ chối máy in không tồn tại. Kiểm tra điểm ảnh đen trắng trên bề mặt GDI 384 × 240 trong bộ nhớ. Không gửi lệnh tới máy in vật lý. |
+
+Wine hỗ trợ kiểm tra sớm bộ cài. Để xác nhận tại quán cần Windows thật, Microsoft Edge, driver và máy in sẽ sử dụng. Chưa thử ký số, SmartScreen, quyền tại máy quầy, khởi động lại và tự chạy sau đăng nhập thực tế.
+
 ## Các tình huống trực ca
 
 | Tình huống | Cách kiểm tra và kết quả |
@@ -63,4 +76,4 @@ Hai dòng `Interner Fehler Error ERR_SQLITE_ERROR` trong bài thử rollback xu�
 
 ## Giới hạn
 
-Chưa xác nhận model máy in, driver, hàng đợi Windows, DPAPI, cơ chế tự khởi động sau đăng nhập, hành vi khi cắt giấy hoặc chất lượng in vật lý. Chưa thử hộp thư SMTP thật, DNS và chứng chỉ trên tên miền thật, hiệu năng máy quầy, Safari, tải cao hoặc các nội dung pháp lý tại Đức. Kiểm thử giao diện trên Chromium ở các chiều rộng mô phỏng. Cần hoàn thành [biên bản tại quán](launch.md) trước mở bán.
+Chưa xác nhận model máy in, driver, hàng đợi Windows, DPAPI trên Windows thật, cơ chế tự khởi động sau đăng nhập, hành vi khi cắt giấy hoặc chất lượng in vật lý. Chưa thử hộp thư SMTP thật, DNS và chứng chỉ trên tên miền thật, hiệu năng máy quầy, Safari, tải cao hoặc các nội dung pháp lý tại Đức. Kiểm thử giao diện trên Chromium ở các chiều rộng mô phỏng. Cần hoàn thành [biên bản tại quán](launch.md) trước mở bán.

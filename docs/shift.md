@@ -2,7 +2,7 @@
 
 ## Đầu ca
 
-1. Bật máy quầy, đăng nhập đúng tài khoản Windows đã cài dịch vụ in. Mở `Status.cmd`, kiểm tra đồng hồ hệ thống, nguồn máy in và giấy. Nếu dịch vụ chưa chạy, dùng `Starten.cmd`. Chỉ chạy một bản cho nhà hàng.
+1. Bật máy quầy, đăng nhập đúng tài khoản Windows đã cài dịch vụ in. Mở **ASIA MAI Print → Lịch sử in** (hoặc `Status.cmd`), kiểm tra đồng hồ hệ thống, nguồn máy in và giấy. Nếu dịch vụ chưa chạy, bấm **Chạy** (bản mã nguồn dùng `Starten.cmd`). Chỉ chạy một bản cho nhà hàng.
 2. Vào `/admin`. Chọn **Tiếng Việt** hoặc **Deutsch** ở trên cùng bên phải. Trình duyệt nhớ lựa chọn trên thiết bị. Đổi ngôn ngữ ngay trong cửa sổ đơn nếu cần. Tên món, tùy chọn, ghi chú khách, nội dung trang khách và Bon vẫn giữ nguyên.
 3. Bấm **Bật chuông** nếu thấy cảnh báo. Bấm biểu tượng chuông để thử khi chưa có đơn chờ. Nghe thử từ trong bếp. Kiểm tra đầu ra âm thanh, âm lượng Windows, âm lượng ứng dụng và quyền phát âm thanh của trang. Trình duyệt không biết loa có đang tắt tiếng hay bị rút dây.
 4. Kiểm tra bốn ô trạng thái trên đầu trang. Khi mở bán thật cần thấy **Đang nhận đơn**, bảng quản lý và dịch vụ in có kết nối, máy in **Sẵn sàng**. Xem giờ liên lạc cuối theo giờ Đức. Tại **Máy in Bon**, dùng **In thử** và xác nhận giấy thực sự ra. Lịch mở cửa, nghỉ lễ, giờ giao hàng và điều kiện đặt trước vẫn áp dụng.
@@ -61,4 +61,4 @@ Admin nhận sự kiện khi có thay đổi và khoảng 10 giây một lần, 
 
 Nếu còn đơn chờ mà máy chủ không thấy trình duyệt xác nhận đang reo trong khoảng 20 giây, dịch vụ Windows sẽ phát âm dự phòng khi nhận được tín hiệu. Hệ thống không thể phát hiện loa bị tắt vật lý, buộc trình duyệt đã bị hệ điều hành đóng băng phải chạy hoặc nhận đơn mới khi toàn bộ kết nối đã mất. Khi khởi động lại backend, các tín hiệu cũ hết hiệu lực. Cơ sở dữ liệu giữ đơn và lịch sử in theo thời hạn lưu trữ.
 
-Xem thêm [nghiệm thu tại quán](launch.md), [triển khai máy chủ](deploy.md) và [cài đặt máy in](print.md).
+Xem thêm [nghiệm thu tại quán](launch.md), [triển khai máy chủ](deploy.md) và [cài đặt máy in](print-vi.md).

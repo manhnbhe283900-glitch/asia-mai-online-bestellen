@@ -6,7 +6,7 @@ from contextlib import contextmanager
 
 import win32crypt
 import win32print
-import win32ui
+from win_gdi import PrinterDC
 from PIL import ImageWin
 
 from render import render, sheets
@@ -51,9 +51,8 @@ def add_network_printer():
 
 @contextmanager
 def printer_dc(name):
-    dc = win32ui.CreateDC()
+    dc = PrinterDC(name)
     try:
-        dc.CreatePrinterDC(name)
         yield dc
     finally:
         dc.DeleteDC()

@@ -1,8 +1,21 @@
 # ASIA MAI Bon-Drucker für Windows
 
+[Hướng dẫn tiếng Việt](print-vi.md)
+
 Die Anwendung in `print-service/` läuft unter dem angemeldeten Windows-Benutzer. Sie benötigt keine offene Bestellseite und keinen Druckdialog. Ein im Hintergrund gestarteter Microsoft Edge setzt die Bonvorlage in eine Schwarz-Weiß-Grafik um. Die Ausgabe erfolgt über die Windows-Druckwarteschlange. Testen Sie das konkrete Gerät und den Treiber vor dem ersten Einsatz.
 
-## Einrichtung am Restaurant-PC
+## Installation per USB für Windows 10 oder 11 x64
+
+1. Nur `windows\ASIA-MAI-Print-Setup-x64.exe` auf den USB-Stick kopieren. Der Installer enthält Python und die Bibliotheken. Microsoft Edge, der Hersteller-Treiber und eine Internetverbindung zum Restaurant bleiben erforderlich. Die EXE ist nicht digital signiert. Vor dem Start die SHA-256-Prüfsumme mit `Get-FileHash .\ASIA-MAI-Print-Setup-x64.exe -Algorithm SHA256` in PowerShell mit der Übergabe vergleichen. Windows-Schutz eingeschaltet lassen.
+2. Als Restaurant-Benutzer anmelden. Grafiktreiber installieren, 58 oder 80 mm, Hochformat und eine Kopie einstellen. Windows-Testseite drucken. Setup doppelt anklicken. Am Ende **Drucker einrichten** geöffnet lassen. Alternativ **ASIA MAI Print** über Desktop oder Start aufrufen. Oben rechts auf **Deutsch** klicken.
+3. Drucker auswählen, HTTPS-Adresse ohne Pfad und den eigenen `PRINT_TOKEN` eingeben. Den Schlüssel getrennt vom Admin-Kennwort verwahren. **Bei Windows-Anmeldung starten** markieren und **Speichern und starten** wählen. Das Fenster darf geschlossen werden. Der Dienst läuft nach der Benutzeranmeldung im Hintergrund.
+4. Im Dashboard unter **Bon-Drucker** den Namen leer lassen oder denselben Drucker wählen. Papierbreite und eine Kopie speichern. **Testdruck** wählen. Schrift, Ränder, Zeilenumbrüche, Schnitt und schwarzen Kopf am Papier prüfen. Dashboard und Ton zur Bestellannahme aktiv lassen.
+
+Für Änderungen die Bestellannahme pausieren, offene Aufträge prüfen und **Stoppen** wählen. Nach dem Stillstand die Konfiguration speichern oder vor einem Update das Fenster schließen und die neue EXE installieren. Unter Start → ASIA MAI liegen **Status**, **Beenden** und **Abbrechen**. Über die Windows-Apps kann der Dienst deinstalliert werden. Konfiguration und Druckjournal unter `%LOCALAPPDATA%\AsiaMaiPrint` bleiben zum Schutz vor Doppeldruck erhalten. Bei einem Gerätewechsel den Schlüssel am Server wechseln.
+
+## Alternative Einrichtung aus dem Quellcode
+
+Diesen Abschnitt bei einer Installation per EXE überspringen.
 
 1. Windows 10 oder 11, Microsoft Edge und Python 3.12 oder 3.13 (64 Bit, mit `py`-Launcher und pip) bereitstellen. Den Ordner `print-service` vollständig in einen festen, nur für berechtigte Benutzer beschreibbaren Ordner kopieren. Für die Ersteinrichtung wird eine Internetverbindung benötigt.
 2. Den Hersteller-Treiber installieren. USB, LAN und WLAN sind nutzbar, wenn der Drucker in Windows als Grafikdrucker erkannt wird. Für eine feste IPv4-Adresse unter **Drucker & Scanner → Gerät hinzufügen → Manuell hinzufügen** den TCP/IP-Drucker auswählen. Alternativ nach der Python-Einrichtung `Netzwerk.cmd` mit geeigneten Windows-Rechten ausführen, die lokale IP eingeben und den bereits installierten Treiber wählen. Das Hilfsprogramm legt nach Bestätigung einen Windows-TCP/IP-Port und einen Drucker an. Es führt keine Suche im Netzwerk durch.
@@ -36,7 +49,7 @@ In Windows unter **System → Netzbetrieb und Energiesparen** den Energiesparmod
 
 Die HTTPS-Verbindung prüft Zertifikate, folgt keinen Weiterleitungen und sendet den separaten Schlüssel im Authorization-Header. Der Dienst verwendet die Endpunkte `POST /api/print/heartbeat`, `POST /api/print/claim` und `POST /api/print/:id/result`. Der Benutzer benötigt Zugriff auf den Drucker sowie auf `%LOCALAPPDATA%\AsiaMaiPrint`. Das Windows-Profil schützt Schlüssel und lokale, wartende Boninhalte über DPAPI. Nach Abschluss oder Abbruch entfernt das SQLite-Journal die Boninhalte. Druckauftragsnummern und technische Ergebnisse bleiben zum Schutz vor Doppeldrucken erhalten. Die Windows-Option „Druckaufträge nach dem Drucken nicht löschen“ deaktiviert lassen und Zugriff auf den Drucker beschränken.
 
-Eine Installation ist an eine Serveradresse und ein Benutzerprofil gebunden. Vor Serverumzug, Rücksicherung oder Profilwechsel alle Warteschlangen und zuletzt verwendeten Druckauftragsnummern abgleichen. Bereits verwendete IDs dürfen nicht wiederverwendet werden. Vor Schlüsselwechsel den Dienst beenden, Server-Schlüssel wechseln, `Einrichten.cmd` erneut ausführen und mit einem Testdruck prüfen.
+Eine Installation ist an eine Serveradresse und ein Benutzerprofil gebunden. Vor Serverumzug, Rücksicherung oder Profilwechsel alle Warteschlangen und zuletzt verwendeten Druckauftragsnummern abgleichen. Bereits verwendete IDs dürfen nicht wiederverwendet werden. Vor Schlüsselwechsel den Dienst beenden, Server-Schlüssel wechseln, **ASIA MAI Print** oder `Einrichten.cmd` erneut ausführen und mit einem Testdruck prüfen.
 
 ## Abnahme vor Ort
 

@@ -9,7 +9,8 @@ import sys
 import time
 from urllib.error import HTTPError
 
-import win32com.client
+import pythoncom
+from win32com.shell import shell, shellcon
 
 from windows_adapter import WindowsPrinter, add_network_printer, encrypt, decrypt
 from worker import Server, Journal, Worker
@@ -28,17 +29,36 @@ def state(message):
     print(info, flush=True)
 
 
+def startup_link():
+    folder = shell.SHGetFolderPath(0, shellcon.CSIDL_STARTUP, None, 0)
+    return Path(folder) / "ASIA MAI Bon-Drucker.lnk"
+
+
 def startup(enable):
-    shell = win32com.client.Dispatch("WScript.Shell")
-    link = Path(shell.SpecialFolders("Startup")) / "ASIA MAI Bon-Drucker.lnk"
+    link = startup_link()
     if not enable:
         link.unlink(missing_ok=True)
         return
-    shortcut = shell.CreateShortcut(str(link))
-    shortcut.TargetPath = str(Path(sys.executable).with_name("pythonw.exe"))
-    shortcut.Arguments = f'-B "{Path(__file__).resolve()}" run'
-    shortcut.WorkingDirectory = str(Path(__file__).resolve().parent)
-    shortcut.Save()
+    shortcut = pythoncom.CoCreateInstance(shell.CLSID_ShellLink, None,
+                                          pythoncom.CLSCTX_INPROC_SERVER, shell.IID_IShellLink)
+    shortcut.SetPath(str(Path(sys.executable).with_name("pythonw.exe")))
+    shortcut.SetArguments(f'-B "{Path(__file__).resolve()}" run')
+    shortcut.SetWorkingDirectory(str(Path(__file__).resolve().parent))
+    shortcut.QueryInterface(pythoncom.IID_IPersistFile).Save(str(link), 1)
+
+
+def configure(base, token, printer, autostart):
+    printers = WindowsPrinter("").printers()
+    if not printer or printer not in printers:
+        raise ValueError("Drucker nicht gefunden.")
+    server = Server(base, token)
+    # Probe the authenticated API without claiming an order or reporting ready.
+    server.claim(printers, "Einrichtung", ready=False)
+    data = {"url": base, "token": token, "printer": printer}
+    tmp = CONFIG.with_suffix(".tmp")
+    tmp.write_bytes(encrypt(json.dumps(data).encode()))
+    tmp.replace(CONFIG)
+    startup(autostart)
 
 
 def setup():
@@ -53,13 +73,8 @@ def setup():
         raise ValueError("Drucker nicht gefunden.")
     base = input("HTTPS-Adresse des Restaurants (ohne /admin): ").strip().rstrip("/")
     token = getpass.getpass("Druckschlüssel (PRINT_TOKEN): ").strip()
-    server = Server(base, token)
-    server.claim(printers, "Einrichtung", ready=False)
-    data = {"url": base, "token": token, "printer": printers[index]}
-    tmp = CONFIG.with_suffix(".tmp")
-    tmp.write_bytes(encrypt(json.dumps(data).encode()))
-    tmp.replace(CONFIG)
-    startup(input("Mit Windows-Anmeldung starten? [J/n] ").lower() != "n")
+    configure(base, token, printers[index],
+              input("Mit Windows-Anmeldung starten? [J/n] ").lower() != "n")
     print("Gespeichert. Starten.cmd ausführen und im Dashboard Testdruck wählen.")
 
 
@@ -77,7 +92,7 @@ def run():
     if command == "setup":
         return setup()
     if not CONFIG.exists():
-        print("Bitte zuerst Einrichten.cmd ausführen.")
+        print("Bitte zuerst ASIA MAI Print oder Einrichten.cmd öffnen.")
         return
     config = json.loads(decrypt(CONFIG.read_bytes()))
     fingerprint = hashlib.sha256(config["url"].encode()).hexdigest()[:16]
