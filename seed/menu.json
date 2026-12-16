@@ -1,0 +1,2349 @@
+[
+  {
+    "id": "suppen",
+    "name": "Suppen",
+    "items": [
+      {
+        "id": "1",
+        "name": "Peking-Suppe",
+        "description": "Mit Ente und Gemüse.",
+        "pickup": 490,
+        "delivery": 550,
+        "groups": [],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "2",
+        "name": "Wan-Tan-Suppe",
+        "description": "Mit Gemüse und Teigtaschen mit Schweinefleischfüllung.",
+        "pickup": 590,
+        "delivery": 650,
+        "groups": [],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "3",
+        "name": "Tomatensuppe",
+        "description": "Mit Hühnerfleisch.",
+        "pickup": 590,
+        "delivery": 650,
+        "groups": [],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "4",
+        "name": "Tom Kha Gai",
+        "description": "Mit Huhn, Kokosmilch, Thai-Gewürzen und einer Garnele. Scharf.",
+        "pickup": 650,
+        "delivery": 730,
+        "groups": [],
+        "lunch": false,
+        "active": true,
+        "spicy": true,
+        "vegan": false,
+        "allergens": "Krebstiere (Garnelen). Angaben unvollständig.",
+        "image": null
+      },
+      {
+        "id": "5",
+        "name": "Bangkok My Tôm",
+        "description": "Mit Huhn und Gemüse.",
+        "pickup": 590,
+        "delivery": 650,
+        "groups": [],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      }
+    ]
+  },
+  {
+    "id": "vorspeisen",
+    "name": "Vorspeisen",
+    "items": [
+      {
+        "id": "6",
+        "name": "Vietnamesische Sommerrollen",
+        "description": "2 Stück mit Reisnudeln, Salat und Garnelen.",
+        "pickup": 590,
+        "delivery": 650,
+        "groups": [],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "Krebstiere (Garnelen). Angaben unvollständig.",
+        "image": "/media/ee796f6c976991aed93e229b2d51cec2ac37a2f605aaac34aa23bc4c1b2c7c0a.webp"
+      },
+      {
+        "id": "7",
+        "name": "Frühlingsrollen",
+        "description": "6 Stück mit Gemüse.",
+        "pickup": 370,
+        "delivery": 450,
+        "groups": [],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "8",
+        "name": "Vietnamesische Frühlingsrollen",
+        "description": "3 Stück mit Huhn und Gemüse.",
+        "pickup": 590,
+        "delivery": 650,
+        "groups": [],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "9",
+        "name": "Gebackene Wan Tan",
+        "description": "7 Stück mit Schweinefleischfüllung.",
+        "pickup": 590,
+        "delivery": 650,
+        "groups": [],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "10",
+        "name": "Krabbenchips",
+        "description": "",
+        "pickup": 350,
+        "delivery": 390,
+        "groups": [],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      }
+    ]
+  },
+  {
+    "id": "huhn",
+    "name": "Gebratenes Hühnerfleisch",
+    "items": [
+      {
+        "id": "12",
+        "name": "Gebratenes Hühnerfleisch",
+        "description": "Mit Gemüse und Soße nach Wahl.",
+        "pickup": 1190,
+        "delivery": 1370,
+        "groups": [
+          {
+            "name": "Soße",
+            "required": true,
+            "options": [
+              {
+                "name": "Currysoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Erdnusssoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Pikante Soße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Thaisoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Süß-saure Soße",
+                "pickup": 0,
+                "delivery": 0
+              }
+            ]
+          },
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "Erdnüsse bei Wahl der Erdnusssoße. Angaben unvollständig.",
+        "image": null
+      },
+      {
+        "id": "12a",
+        "name": "Gebratenes Hühnerfleisch Teriyaki",
+        "description": "Mit Teriyakisoße und Gemüse.",
+        "pickup": 1240,
+        "delivery": 1420,
+        "groups": [
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "13",
+        "name": "Hühnerfleisch mit Cashewnüssen",
+        "description": "Gebraten mit Bambus, Paprika, Champignons und Cashewnüssen.",
+        "pickup": 1200,
+        "delivery": 1370,
+        "groups": [
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "Schalenfrüchte (Cashewnüsse). Angaben unvollständig.",
+        "image": "/media/77f537d991b75d1abcebc7d4098e8f36c9d2284e2a6f0a233d30aa1e421a0792.webp"
+      },
+      {
+        "id": "15",
+        "name": "Hühnerfleisch nach Szechuan-Art",
+        "description": "Scharf gebraten.",
+        "pickup": 1200,
+        "delivery": 1370,
+        "groups": [
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": true,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "16",
+        "name": "Hühnerfleisch mit Zitronengras",
+        "description": "Scharf gebraten mit Zitronengras und Gemüse.",
+        "pickup": 1200,
+        "delivery": 1370,
+        "groups": [
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": true,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      }
+    ]
+  },
+  {
+    "id": "rind",
+    "name": "Gebratenes Rindfleisch",
+    "items": [
+      {
+        "id": "20",
+        "name": "Gebratenes Rindfleisch",
+        "description": "Mit Gemüse und Soße nach Wahl.",
+        "pickup": 1330,
+        "delivery": 1470,
+        "groups": [
+          {
+            "name": "Soße",
+            "required": true,
+            "options": [
+              {
+                "name": "Currysoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Pikante Soße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Thaisoße",
+                "pickup": 0,
+                "delivery": 0
+              }
+            ]
+          },
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "20a",
+        "name": "Gebratenes Rindfleisch Teriyaki",
+        "description": "Mit Teriyakisoße und Gemüse.",
+        "pickup": 1380,
+        "delivery": 1500,
+        "groups": [
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "21",
+        "name": "Rindfleisch mit Zwiebeln",
+        "description": "Gebraten mit Zwiebeln und Sojasprossen.",
+        "pickup": 1330,
+        "delivery": 1470,
+        "groups": [
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "22",
+        "name": "Rindfleisch mit Paprika",
+        "description": "Gebraten mit Paprika, Bambus und Champignons.",
+        "pickup": 1330,
+        "delivery": 1470,
+        "groups": [
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "23",
+        "name": "Rindfleisch mit Zitronengras",
+        "description": "Gebraten mit Zitronengras und Gemüse.",
+        "pickup": 1350,
+        "delivery": 1470,
+        "groups": [
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "24",
+        "name": "Rindfleisch nach Szechuan-Art",
+        "description": "Scharf gebraten.",
+        "pickup": 1350,
+        "delivery": 1470,
+        "groups": [
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": true,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      }
+    ]
+  },
+  {
+    "id": "haehnchen",
+    "name": "Knuspriges Hähnchen",
+    "items": [
+      {
+        "id": "25",
+        "name": "Knuspriges Hühnerfilet",
+        "description": "Mit Gemüse und Soße nach Wahl.",
+        "pickup": 1300,
+        "delivery": 1430,
+        "groups": [
+          {
+            "name": "Soße",
+            "required": true,
+            "options": [
+              {
+                "name": "Currysoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Erdnusssoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Pikante Soße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Thaisoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Süß-saure Soße",
+                "pickup": 0,
+                "delivery": 0
+              }
+            ]
+          },
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "Erdnüsse bei Wahl der Erdnusssoße. Angaben unvollständig.",
+        "image": null
+      },
+      {
+        "id": "25a",
+        "name": "Knuspriges Hühnerfilet Teriyaki",
+        "description": "Mit Teriyakisoße und Gemüse.",
+        "pickup": 1350,
+        "delivery": 1490,
+        "groups": [
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "26",
+        "name": "Knuspriges Hähnchen",
+        "description": "Vom Schenkel, mit Gemüse und Soße nach Wahl.",
+        "pickup": 1400,
+        "delivery": 1530,
+        "groups": [
+          {
+            "name": "Soße",
+            "required": true,
+            "options": [
+              {
+                "name": "Currysoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Erdnusssoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Pikante Soße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Thaisoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Süß-saure Soße",
+                "pickup": 0,
+                "delivery": 0
+              }
+            ]
+          },
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "Erdnüsse bei Wahl der Erdnusssoße. Angaben unvollständig.",
+        "image": null
+      },
+      {
+        "id": "26a",
+        "name": "Knuspriges Hähnchen Teriyaki",
+        "description": "Vom Schenkel, mit Teriyakisoße und Gemüse.",
+        "pickup": 1450,
+        "delivery": 1590,
+        "groups": [
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      }
+    ]
+  },
+  {
+    "id": "ente",
+    "name": "Knusprige Ente",
+    "items": [
+      {
+        "id": "41",
+        "name": "Gebackene Ente",
+        "description": "Mit Gemüse und Soße nach Wahl.",
+        "pickup": 1400,
+        "delivery": 1530,
+        "groups": [
+          {
+            "name": "Soße",
+            "required": true,
+            "options": [
+              {
+                "name": "Currysoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Erdnusssoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Pikante Soße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Thaisoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Süß-saure Soße",
+                "pickup": 0,
+                "delivery": 0
+              }
+            ]
+          },
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "Erdnüsse bei Wahl der Erdnusssoße. Angaben unvollständig.",
+        "image": null
+      },
+      {
+        "id": "41a",
+        "name": "Gebackene Ente Teriyaki",
+        "description": "Mit Teriyakisoße und Gemüse.",
+        "pickup": 1450,
+        "delivery": 1580,
+        "groups": [
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": "/media/61df3ecca54167d0fb8109c679bc2a322b678d323c04de09487e12f4c9561891.webp"
+      },
+      {
+        "id": "46",
+        "name": "Gebackene Ente in pikanter Soße",
+        "description": "Mit Hühnerfleisch, Rindfleisch und Gemüse.",
+        "pickup": 1500,
+        "delivery": 1630,
+        "groups": [
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      }
+    ]
+  },
+  {
+    "id": "vegetarisch",
+    "name": "Vegetarische Gerichte",
+    "items": [
+      {
+        "id": "50",
+        "name": "Gebratenes Gemüse",
+        "description": "Mit Soße nach Wahl.",
+        "pickup": 1200,
+        "delivery": 1350,
+        "groups": [
+          {
+            "name": "Soße",
+            "required": true,
+            "options": [
+              {
+                "name": "Currysoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Erdnusssoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Pikante Soße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Thaisoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Süß-saure Soße",
+                "pickup": 0,
+                "delivery": 0
+              }
+            ]
+          },
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "Erdnüsse bei Wahl der Erdnusssoße. Angaben unvollständig.",
+        "image": null
+      },
+      {
+        "id": "50a",
+        "name": "Gebratenes Gemüse Teriyaki",
+        "description": "Mit Teriyakisoße.",
+        "pickup": 1250,
+        "delivery": 1400,
+        "groups": [
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "51",
+        "name": "Gebratener Tofu",
+        "description": "Mit Gemüse und Soße nach Wahl.",
+        "pickup": 1250,
+        "delivery": 1400,
+        "groups": [
+          {
+            "name": "Soße",
+            "required": true,
+            "options": [
+              {
+                "name": "Currysoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Erdnusssoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Pikante Soße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Thaisoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Süß-saure Soße",
+                "pickup": 0,
+                "delivery": 0
+              }
+            ]
+          },
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "Erdnüsse bei Wahl der Erdnusssoße. Angaben unvollständig.",
+        "image": null
+      },
+      {
+        "id": "51a",
+        "name": "Gebratener Tofu Teriyaki",
+        "description": "Mit Teriyakisoße und Gemüse.",
+        "pickup": 1300,
+        "delivery": 1450,
+        "groups": [
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      }
+    ]
+  },
+  {
+    "id": "garnelen",
+    "name": "Garnelengerichte",
+    "items": [
+      {
+        "id": "55",
+        "name": "Gebratene Garnelen",
+        "description": "Mit Gemüse und Soße nach Wahl.",
+        "pickup": 1590,
+        "delivery": 1730,
+        "groups": [
+          {
+            "name": "Soße",
+            "required": true,
+            "options": [
+              {
+                "name": "Currysoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Erdnusssoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Pikante Soße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Thaisoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Süß-saure Soße",
+                "pickup": 0,
+                "delivery": 0
+              }
+            ]
+          },
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "Krebstiere (Garnelen), Erdnüsse bei Wahl der Erdnusssoße. Angaben unvollständig.",
+        "image": null
+      },
+      {
+        "id": "55a",
+        "name": "Gebratene Garnelen Teriyaki",
+        "description": "Mit Teriyakisoße und Gemüse.",
+        "pickup": 1650,
+        "delivery": 1750,
+        "groups": [
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "Krebstiere (Garnelen). Angaben unvollständig.",
+        "image": null
+      },
+      {
+        "id": "58",
+        "name": "Gebratene Garnelen nach Szechuan-Art",
+        "description": "Scharf gebraten.",
+        "pickup": 1590,
+        "delivery": 1730,
+        "groups": [
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": true,
+        "vegan": false,
+        "allergens": "Krebstiere (Garnelen). Angaben unvollständig.",
+        "image": null
+      },
+      {
+        "id": "60",
+        "name": "Gebratene Garnelen mit Zitronengras",
+        "description": "Mit Zitronengras und Gemüse.",
+        "pickup": 1590,
+        "delivery": 1730,
+        "groups": [
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "Krebstiere (Garnelen). Angaben unvollständig.",
+        "image": null
+      }
+    ]
+  },
+  {
+    "id": "udon",
+    "name": "Udon-Nudeln",
+    "items": [
+      {
+        "id": "62",
+        "name": "Udon-Nudeln in Teriyakisoße",
+        "description": "Mit Gemüse und Variante nach Wahl.",
+        "pickup": 1200,
+        "delivery": 1350,
+        "groups": [
+          {
+            "name": "Variante",
+            "required": true,
+            "options": [
+              {
+                "name": "Mit Gemüse",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Mit Huhn und Gemüse",
+                "pickup": 150,
+                "delivery": 150
+              },
+              {
+                "name": "Mit knusprigem Hähnchen vom Schenkel und Gemüse",
+                "pickup": 200,
+                "delivery": 170
+              },
+              {
+                "name": "Mit Ente und Gemüse",
+                "pickup": 200,
+                "delivery": 170
+              },
+              {
+                "name": "Mit Garnelen und Gemüse",
+                "pickup": 350,
+                "delivery": 280
+              },
+              {
+                "name": "Mit Rindfleisch und Gemüse",
+                "pickup": 200,
+                "delivery": 170
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "Krebstiere bei der Garnelen-Variante. Angaben unvollständig.",
+        "image": null
+      }
+    ]
+  },
+  {
+    "id": "pho",
+    "name": "Pho",
+    "items": [
+      {
+        "id": "65",
+        "name": "Pho mit Hühnerbrustfilet",
+        "description": "Reisnudelsuppe mit Zwiebeln, Kardamom, Koriander und Frühlingszwiebeln.",
+        "pickup": 1390,
+        "delivery": 1530,
+        "groups": [],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": "/media/8d261f8de9b01895e9c15a261e614c20614eec596c9cf115aa973f3a7123037e.webp"
+      },
+      {
+        "id": "66",
+        "name": "Pho mit Rindfleisch",
+        "description": "Reisnudelsuppe mit Zwiebeln, Kardamom, Koriander und Frühlingszwiebeln.",
+        "pickup": 1450,
+        "delivery": 1580,
+        "groups": [],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": "/media/d8e1428ba2db10445dd2ac57652b51e1799f86e0a09f47c9bb970b70a17d08e4.webp"
+      }
+    ]
+  },
+  {
+    "id": "bun",
+    "name": "Bún",
+    "items": [
+      {
+        "id": "67",
+        "name": "Bún Nem Hà Nội",
+        "description": "Reisnudeln mit vietnamesischen Frühlingsrollen, Salat, Röstzwiebeln, Koriander und Fischsoße.",
+        "pickup": 1350,
+        "delivery": 1490,
+        "groups": [],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "Fisch (Fischsoße). Angaben unvollständig.",
+        "image": null
+      },
+      {
+        "id": "68",
+        "name": "Bún Bò Nam Bộ",
+        "description": "Reisnudeln mit gebratenem Rindfleisch, Salat, Röstzwiebeln, Koriander und Fischsoße.",
+        "pickup": 1400,
+        "delivery": 1550,
+        "groups": [],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "Fisch (Fischsoße). Angaben unvollständig.",
+        "image": null
+      }
+    ]
+  },
+  {
+    "id": "pho-xau",
+    "name": "Pho Xau Ha Noi",
+    "items": [
+      {
+        "id": "69",
+        "name": "Pho Xau Ha Noi",
+        "description": "Gebratene Reisbandnudeln mit Lauchzwiebeln, Röstzwiebeln, Koriander und Gemüse.",
+        "pickup": 1190,
+        "delivery": 1350,
+        "groups": [
+          {
+            "name": "Variante",
+            "required": true,
+            "options": [
+              {
+                "name": "Mit Gemüse",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Mit Hühnerfleisch und Gemüse",
+                "pickup": 130,
+                "delivery": 100
+              },
+              {
+                "name": "Mit Rindfleisch und Gemüse",
+                "pickup": 200,
+                "delivery": 180
+              },
+              {
+                "name": "Mit Garnelen und Gemüse",
+                "pickup": 260,
+                "delivery": 240
+              },
+              {
+                "name": "Mit Ente und Gemüse",
+                "pickup": 200,
+                "delivery": 180
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "Krebstiere bei der Garnelen-Variante. Angaben unvollständig.",
+        "image": null
+      }
+    ]
+  },
+  {
+    "id": "kinder",
+    "name": "Kindermenü",
+    "items": [
+      {
+        "id": "72",
+        "name": "Gebackenes Huhn",
+        "description": "Mit süß-saurer Soße und gebratenen Nudeln oder weißem Reis.",
+        "pickup": 900,
+        "delivery": 1180,
+        "groups": [
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Weißer Reis",
+                "pickup": 0,
+                "delivery": 0
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      }
+    ]
+  },
+  {
+    "id": "nudeln",
+    "name": "Nudelgerichte",
+    "items": [
+      {
+        "id": "75",
+        "name": "Gebratene Nudeln",
+        "description": "Mit Gemüse und Variante nach Wahl.",
+        "pickup": 880,
+        "delivery": 1030,
+        "groups": [
+          {
+            "name": "Variante",
+            "required": true,
+            "options": [
+              {
+                "name": "Mit Gemüse",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Mit Huhn und Gemüse",
+                "pickup": 100,
+                "delivery": 120
+              },
+              {
+                "name": "Mit knusprigem Hähnchen vom Schenkel und Gemüse",
+                "pickup": 290,
+                "delivery": 290
+              },
+              {
+                "name": "Mit Ente und Gemüse",
+                "pickup": 290,
+                "delivery": 290
+              },
+              {
+                "name": "Mit Garnelen und Gemüse",
+                "pickup": 470,
+                "delivery": 470
+              },
+              {
+                "name": "Mit Rindfleisch und Gemüse",
+                "pickup": 290,
+                "delivery": 290
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "Krebstiere bei der Garnelen-Variante. Angaben unvollständig.",
+        "image": null
+      }
+    ]
+  },
+  {
+    "id": "bratreis",
+    "name": "Bratreis",
+    "items": [
+      {
+        "id": "82",
+        "name": "Gebratener Reis",
+        "description": "Mit Gemüse und Variante nach Wahl.",
+        "pickup": 880,
+        "delivery": 1030,
+        "groups": [
+          {
+            "name": "Variante",
+            "required": true,
+            "options": [
+              {
+                "name": "Mit Gemüse",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Mit Huhn und Gemüse",
+                "pickup": 100,
+                "delivery": 120
+              },
+              {
+                "name": "Mit knusprigem Hähnchen vom Schenkel und Gemüse",
+                "pickup": 290,
+                "delivery": 290
+              },
+              {
+                "name": "Mit Ente und Gemüse",
+                "pickup": 290,
+                "delivery": 290
+              },
+              {
+                "name": "Mit Garnelen und Gemüse",
+                "pickup": 470,
+                "delivery": 470
+              },
+              {
+                "name": "Mit Rindfleisch und Gemüse",
+                "pickup": 290,
+                "delivery": 290
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "Krebstiere bei der Garnelen-Variante. Angaben unvollständig.",
+        "image": null
+      }
+    ]
+  },
+  {
+    "id": "nachtisch",
+    "name": "Nachtisch",
+    "items": [
+      {
+        "id": "88",
+        "name": "Gebackene Bananen",
+        "description": "Mit Honig.",
+        "pickup": 490,
+        "delivery": 630,
+        "groups": [],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      }
+    ]
+  },
+  {
+    "id": "beilagen",
+    "name": "Extra-Beilagen",
+    "items": [
+      {
+        "id": "90",
+        "name": "Weißer Reis",
+        "description": "",
+        "pickup": 350,
+        "delivery": 490,
+        "groups": [],
+        "lunch": false,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "91",
+        "name": "Extra Soße",
+        "description": "Eine Soße nach Wahl.",
+        "pickup": 370,
+        "delivery": 370,
+        "groups": [
+          {
+            "name": "Soße",
+            "required": true,
+            "options": [
+              {
+                "name": "Currysoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Erdnusssoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Teriyakisoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Pikante Soße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Thaisoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Süß-saure Soße",
+                "pickup": 0,
+                "delivery": 0
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": false,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "Erdnüsse bei Wahl der Erdnusssoße. Angaben unvollständig.",
+        "image": null
+      },
+      {
+        "id": "extras",
+        "name": "Sambal Oelek oder Sojasoße",
+        "description": "",
+        "pickup": 60,
+        "delivery": 60,
+        "groups": [
+          {
+            "name": "Auswahl",
+            "required": true,
+            "options": [
+              {
+                "name": "Sambal Oelek",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Sojasoße",
+                "pickup": 0,
+                "delivery": 0
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": false,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "Soja bei Wahl der Sojasoße. Angaben unvollständig.",
+        "image": null
+      }
+    ]
+  },
+  {
+    "id": "getraenke",
+    "name": "Getränke",
+    "items": [
+      {
+        "id": "92",
+        "name": "Bier",
+        "description": "Warsteiner, Astra, Jever oder Krombacher.",
+        "pickup": 250,
+        "delivery": 250,
+        "groups": [
+          {
+            "name": "Sorte",
+            "required": true,
+            "options": [
+              {
+                "name": "Warsteiner",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Astra",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Jever",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Krombacher",
+                "pickup": 0,
+                "delivery": 0
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": false,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "93",
+        "name": "Tsingtao-Bier",
+        "description": "",
+        "pickup": 380,
+        "delivery": 380,
+        "groups": [],
+        "lunch": false,
+        "active": false,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "95",
+        "name": "Fruchtnektar",
+        "description": "Litschi- oder Mangonektar.",
+        "pickup": 300,
+        "delivery": 300,
+        "groups": [
+          {
+            "name": "Sorte",
+            "required": true,
+            "options": [
+              {
+                "name": "Litschinektar",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Mangonektar",
+                "pickup": 0,
+                "delivery": 0
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": false,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "96",
+        "name": "Erfrischungsgetränk · 0,33 l",
+        "description": "Cola, Cola Light, Mezzo Mix, Fanta oder Sprite.",
+        "pickup": 250,
+        "delivery": 250,
+        "groups": [
+          {
+            "name": "Sorte",
+            "required": true,
+            "options": [
+              {
+                "name": "Cola",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Cola Light",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Mezzo Mix",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Fanta",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Sprite",
+                "pickup": 0,
+                "delivery": 0
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": false,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "97",
+        "name": "Erfrischungsgetränk · 1 l",
+        "description": "Cola, Cola Light, Mezzo Mix, Fanta oder Sprite.",
+        "pickup": 300,
+        "delivery": 300,
+        "groups": [
+          {
+            "name": "Sorte",
+            "required": true,
+            "options": [
+              {
+                "name": "Cola",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Cola Light",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Mezzo Mix",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Fanta",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Sprite",
+                "pickup": 0,
+                "delivery": 0
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": false,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "98",
+        "name": "Eistee, Apfelschorle oder Wasser",
+        "description": "",
+        "pickup": 250,
+        "delivery": 250,
+        "groups": [
+          {
+            "name": "Sorte",
+            "required": true,
+            "options": [
+              {
+                "name": "Eistee",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Apfelschorle",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Wasser",
+                "pickup": 0,
+                "delivery": 0
+              }
+            ]
+          }
+        ],
+        "lunch": false,
+        "active": false,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "99",
+        "name": "Pflaumenwein",
+        "description": "0,5 l",
+        "pickup": 1500,
+        "delivery": 1500,
+        "groups": [],
+        "lunch": false,
+        "active": false,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "100",
+        "name": "Flasche Weißwein",
+        "description": "Italien, trocken.",
+        "pickup": 1300,
+        "delivery": 1300,
+        "groups": [],
+        "lunch": false,
+        "active": false,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "101",
+        "name": "Flasche Bordeauxwein",
+        "description": "Frankreich.",
+        "pickup": 1300,
+        "delivery": 1300,
+        "groups": [],
+        "lunch": false,
+        "active": false,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      }
+    ]
+  },
+  {
+    "id": "mittag",
+    "name": "Mittagstisch",
+    "items": [
+      {
+        "id": "M1",
+        "name": "Gebratenes Hühnerfleisch",
+        "description": "Mit Gemüse und pikanter Soße. Dazu 3 Frühlingsrollen.",
+        "pickup": 1020,
+        "delivery": 1220,
+        "groups": [
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": true,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "M2",
+        "name": "Knuspriges Hühnerfleisch",
+        "description": "Mit pikanter Soße, Erdnusssoße oder süß-saurer Soße. Dazu 3 Frühlingsrollen.",
+        "pickup": 1050,
+        "delivery": 1220,
+        "groups": [
+          {
+            "name": "Soße",
+            "required": true,
+            "options": [
+              {
+                "name": "Pikante Soße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Erdnusssoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Süß-saure Soße",
+                "pickup": 0,
+                "delivery": 0
+              }
+            ]
+          },
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": true,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "Erdnüsse bei Wahl der Erdnusssoße. Angaben unvollständig.",
+        "image": null
+      },
+      {
+        "id": "M3",
+        "name": "Gebratenes Rindfleisch",
+        "description": "Mit verschiedenem Gemüse und 3 Frühlingsrollen.",
+        "pickup": 1150,
+        "delivery": 1320,
+        "groups": [
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": true,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "M4",
+        "name": "Knusprige Ente",
+        "description": "Mit pikanter Soße, Erdnusssoße, süß-saurer Soße oder Thaisoße. Dazu 3 Frühlingsrollen.",
+        "pickup": 1250,
+        "delivery": 1430,
+        "groups": [
+          {
+            "name": "Soße",
+            "required": true,
+            "options": [
+              {
+                "name": "Pikante Soße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Erdnusssoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Süß-saure Soße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Thaisoße",
+                "pickup": 0,
+                "delivery": 0
+              }
+            ]
+          },
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": true,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "Erdnüsse bei Wahl der Erdnusssoße. Angaben unvollständig.",
+        "image": "/media/407487668f2237a852534fc8dbc2b8642f71d99a09f9cca69c8b6e6ee4a62de9.webp"
+      },
+      {
+        "id": "M5",
+        "name": "Gebratene Nudeln",
+        "description": "Mit Gemüse und Huhn. Dazu 3 Frühlingsrollen.",
+        "pickup": 900,
+        "delivery": 1080,
+        "groups": [],
+        "lunch": true,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "",
+        "image": null
+      },
+      {
+        "id": "M6",
+        "name": "Knuspriges Hähnchen",
+        "description": "Mit pikanter Soße, Erdnusssoße, Currysoße oder süß-saurer Soße. Dazu 3 Frühlingsrollen.",
+        "pickup": 1250,
+        "delivery": 1430,
+        "groups": [
+          {
+            "name": "Soße",
+            "required": true,
+            "options": [
+              {
+                "name": "Pikante Soße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Erdnusssoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Currysoße",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Süß-saure Soße",
+                "pickup": 0,
+                "delivery": 0
+              }
+            ]
+          },
+          {
+            "name": "Beilage",
+            "required": true,
+            "options": [
+              {
+                "name": "Reis",
+                "pickup": 0,
+                "delivery": 0
+              },
+              {
+                "name": "Gebratene Nudeln",
+                "pickup": 200,
+                "delivery": 200
+              },
+              {
+                "name": "Gebratener Reis",
+                "pickup": 200,
+                "delivery": 200
+              }
+            ]
+          }
+        ],
+        "lunch": true,
+        "active": true,
+        "spicy": false,
+        "vegan": false,
+        "allergens": "Erdnüsse bei Wahl der Erdnusssoße. Angaben unvollständig.",
+        "image": null
+      }
+    ]
+  }
+]

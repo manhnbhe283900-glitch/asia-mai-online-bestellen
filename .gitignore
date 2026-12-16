@@ -1,3 +1,9 @@
 node_modules/
 data/
 .env
+
+dist/
+__pycache__/
+*.sqlite*
+.env.*
+!.env.example

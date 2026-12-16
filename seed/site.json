@@ -1,0 +1,31 @@
+{
+  "logo": "/logo.webp",
+  "restaurant": {
+    "name": "ASIA MAI",
+    "address": "Glüsinger Str. 22b · 21217 Seevetal",
+    "phone": "040 – 76 75 99 63"
+  },
+  "banners": [
+    {
+      "title": "Feine vietnamesische Küche",
+      "subtitle": "Frisch aus unserer Küche in Seevetal",
+      "image": "/media/8d261f8de9b01895e9c15a261e614c20614eec596c9cf115aa973f3a7123037e.webp"
+    },
+    {
+      "title": "Mittagstisch",
+      "subtitle": "Mit 3 Frühlingsrollen",
+      "image": "/media/407487668f2237a852534fc8dbc2b8642f71d99a09f9cca69c8b6e6ee4a62de9.webp"
+    },
+    {
+      "title": "Liefergebiete",
+      "subtitle": "Liefern wir zu dir?",
+      "image": null
+    }
+  ],
+  "legal": {
+    "impressum": "ASIA MAI\nGlüsinger Str. 22b\n21217 Seevetal\nTelefon 040 – 76 75 99 63\n\nVor Freischaltung ergänzen und prüfen – vollständiger Name und Rechtsform des Betreibers, Vertretungsberechtigte, E-Mail, ggf. Register, Umsatzsteuer-ID, Aufsicht und Angaben zur Verbraucherstreitbeilegung.",
+    "privacy": "Wir verarbeiten Name, Telefon, E-Mail, Bestellangaben und bei Lieferung die Adresse für die Bearbeitung Ihrer Bestellung, Rückfragen und gegebenenfalls die Bestätigung per E-Mail (Art. 6 Abs. 1 lit. b DSGVO). Die Küche erhält die für die Abwicklung benötigten Angaben auf dem Bon. Bitte tragen Sie keine sensiblen personenbezogenen Daten in die Hinweise ein. Kein Werbetracking. Für die Verwaltung wird ein technisch notwendiges Sitzungscookie gesetzt.\n\nSie können Auskunft, Berichtigung, Löschung, Einschränkung und Datenübertragbarkeit verlangen und sich an eine Datenschutzaufsicht wenden. Gesetzliche Aufbewahrungspflichten bleiben unberührt.\n\nVor Freischaltung ergänzen und prüfen – Verantwortlicher, Datenschutzkontakt, Auftragsverarbeiter, etwaige Drittlandtransfers, Serverprotokolle, Rechtsgrundlagen und konkrete Speicherfristen einschließlich Backups.",
+    "allergens": "Angaben zu Allergenen und Zusatzstoffen sind noch nicht vollständig bestätigt. Fehlende Angaben bedeuten nicht, dass ein Gericht allergenfrei ist. Bitte fragen Sie vor der Bestellung telefonisch nach. Vor dem Verkaufsstart müssen die Angaben zu allen Gerichten, Soßen und Varianten geprüft und ergänzt werden.",
+    "terms": "Alle Preise in Euro sind Endpreise. Je nach Bestellart gilt der angezeigte Abhol- oder Lieferpreis. Wir erheben keine zusätzlichen Liefer- oder Servicegebühren. Der Mindestbestellwert hängt vom Liefergebiet ab. Bei Lieferung zahlen Sie bar, bei Abholung vor Ort.\n\nPrüfen und korrigieren Sie Ihre Angaben vor dem Absenden im Warenkorb. Mit „Zahlungspflichtig bestellen“ geben Sie ein verbindliches Angebot ab. Bei ausstehender Annahme stellt die Eingangsbestätigung noch keine Annahme dar. Bitte wenden Sie sich bei Rückfragen oder Änderungen telefonisch an uns.\n\nVor Freischaltung prüfen – Vertragsschluss, Verbraucherinformationen, Widerrufsrecht bzw. seine Ausnahmen und Preisangaben."
+  }
+}

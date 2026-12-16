@@ -1,0 +1,126 @@
+[
+  {
+    "zip": "21217",
+    "active": true,
+    "areas": [
+      {
+        "name": "Bullenhausen",
+        "min": 3300,
+        "active": true
+      },
+      {
+        "name": "Fleestedt",
+        "min": 2250,
+        "active": true
+      },
+      {
+        "name": "Glüsingen",
+        "min": null,
+        "active": false
+      },
+      {
+        "name": "Groß-/ Kleinmoor",
+        "min": null,
+        "active": false
+      },
+      {
+        "name": "Hörsten",
+        "min": null,
+        "active": false
+      },
+      {
+        "name": "Meckelfeld",
+        "min": 1600,
+        "active": true
+      },
+      {
+        "name": "Over",
+        "min": 2800,
+        "active": true
+      }
+    ]
+  },
+  {
+    "zip": "21218",
+    "active": true,
+    "areas": [
+      {
+        "name": "Emmelndorf",
+        "min": 3300,
+        "active": true
+      },
+      {
+        "name": "Helmstorf",
+        "min": null,
+        "active": false
+      },
+      {
+        "name": "Hittfeld",
+        "min": 2700,
+        "active": true
+      },
+      {
+        "name": "Lindhorst",
+        "min": null,
+        "active": false
+      },
+      {
+        "name": "Metzendorf",
+        "min": null,
+        "active": false
+      },
+      {
+        "name": "Waldesruh",
+        "min": null,
+        "active": false
+      }
+    ]
+  },
+  {
+    "zip": "21220",
+    "active": true,
+    "areas": [
+      {
+        "name": "Holtorfsloh",
+        "min": null,
+        "active": false
+      },
+      {
+        "name": "Horst",
+        "min": null,
+        "active": false
+      },
+      {
+        "name": "Maschen",
+        "min": 2250,
+        "active": true
+      },
+      {
+        "name": "Ohlendorf",
+        "min": null,
+        "active": false
+      },
+      {
+        "name": "Ramelsloh",
+        "min": null,
+        "active": false
+      }
+    ]
+  },
+  {
+    "zip": "21079",
+    "active": true,
+    "areas": [
+      {
+        "name": "Hamburg Langenbek",
+        "min": 2500,
+        "active": true
+      },
+      {
+        "name": "Hamburg Rönneburg",
+        "min": 2250,
+        "active": true
+      }
+    ]
+  }
+]
