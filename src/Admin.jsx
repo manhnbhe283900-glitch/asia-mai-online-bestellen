@@ -178,6 +178,7 @@ function Dashboard({ initial, signOut, alerts }) {
     }
   })
   const lastGood = useRef(0)
+  const ack = useRef(null)
   const announced = useRef(new Set())
   const poll = useRef(null)
   const [pageTitle, , Page] = pages[page]
@@ -199,32 +200,50 @@ function Dashboard({ initial, signOut, alerts }) {
     poll.current = request
     const timeout = setTimeout(() => request.abort('timeout'), 12000)
     try {
-      const latest = await api(
-        'heartbeat',
-        { tab: terminal, sound: alerts.sound },
-        'POST',
-        request.signal,
-      )
-      if (!request.signal.aborted) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const latest = await api(
+          'heartbeat',
+          { tab: terminal, sound: alerts.sound, ringing: ringing && alerts.sound, ack: ack.current },
+          'POST',
+          request.signal,
+        )
+        if (request.signal.aborted) return
+        ack.current = latest.challenge
         setData(latest)
         setOffline(false)
         lastGood.current = Date.now()
+        if (latest.confirmed) break
       }
     } catch {
       if (!request.signal.aborted || request.signal.reason === 'timeout') setOffline(true)
     } finally {
       clearTimeout(timeout)
-      if (poll.current === request) poll.current = null
+      if (poll.current === request) {
+        poll.current = null
+        if (request.more && !request.signal.aborted) refresh()
+      }
     }
-  }, [alerts.sound, terminal])
+  }, [alerts.sound, terminal, ringing])
 
+  useEffect(() => {
+    // Hide private order data even when the session expires without internet.
+    if (!data.expires) return
+    const timeout = setTimeout(
+      () => window.dispatchEvent(new Event('sessionexpired')),
+      Math.max(0, data.expires - Date.parse(data.now)),
+    )
+    return () => clearTimeout(timeout)
+  }, [data.expires, data.now])
   useEffect(() => {
     refresh()
     // SSE continues to deliver events when background timers are throttled.
     // Always retain a fallback for proxies which buffer streaming responses.
     const stream = window.EventSource ? new EventSource('/api/admin/events') : null
     if (stream) {
-      stream.onmessage = refresh
+      stream.onmessage = () => {
+        if (poll.current) poll.current.more = true
+        else refresh()
+      }
       stream.addEventListener('expired', () => {
         stream.close()
         refresh()

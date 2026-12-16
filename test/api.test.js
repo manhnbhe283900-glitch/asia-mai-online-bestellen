@@ -61,8 +61,17 @@ async function fixture(t, file = ':memory:', online = true) {
     assert.match(session, /HttpOnly/i)
     assert.match(session, /SameSite=/i)
     const cookie = session.split(';')[0]
-    return (path, body, options = {}) =>
-      api('/admin' + path, body, { ...options, headers: { cookie, ...options.headers } })
+    let ack
+    return async (path, body, options = {}) => {
+      const send = (data) =>
+        api('/admin' + path, data, { ...options, headers: { cookie, ...options.headers } })
+      if (path !== '/heartbeat' || 'ack' in body) return send(body)
+      const first = await send({ ...body, ack })
+      if (!first.challenge) return first
+      const state = first.confirmed ? first : await send({ ...body, ack: first.challenge })
+      ack = state.challenge
+      return state
+    }
   }
   const pulse = (ready = true) =>
     api(
@@ -653,4 +662,30 @@ test('loss during render denies late submission and prevents replay after restar
   assert.equal(await b.claim(), null)
   await admin('/orders/1/complete', { reviewed: true })
   assert.equal((await b.api('/availability')).accepting, true)
+})
+
+test('one-way requests never keep checkout open and a suspended browser triggers Windows backup sound', async (t) => {
+  const { login, pulse, api, at, order } = await fixture(t, ':memory:', false)
+  const admin = await login()
+  await pulse()
+  const first = await admin('/heartbeat', { sound: true, ack: null })
+  assert.equal(first.accepting, false)
+  const heard = await admin('/heartbeat', { sound: true, ack: first.challenge })
+  assert.equal(heard.accepting, true)
+  await api('/orders', order({ items: [item('1', 8)], total: 3920 }))
+  assert.equal((await pulse()).alarm, true)
+  await admin('/heartbeat', { sound: true, ack: heard.challenge, ringing: true })
+  assert.equal((await pulse()).alarm, false)
+  at(after(21))
+  assert.equal((await pulse()).alarm, true)
+  for (const s of [40, 80, 120]) {
+    at(after(s))
+    await pulse()
+    const invalid = await admin('/heartbeat', { sound: true, ack: heard.challenge, ringing: true })
+    assert.equal(invalid.confirmed, false)
+    if (s === 120) assert.equal(invalid.reason, 'dashboard')
+  }
+  await admin('/orders/1/reject', { reviewed: true })
+  assert.equal((await pulse()).alarm, false)
+  assert.equal((await api('/availability')).accepting, false)
 })

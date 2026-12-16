@@ -154,6 +154,49 @@ class QueueTest(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec("playwright") and importlib.util.find_spec("PIL"),
                      "Playwright und Pillow erforderlich")
+class SafetyTest(unittest.TestCase):
+    def test_native_fallback_until_server_reports_clear(self):
+        from alarm import BackupBell
+        from threading import Event
+        import secrets
+        twice = Event()
+        calls = []
+
+        def play():
+            calls.append(1)
+            if len(calls) >= 2:
+                twice.set()
+
+        bell = BackupBell(play, 0.02)
+        client = Server("https://example.invalid", secrets.token_hex(32), bell)
+        client.post = lambda *a: {"name": "", "width": 80, "alarm": True}
+        self.assertEqual(client.heartbeat([]), {"name": "", "width": 80})
+        stop = bell.stop
+        client.heartbeat([])
+        self.assertIs(stop, bell.stop)
+        self.assertTrue(twice.wait(2))
+        client.post = lambda *a: {"alarm": False}
+        client.heartbeat([])
+        self.assertTrue(stop.is_set())
+
+    def test_expiry_during_slow_render_prevents_submission(self):
+        with tempfile.TemporaryDirectory() as temp:
+            journal = Journal(Path(temp) / "test.sqlite", bytes, bytes)
+            self.addCleanup(journal.db.close)
+            server = MockServer()
+            printer = MockPrinter()
+            original = printer.prepare
+
+            def slow(job):
+                server.expired = True
+                return original(job)
+
+            printer.prepare = slow
+            Worker(journal, server, printer).tick()
+            self.assertEqual(printer.output, [])
+            self.assertEqual(journal.history()[0]["status"], "unknown")
+
+
 class WindowsAdapterTest(unittest.TestCase):
     def test_driver_preflight_and_copies(self):
         # Use the actual GDI submission path with an in-memory printer DC.

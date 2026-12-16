@@ -122,7 +122,7 @@ export function createApp({
   app.post('/api/print/heartbeat', (req, res) => {
     const { name, width } = config(db).printer
     monitor.printer(req.body, now(), { name, width })
-    res.json({ name, width })
+    res.json({ name, width, alarm: monitor.fallbackAlarm(now()) })
   })
   app.post('/api/print/claim', (req, res) => {
     res.json(claim(db, req.body, now()))
@@ -166,8 +166,8 @@ export function createApp({
     }
   }
   admin.post('/heartbeat', (req, res) => {
-    monitor.dashboard(req, req.body, now())
-    res.json(snapshot(req))
+    const signal = monitor.dashboard(req, req.body, now())
+    res.json({ ...snapshot(req), ...signal })
   })
   admin.get('/config', (req, res) => res.json(adminConfig()))
   admin.put('/config', (req, res) => {

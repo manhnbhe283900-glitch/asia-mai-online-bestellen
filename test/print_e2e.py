@@ -79,7 +79,8 @@ def check(url, root, env):
             return json.load(response)
 
     request("admin/login", {"password": env["LOGIN"]})
-    request("admin/heartbeat", {"sound": True})
+    challenge = request("admin/heartbeat", {"sound": True})["challenge"]
+    assert request("admin/heartbeat", {"sound": True, "ack": challenge})["confirmed"]
     client.heartbeat(["Testdrucker"], "Testdrucker", 80, True)
     order = {"version": 1, "idempotencyKey": secrets.token_hex(20), "mode": "delivery",
              "customer": {"name": "Test", "phone": "040 0000", "email": "test@example.invalid",

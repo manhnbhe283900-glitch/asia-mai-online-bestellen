@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 // The last positive signal must belong to this process. A restart is a
 // closed gate until the restaurant checks in again, never cached "online".
 export function reception(db, session, requirePrinter) {
@@ -6,7 +7,28 @@ export function reception(db, session, requirePrinter) {
   function dashboard(req, body, now) {
     const id = session.key(req)
     const tab = String(body?.tab || 'default').slice(0, 64)
-    consoles.set(id + ':' + tab, { id, seen: +now, sound: body?.sound === true })
+    const key = id + ':' + tab
+    const previous = consoles.get(key)
+    // A one-way connection can keep POSTing indefinitely without displaying a
+    // single order. Only an echo of the previous response extends readiness.
+    const confirmed = !!previous && previous.challenge === body?.ack
+    const challenge = randomUUID()
+    consoles.set(key, {
+      id,
+      challenge,
+      seen: confirmed ? +now : (previous?.seen ?? null),
+      contact: +now,
+      sound: body?.sound === true && (confirmed || previous?.sound === true),
+      ringing: confirmed && body?.ringing === true,
+    })
+    return { challenge, confirmed }
+  }
+  function fallbackAlarm(now) {
+    if (!db.prepare("SELECT 1 FROM sales WHERE status='pending' LIMIT 1").get()) return false
+    for (const c of consoles.values()) {
+      if (c.sound && c.ringing && session.valid(c.id) && +now - c.seen < 20000) return false
+    }
+    return true
   }
   function printer(body, now, profile) {
     const printers = Array.isArray(body.printers)
@@ -34,11 +56,11 @@ export function reception(db, session, requirePrinter) {
     let last = null,
       audible = false
     for (const [key, c] of consoles) {
-      if (!session.valid(c.id) || +now - c.seen >= 900000) {
+      if (!session.valid(c.id) || +now - c.contact >= 900000) {
         consoles.delete(key)
         continue
       }
-      last = Math.max(last || 0, c.seen)
+      if (c.seen !== null) last = Math.max(last || 0, c.seen)
       if (recent(c.seen) && c.sound) audible = true
     }
     const online = !!device.lastSeen && recent(Date.parse(device.lastSeen))
@@ -71,7 +93,7 @@ export function reception(db, session, requirePrinter) {
       device: { ...device, online, ready },
     }
   }
-  return { dashboard, printer, snapshot }
+  return { dashboard, printer, snapshot, fallbackAlarm }
 }
 
 // A fixed safety limit for unattended tickets, independent of how long

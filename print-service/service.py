@@ -13,6 +13,7 @@ import win32com.client
 
 from windows_adapter import WindowsPrinter, add_network_printer, encrypt, decrypt
 from worker import Server, Journal, Worker
+from alarm import BackupBell
 
 HOME = Path(os.environ["LOCALAPPDATA"]) / "AsiaMaiPrint"
 HOME.mkdir(exist_ok=True)
@@ -106,7 +107,7 @@ def run():
         except OSError:
             print("Druckdienst läuft bereits.")
             return
-        server = Server(config["url"], config["token"])
+        server = Server(config["url"], config["token"], BackupBell())
         worker = Worker(journal, server, WindowsPrinter(config["printer"]))
         delay = 0
         STOP.unlink(missing_ok=True)

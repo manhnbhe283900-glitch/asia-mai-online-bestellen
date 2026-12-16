@@ -79,7 +79,8 @@ def ready(pw, env, password=None):
     try:
         if password:
             assert api.post("/api/admin/login", data={"password": password}).ok
-            assert api.post("/api/admin/heartbeat", data={"sound": True}).ok
+            challenge = api.post("/api/admin/heartbeat", data={"sound": True}).json()["challenge"]
+            assert api.post("/api/admin/heartbeat", data={"sound": True, "ack": challenge}).json()["confirmed"]
         assert api.post("/api/print/heartbeat",
                         headers={"Authorization": "Bearer " + env["PRINT_TOKEN"]},
                         data={"selected": "Test", "printers": ["Test"], "ready": True, "width": 80}).ok

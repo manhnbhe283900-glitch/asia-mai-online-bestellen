@@ -15,7 +15,8 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 class Server:
-    def __init__(self, base_url, token):
+    def __init__(self, base_url, token, alarm=None):
+        self.alarm = alarm
         parsed = urllib.parse.urlsplit(base_url)
         if (parsed.scheme != "https" or not parsed.hostname or parsed.username is not None
                 or parsed.path not in ("", "/") or parsed.query or parsed.fragment):
@@ -35,8 +36,12 @@ class Server:
             return json.loads(res.read(8 * 1024 * 1024))
 
     def heartbeat(self, printers, selected="", width=None, ready=False):
-        return self.post("heartbeat", {"printers": printers, "selected": selected,
-                                       "width": width, "ready": ready})
+        state = self.post("heartbeat", {"printers": printers, "selected": selected,
+                                        "width": width, "ready": ready})
+        alarm = state.pop("alarm", None)
+        if self.alarm and isinstance(alarm, bool):
+            self.alarm.update(alarm)
+        return state
 
     def claim(self, printers, status, ready):
         return self.post("claim", {"printers": printers, "status": status, "ready": ready})["job"]
