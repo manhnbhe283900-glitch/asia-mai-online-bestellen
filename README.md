@@ -1,8 +1,16 @@
 # ASIA MAI · Online bestellen
 
-Hệ thống đặt món cho ASIA MAI, Glüsinger Str. 22b, 21217 Seevetal. Trang khách và bảng quản trị dùng tiếng Đức. Giờ hoạt động tính theo Europe/Berlin. Giá và phụ phí món lưu bằng cent. Khách trả tiền tại quầy hoặc trả tiền mặt khi nhận hàng. Hệ thống không thu phí giao hàng hay phí dịch vụ.
+Hệ thống đặt món cho ASIA MAI, Glüsinger Str. 22b, 21217 Seevetal. Trang khách và Bon dùng tiếng Đức. Bảng quản trị hỗ trợ Deutsch và Tiếng Việt, ghi nhớ lựa chọn trên thiết bị. Giờ hoạt động tính theo Europe/Berlin. Giá và phụ phí món lưu bằng cent. Khách trả tiền tại quầy hoặc trả tiền mặt khi nhận hàng. Hệ thống không thu phí giao hàng hay phí dịch vụ.
 
 **Tình trạng bàn giao** — Đã kiểm thử trên máy Cloud với cơ sở dữ liệu tách biệt. Cần duyệt dữ liệu, nội dung pháp lý và thử máy in Windows trước khi nhận đơn thật. [Danh sách kiểm tra tại quán](docs/launch.md) · [Kết quả kiểm thử](docs/tests.md)
+
+## Bắt đầu ca và thử bản cập nhật
+
+Mở **/admin** trong cửa sổ riêng, đăng nhập, chọn ngôn ngữ ở góc trên bên phải và bật chuông nếu được yêu cầu. Kiểm tra loa và bốn ô trạng thái. Sau đó mở trang khách. Nếu đã mở sẵn, chờ khoảng 12 giây hoặc tải lại. Khi chưa có trạm nhận đơn, trang vẫn cho xem thực đơn và hiển thị số điện thoại quán.
+
+- Đơn chờ xếp theo thứ tự đến. Chuông lặp trong suốt thời gian còn đơn chờ. Mặc định đơn tới 30 € được tự nhận. Mỗi đơn chỉ có một lệnh in gốc sau khi được nhận.
+- Mất tín hiệu quá 120 giây sẽ dừng nhận đơn mới. Có thể chỉnh trong khoảng 30–900 giây. Khi đã phát hiện lỗi thiết bị hoặc hết phiên, hệ thống có thể dừng ngay. Lệnh cũ và đơn quá giờ phải kiểm tra riêng. [Sổ tay trực ca, Windows và xử lý đơn trễ](docs/shift.md)
+- **Khi nâng cấp**, sao lưu database, đóng bản Print Service cũ và nâng cấp cả hai đầu. Giữ nguyên thư mục dữ liệu và nhật ký Windows. Migration 002 tự áp dụng khi khởi động. Chỉ mở bán khi Admin, dịch vụ in và máy in đều sẵn sàng.
 
 ## 1. Chạy trên máy cá nhân
 
@@ -16,6 +24,8 @@ npm start
 ```
 
 Lệnh khởi tạo tạo riêng tệp `.env` với giá trị băm scrypt cho Admin và một khóa ngẫu nhiên cho máy in. Mật khẩu Admin chỉ hiện một lần trên máy của bạn. Lưu vào trình quản lý mật khẩu. Lệnh từ chối ghi đè nếu đã có `.env`. Mọi lần sau chỉ cần `npm start`. Với máy dùng thử riêng, đặt `HOST=127.0.0.1` trong `.env` để giới hạn truy cập.
+
+**Máy thử không có máy in** — Chỉ trên localhost với dữ liệu thử, khi dịch vụ dừng, để trống giá trị `PRINT_TOKEN=` trong tệp cấu hình riêng và chạy với `NODE_ENV=development`. Mở lại Admin và bật chuông. Chế độ này cho phép thử giao diện với Bon xem trước. Không đưa dữ liệu thử sang hệ thống thật. Khi có khóa máy in, máy chủ sẽ chờ Print Service và máy in xác nhận sẵn sàng. Với `NODE_ENV=production` luôn bắt buộc máy in kể cả khi thiếu khóa.
 
 - [Trang đặt món](http://localhost:3000/) hiển thị giá lấy tại quán và giao hàng. Khách có thể xem menu trước khi chọn hình thức nhận món.
 - [Admin](http://localhost:3000/admin) có đường dẫn riêng. Có thể cài thành cửa sổ độc lập qua menu cài ứng dụng của Chrome hoặc Edge trên localhost hoặc HTTPS.
@@ -49,6 +59,7 @@ Máy chủ áp dụng các migration đánh số trong một giao dịch. Lần 
 
 ## 4. Vận hành
 
+- [Đầu ca, chuông báo, kết nối và Windows không ngủ](docs/shift.md)
 - [Sổ tay Admin bằng tiếng Việt](docs/admin.md)
 - [Triển khai HTTPS, tên miền, biến môi trường và dữ liệu lâu dài](docs/deploy.md)
 - [Cấu hình SMTP và xử lý lỗi gửi thư](docs/smtp.md)

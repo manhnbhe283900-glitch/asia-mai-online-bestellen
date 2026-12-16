@@ -2,6 +2,20 @@
 
 ## Đầu ca
 
+Đọc [quy trình trực ca, bật chuông, xử lý mất mạng và đơn trễ](shift.md). Các nhãn tiếng Đức bên dưới vẫn có trong chế độ Deutsch. Chọn Tiếng Việt ở góc phải để thao tác bằng tiếng Việt. Đổi ngôn ngữ trong lúc nhập giữ nguyên bản nháp. Nội dung thực đơn, giá, tùy chọn món, ghi chú khách và Bon không bị dịch.
+
+| Deutsch | Tiếng Việt |
+|---|---|
+| Bestellungen | Đơn hàng |
+| Speisekarte | Thực đơn |
+| Mediathek | Kho ảnh |
+| Website | Trang web |
+| Liefergebiete | Khu vực giao hàng |
+| Öffnungszeiten | Giờ mở cửa |
+| Bestelleinstellungen | Cài đặt nhận đơn |
+| Bon-Drucker | Máy in Bon |
+| E-Mail | Email |
+
 Mở `/admin` trên tên miền HTTPS của nhà hàng, nhập mật khẩu và chọn **Anmelden**. Giữ cửa sổ mở, bật chuông **Ton einschalten**, kiểm tra **Zu prüfen** và **Geplant** rồi in thử ở **Bon-Drucker**. Khóa màn hình khi rời quầy và chọn **Abmelden** cuối ca.
 
 **Cách lưu** — Khi sửa món hoặc danh mục, bấm **Übernehmen** để áp dụng vào bản nháp, sau đó **Speichern** ở góc trên bên phải để lưu lên máy chủ. Các thiết lập khác chỉ cần **Speichern**. Đợi **Änderungen gespeichert** trước khi chuyển trang. **Verwerfen** bỏ thay đổi chưa lưu. Thao tác nhận hoặc từ chối đơn có hiệu lực ngay.
@@ -54,7 +68,7 @@ Khi thấy **Verbindung unterbrochen**, kiểm tra mạng, đợi kết nối l�
 | **Gedruckt** | Windows đã nhận lệnh. Kiểm tra máy có ra giấy. |
 | **Fehler** / **Unklar** | Kiểm tra Bon đã in, `Status.cmd` và hàng đợi Windows. Sau khi xử lý lỗi, nếu chắc chắn thiếu Bon và không còn lệnh chờ, mở đơn → **Nachdrucken** và xác nhận một lần. |
 
-Xem [hướng dẫn máy in](print.md) để hủy lệnh còn chờ trên máy Windows. Khi cần in dự phòng, mở đơn đã nhận → **Bonvorschau → Manuell drucken**. Lệnh thủ công không hủy hàng đợi tự động. Dùng mã đơn đối chiếu để bếp tránh làm hai lần.
+Xem [hướng dẫn máy in](print.md) để hủy lệnh còn chờ trên máy Windows. Khi cần in dự phòng, mở đơn đã nhận → **Bonvorschau → Manuell drucken**. Chỉ in thủ công khi đã chắc chắn không có lệnh chờ. Khi quán đang dùng dịch vụ in, nút in tay bị khóa nếu Bon đã xếp hàng hoặc đã được chuyển cho dịch vụ. Dùng mã đơn đối chiếu để bếp tránh làm hai lần.
 
 ## Trang chủ và email
 

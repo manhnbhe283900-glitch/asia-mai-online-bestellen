@@ -1,6 +1,7 @@
 # Replace the hostname in this file and PUBLIC_ORIGIN in the environment.
 bestellen.example.invalid {
-    encode zstd gzip
+    @regular not path /api/admin/events
+    encode @regular zstd gzip
     request_body {
         max_size 22MB
     }

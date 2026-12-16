@@ -6,21 +6,36 @@
 
 | Nhóm | Kết quả | Đã kiểm tra |
 |---|---:|---|
-| API và cơ sở dữ liệu | 14/14 | Phân quyền, cookie và CSRF, giới hạn yêu cầu, tính lại giá, biến thể, phụ phí món, không thu phí giao, địa chỉ, PLZ, mức tối thiểu, dữ liệu sai, phiên bản menu, đơn trùng, khóa giao dịch, tạm dừng, từ chối, chấp nhận, hết hạn, in và khởi động lại |
+| API và cơ sở dữ liệu | 26/26 | Phân quyền, cookie và CSRF, giới hạn yêu cầu, tính lại giá, biến thể, phụ phí món, không thu phí giao, địa chỉ, PLZ, mức tối thiểu, dữ liệu sai, phiên bản menu, đơn trùng, khóa giao dịch, tạm dừng, từ chối, chấp nhận, hết hạn, in và khởi động lại |
 | Lịch nhận món | 9/9 | SOFORT, GEPLANT, mốc 18:07 cộng 120 phút thành 20:07, ngày mai, giờ nghỉ, Mittagstisch, Feiertage, DST, ngày đóng đặc biệt và thời hạn đặt trước |
 | Email | 7/7 | Có hoặc thiếu SMTP, phân biệt đã nhận với đang chờ, không lộ mã hoặc thời gian, lỗi và thử lại, hàng đợi phục hồi sau gián đoạn |
 | Bon | 3/3 | HEUTE và NICHT HEUTE!, SOFORT, thoát ký tự HTML, chân trang, địa chỉ theo loại đơn, khổ 58/80 mm |
 | Sao lưu và khôi phục | 4/4 | SQLite WAL, ảnh, dữ liệu V1, từ chối bản hỏng hoặc đích đã tồn tại, vô hiệu phiên cũ và chặn phát lại lệnh |
-| Print Service | 9/9 | Adapter Windows mô phỏng, yêu cầu HTTPS, máy in offline và kết nối lại, trùng mã, mất xác nhận, hủy, trạng thái không rõ, chia trang và raster thực bằng Chromium |
+| Print Service | 11/11 | Adapter Windows mô phỏng, yêu cầu HTTPS, máy in offline và kết nối lại, trùng mã, mất xác nhận, hủy, trạng thái không rõ, chia trang và raster thực bằng Chromium |
 | Trình duyệt khách | Đạt | 53 món đang bán, trong đó 47 món không ảnh. Bốn PLZ, ba banner, bốn trang thông tin, lọc thực đơn, năm chiều rộng từ 320 đến 1440 px, đặt lấy và giao, thay hình thức nhận, giỏ hàng và gửi lại khi phản hồi mạng bị mất |
 | Trình duyệt Admin | Đạt | Đăng nhập và đăng xuất, tạo món, hai giá, thêm và thay ảnh WebP, bỏ ảnh, chọn gợi ý, lưu banner, popup đơn chờ duyệt, nhận đơn, xem nền đen chữ trắng của Bon và hoàn thành đơn. Dữ liệu còn sau lần bật lại |
+| Ca làm việc trên Chromium | Đạt | Hai ngôn ngữ, đổi trong popup, đăng nhập sai, lưu lựa chọn, giữ bản nháp, báo chuông bị chặn, theo dõi bắt đầu và dừng vòng lặp âm thanh thật của Web Audio, tắt polling dự phòng, ngắt mạng và kết nối lại, hết phiên, duyệt đơn trễ |
 | Máy chủ HTTPS và Python | Đạt | Máy chủ TLS chạy trên loopback với chứng chỉ ngắn hạn được xác minh. Dùng API và client thực, máy in mô phỏng. Lệnh chờ qua một lần khởi động lại, chuyển tới adapter đúng một lần và không bị in lại ở lần chạy kế tiếp |
 
-Tổng cộng 37 bài Node và 9 bài Python, cộng ba chương trình kiểm thử tích hợp. Lần chạy `npm audit` không báo lỗ hổng đã biết trong cây thư viện đã khóa. Đây là kết quả tại thời điểm kiểm tra. Không thay thế đánh giá bảo mật vận hành.
+Tổng cộng 49 bài Node và 11 bài Python, cộng bốn chương trình kiểm thử tích hợp. Lần chạy `npm audit` không báo lỗ hổng đã biết trong cây thư viện đã khóa. Đây là kết quả tại thời điểm kiểm tra. Không thay thế đánh giá bảo mật vận hành.
+
+## Các tình huống trực ca
+
+| Tình huống | Cách kiểm tra và kết quả |
+|---|---|
+| A 40 €, B 50 €, C 35 €, D 30 € | Giá thử được chỉnh trong database tạm. FIFO 40 → 50 → 35. D tự nhận và tạo Bon khi ba đơn kia vẫn chờ. Nhận A, từ chối B, nhận C. Ba lệnh gốc cho D, A và C. Số đơn chờ lần lượt 3, 2, 1, 0. Không có Bon cho B. |
+| Khách gửi đồng thời | Gửi cùng lúc 12 yêu cầu riêng, mỗi yêu cầu lặp lại một lần. Lưu đúng 12 đơn. Sau khi xử lý song song có 9 lệnh in, 14 yêu cầu lấy việc cạnh tranh nhận đúng 9 mã khác nhau. |
+| Ca 12 giờ | Đồng hồ backend mô phỏng 720 phút với heartbeat hai chiều mỗi phút, không có thao tác người dùng. Phiên còn hiệu lực và không tự gia hạn. Tới 16 giờ nhận 401 và khóa đơn mới khi không còn trạm. |
+| Trình duyệt chạy nền | Chromium mở tab khách thứ hai và tắt polling bằng bộ đếm giờ trong tab Admin, vẫn nhận đơn qua SSE. Đo sự kiện start/stop và thuộc tính loop của Web Audio. Chuông còn khi đóng popup, đổi ngôn ngữ, đổi trang, mất mạng và xử lý từng phần. Chuông dừng ở 0. Đây là mô phỏng, chưa chứng minh hành vi nút thu nhỏ hoặc loa trên Windows. |
+| Mất mạng | Xác minh mốc 119/120 giây, chỉnh thành 60 giây và chặn đơn ở phía server. Nhảy đồng hồ 5, 30, 120 phút. Không mất đơn, lệnh cũ bị giữ, mỗi lần chỉ duyệt một Bon. Không tự gỡ tạm dừng thủ công. Yêu cầu một chiều thiếu xác nhận không kéo dài trạng thái sẵn sàng. |
+| Khởi động lại và in | Mở lại SQLite, khởi động lại worker, mất phản hồi trước và sau khi gửi in, treo khi dựng Bon, hết hạn khi qua giờ hẹn, máy in báo lỗi và khóa in sai. Không tự gửi lại lệnh có kết quả chưa rõ. Kiểm tra tín hiệu dự phòng và vòng lặp chuông Windows bằng hàm phát âm mô phỏng. |
+| Màn hình tắt | Chỉ mô phỏng phía máy chủ khi không có thao tác, khi không có tín hiệu và khi trình duyệt không phản hồi. Chưa tắt một màn hình Windows vật lý. |
+
+Có thử nâng cấp một bản sao SQLite từ schema 1 sang schema 2. Kiểm tra toàn vẹn đạt, lịch sử giữ nguyên và hai lệnh cũ chưa được xác nhận không được chuyển cho trình in. Phần cứng, âm lượng và vận hành 24/7 cần [nghiệm thu riêng](launch.md).
 
 ## Chạy lại
 
-Dùng bản mã mới giải nén, Node 24, Python 3.12 trở lên và OpenSSL. Trên máy Linux chạy QA, cài Pillow và Playwright trong môi trường Python riêng. Cần Chromium có sẵn trong PATH hoặc trình duyệt do Playwright cài. Đặt `CHROMIUM_PATH` khi cần chỉ định tệp thực thi. Giữ cổng localhost 3146 và 3147 trống. Không chạy Python với cờ tối ưu hóa làm tắt assert.
+Dùng bản mã mới giải nén, Node 24, Python 3.12 trở lên và OpenSSL. Trên máy Linux chạy QA, cài Pillow và Playwright trong môi trường Python riêng. Cần Chromium có sẵn trong PATH hoặc trình duyệt do Playwright cài. Đặt `CHROMIUM_PATH` khi cần chỉ định tệp thực thi. Giữ cổng localhost 3146, 3147 và 3148 trống. Không chạy Python với cờ tối ưu hóa làm tắt assert.
 
 ```sh
 npm ci
@@ -34,6 +49,7 @@ python -m playwright install chromium
 python -B -m unittest discover -s print-service -p 'test_*.py' -v
 python -B test/e2e.py
 python -B test/admin_e2e.py
+python -B test/shift_e2e.py
 python -B test/print_e2e.py
 ```
 

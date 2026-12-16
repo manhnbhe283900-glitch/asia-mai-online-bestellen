@@ -23,6 +23,15 @@ Phiên bản này dùng để chủ quán nghiệm thu. Chỉ đưa tên miền 
 
 ## 3. Nghiệm thu tại quầy
 
+Thực hiện trên môi trường thử, với dữ liệu giả. Ghi giờ, mã đơn, số lệnh và số tờ giấy đã in. Đọc [hướng dẫn Windows và trực ca](shift.md).
+
+- [ ] Đăng nhập mới, bật chuông. Chuyển Deutsch và Tiếng Việt, đóng mở lại trang. Xác nhận ngôn ngữ được nhớ và món, tùy chọn, Bon vẫn bằng tiếng Đức.
+- [ ] Đặt lần lượt 40, 50, 35 và 30 €. Kiểm tra 3 đơn chờ, 1 lệnh tự in. Đóng popup, sang cài đặt, thu nhỏ trình duyệt và tắt màn hình. Kiểm tra nghe được chuông từ bếp. Nhận A, từ chối B, nhận C. Badge về 0, chuông dừng, tổng 3 Bon gốc khi chọn một bản.
+- [ ] Thử một ca thật 10–12 giờ không thao tác, khóa màn hình, tắt màn hình và chuyển tab. Kiểm tra trạm vẫn báo tín hiệu, phiên còn hạn, âm thanh và dịch vụ Windows vẫn hoạt động. Mô phỏng trình duyệt ngừng phản hồi để thử chuông Windows dự phòng.
+- [ ] Ngắt Internet máy quầy, giữ mạng riêng trên điện thoại khách. Tại mốc 120 giây, kiểm tra khách thấy số quán, gửi từ trang cũ cũng bị chặn. Thử nối lại sau 5 phút, 30 phút và 2 giờ. Xác minh đơn cũ còn nguyên, Bon trễ cần duyệt riêng, không in lại Bon đã ra giấy.
+- [ ] Thử tắt máy in và hết giấy, khởi động lại máy quầy, khởi động lại máy chủ, hết hạn phiên và dừng thủ công. Xác minh các đầu mối báo lại trước khi mở, dừng thủ công vẫn được giữ. Kiểm tra hàng đợi Windows nếu thiết bị không trả tình trạng chính xác.
+- [ ] Xác nhận hosting có ổ bền vững và gói 24/7 không tự ngủ. Kiểm tra sau một đêm ít truy cập và sau reboot máy chủ. Xác nhận có người nhận cảnh báo khi hệ thống mất kết nối.
+
 - [ ] Mở Admin trên máy Windows, cài dưới dạng cửa sổ độc lập, kiểm tra loa và thông báo khi đang ở màn hình khác. Duyệt ngưỡng tự nhận mặc định 30,00 € kể cả đúng 30,00 €. Đơn cao hơn cần người nhận hoặc từ chối, liên hệ khách khi cần.
 - [ ] Xác nhận model, driver, chiều rộng in thực, cách cắt giấy, số bản và khả năng in nền đen. Thử Bon SOFORT, HEUTE, NICHT HEUTE!, tên dài, ghi chú, tiếng Đức và món có dấu. Đơn hẹn in khi được chấp nhận.
 - [ ] Thử hết giấy, tắt nguồn, mất mạng, khởi động lại Windows, kiểm tra tự chạy sau đăng nhập, lệnh in không rõ trạng thái và quy trình in tay. Kiểm tra hàng đợi trước mọi lệnh in lại. [Hướng dẫn máy in](print.md)

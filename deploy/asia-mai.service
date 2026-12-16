@@ -10,8 +10,9 @@ Group=asia-mai
 WorkingDirectory=/srv/asia-mai/current
 EnvironmentFile=/etc/asia-mai.env
 ExecStart=/usr/bin/node server.js
-Restart=on-failure
+Restart=always
 RestartSec=5
+Environment=NODE_ENV=production
 StateDirectory=asia-mai
 StateDirectoryMode=0700
 UMask=0077

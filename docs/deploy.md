@@ -4,6 +4,14 @@
 
 Chọn dịch vụ hỗ trợ Node.js 24, HTTPS, một tiến trình chạy liên tục và ổ đĩa ghi bền vững. Đặt ứng dụng lẫn dữ liệu tại EU nếu phù hợp với phương án bảo vệ dữ liệu đã duyệt. Mô hình hiện tại là **một máy chủ, một tiến trình Node, một SQLite trên ổ cục bộ**. SQLite dùng WAL và khóa giao dịch khi xác nhận đơn. Không đặt database trên NFS, trong thư mục Git, trong image chỉ đọc hoặc ổ tạm bị xóa khi redeploy. GitHub Pages chỉ phục vụ tệp tĩnh nên không chạy được API này.
 
+## Vận hành liên tục 24/7
+
+- Dùng VPS luôn bật hoặc gói PaaS có ít nhất một instance chạy thường trực cả khi không có người truy cập. Tắt auto-sleep, scale-to-zero và các lịch tắt máy. Duy trì đúng một tiến trình ứng dụng trên volume bền vững. Không dùng link Cloud preview làm hosting chính thức. Máy chủ luôn chạy và trạng thái có thể đặt hàng là hai điều kiện độc lập.
+- Đặt `NODE_ENV=production` trong tệp cấu hình triển khai. Mẫu systemd tự chạy sau boot và khởi động lại nếu tiến trình thoát bất ngờ. Kiểm tra `systemctl is-enabled asia-mai` và `systemctl is-active asia-mai` sau khi khởi động lại VPS. Proxy cần cho phép luồng `/api/admin/events` kiểu event-stream, không cache, không nén hay gom đệm luồng. Cấu hình hết hạn đọc trên 30 giây. Cho phép POST JSON và cookie Secure cùng origin.
+- Dùng giám sát độc lập cho HTTPS `/api/health`, dung lượng ổ, chứng chỉ TLS, thời gian máy chủ và sao lưu. Kiểm tra thêm `/api/availability` trong giờ nhận đơn dự kiến. Kết quả `accepting` chỉ cho biết tình trạng vận hành. Giờ hoạt động và từng điều kiện đơn hàng vẫn được kiểm riêng. Tránh ghi tên, địa chỉ khách hay khóa máy in vào dịch vụ giám sát.
+- Heartbeat Admin xác thực phiên, âm thanh và phản hồi hai chiều. Print Service báo thiết bị được chọn, trạng thái và khổ giấy. Máy chủ kiểm tra khi tải trang và bên trong giao dịch SQLite lúc khách gửi đơn. HTTP 423 kèm số quán khi tạm ngừng. Gửi lại đúng yêu cầu đã lưu sẽ nhận lại kết quả cũ. Sau mỗi lần khởi động máy chủ, cần tín hiệu mới từ cả hai đầu.
+- Nếu cả VPS ngừng hoạt động, cấu hình trang báo sự cố độc lập tại nhà cung cấp với số của quán. Bản thân ứng dụng không phục vụ được trang mới khi máy chủ đã tắt. Chỉ bật nhận đơn sau kiểm thử tại quầy. [Quy trình vận hành và xử lý sự cố](shift.md)
+
 ## Đưa bản phát hành lên máy chủ
 
 1. Khởi tạo một môi trường thử nghiệm. Tải ZIP đúng commit đã kiểm thử, giải nén vào thư mục bản phát hành mới. Trỏ `/srv/asia-mai/current` đến thư mục chứa `package.json`. Giữ bản trước để quay về khi cần.
@@ -27,8 +35,8 @@ Mẫu gốc trong [`.env.example`](../.env.example). Bảng này áp dụng cho 
 | TRUST_PROXY | `1` chỉ khi đúng một reverse proxy tin cậy ghi lại X-Forwarded-For và chặn truy cập trực tiếp. Mặc định `0` |
 | DB_PATH | `/var/lib/asia-mai/orders.sqlite` |
 | MEDIA_DIR | `/var/lib/asia-mai/media`, mặc định thư mục media cạnh DB_PATH |
-| ADMIN_HASH | Kết quả scrypt từ công cụ tạo mật khẩu. Cookie Admin HttpOnly, SameSite Strict, hết hạn sau 12 giờ |
-| PRINT_TOKEN | Khóa ngẫu nhiên độc lập tối thiểu 32 ký tự. Không có khóa hợp lệ thì API máy in bị khóa |
+| ADMIN_HASH | Kết quả scrypt từ công cụ tạo mật khẩu. Cookie Admin HttpOnly, SameSite Strict, hết hạn cố định sau 16 giờ |
+| PRINT_TOKEN | Khóa ngẫu nhiên độc lập tối thiểu 32 ký tự. Thiếu khóa hợp lệ sẽ khóa API máy in và tạm dừng nhận đơn production |
 | RETENTION_DAYS | Từ 1 đến 3650, mặc định 30 ngày kể từ ngày giờ nhận món. Chủ quán cần chốt chính sách trước khi bán |
 | SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM | Cần cả năm trường cho xác nhận qua email, xem [SMTP](smtp.md) |
 | BACKUP_SHA256 | Chỉ dùng khi khôi phục, so khớp manifest với mã SHA-256 lưu độc lập |
