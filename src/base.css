@@ -1,0 +1,7 @@
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 'DM Sans Variable',Arial,sans-serif;color:#25251e;background:#fcfaf5}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid #c24a34;outline-offset:3px}
+@media (prefers-reduced-motion: reduce){*,*:after,*:before{animation-duration:0s!important;scroll-behavior:auto!important;transition-duration:0s!important}}
