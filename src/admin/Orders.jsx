@@ -1,3 +1,4 @@
+import { t, language, confirmAction } from './i18n'
 import React, { useEffect, useRef, useState } from 'react'
 import {
   CalendarClock,
@@ -33,13 +34,13 @@ const timeShort = new Intl.DateTimeFormat('de-DE', {
   minute: '2-digit',
 })
 const planned = (o) => o.timing.type !== 'now'
-const mode = (o) => (o.mode === 'delivery' ? 'Lieferung' : 'Abholung')
+const mode = (o) => (o.mode === 'delivery' ? t('Lieferung') : t('Abholung'))
 const hour = (o) =>
   planned(o)
     ? today(o.dueAt)
-      ? 'Heute, ' + timeShort.format(new Date(o.dueAt))
+      ? t('Heute, ') + timeShort.format(new Date(o.dueAt))
       : date(o.dueAt)
-    : 'Sofort'
+    : t('Sofort')
 const getJob = (jobs, id) =>
   jobs.reduce((result, j) => (j.orderId === id && (!result || j.id > result.id) ? j : result), null)
 const tabs = {
@@ -52,56 +53,83 @@ const tabs = {
 }
 
 function Status({ status }) {
-  return <span className={'aTag ' + status}>{statuses[status]}</span>
+  return <span className={'aTag ' + status}>{t(statuses[status])}</span>
 }
 function PrintState({ job }) {
   return (
     <span className={'aPrintState ' + (job?.status || '')}>
       <Printer size={14} />
-      {job ? printStates[job.status] : 'Kein Druck'}
+      {job ? t(printStates[job.status]) : t('Kein Druck')}
     </span>
   )
 }
-function Manual({ config, order, close }) {
+function Manual({ config, order, close, blocked }) {
   const iframe = useRef(null)
   const [html] = useState(() => receiptHTML(order, config.printer, new Date(), config.site.restaurant))
   return (
     <Dialog
-      title="Bonvorschau"
-      subtitle={'Manueller Druck · ' + config.printer.width + ' mm'}
+      title={t('Bonvorschau')}
+      subtitle={t('Manueller Druck · ') + config.printer.width + ' mm'}
       onClose={close}
       actions={
         <>
-          <Button onClick={close}>Schließen</Button>
-          <Button icon={Printer} tone="primary" onClick={() => iframe.current?.contentWindow.print()}>
-            Manuell drucken
+          <Button onClick={close}>{t('Schließen')}</Button>
+          <Button
+            icon={Printer}
+            tone="primary"
+            disabled={blocked}
+            onClick={() => iframe.current?.contentWindow.print()}
+          >
+            {t('Manuell drucken')}
           </Button>
         </>
       }
     >
+      {blocked && <p className="aWarning">{t('Druckauftrag läuft. Nur Vorschau.')}</p>}
       <p className="aWarning">
-        Ein manueller Ausdruck stoppt keinen laufenden Druckauftrag. Bitte vor dem Drucken auf doppelte
-        Bons prüfen.
+        {t(
+          'Ein manueller Ausdruck stoppt keinen laufenden Druckauftrag. Bitte vor dem Drucken auf doppelte Bons prüfen.',
+        )}
       </p>
-      <iframe ref={iframe} className="aReceipt" title="Bon" srcDoc={html} />
+      <iframe ref={iframe} className="aReceipt" title={t('Bon')} srcDoc={html} />
     </Dialog>
   )
 }
 
-export function OrderDialog({ order: o, job, config, close, busy, perform, error }) {
+export function OrderDialog({
+  order: o,
+  job,
+  config,
+  close,
+  busy,
+  perform,
+  error,
+  pending,
+  show,
+  alerts,
+  manualOnly,
+}) {
   const [manual, setManual] = useState(false)
+  const [reviewed, confirmReview] = useState(false)
+  const locked = busy || (o.review && !reviewed)
+  const decide = (action) =>
+    perform(
+      action,
+      reviewed || (!o.review && manualOnly),
+      action === 'complete' && job?.status === 'queued' && (o.held || manualOnly),
+    )
   const c = o.customer
   const canPrint = o.status === 'accepted' || o.status === 'completed'
   return (
     <Dialog
-      title={'Bestellung #' + o.id}
+      title={t('Bestellung #') + o.id}
       subtitle={mode(o) + ' · ' + hour(o)}
       onClose={close}
       actions={
         <>
           {error && (
             <p role="alert" className="aError">
-              {error}
+              {t(error)}
             </p>
           )}
           {o.status === 'pending' && (
@@ -109,15 +137,16 @@ export function OrderDialog({ order: o, job, config, close, busy, perform, error
               <Button
                 tone="danger"
                 icon={X}
-                disabled={busy}
-                onClick={() => {
-                  if (window.confirm('Bestellung #' + o.id + ' wirklich ablehnen?')) perform('reject')
+                disabled={locked}
+                onClick={async () => {
+                  if (await confirmAction(t('Bestellung #') + o.id + t(' wirklich ablehnen?')))
+                    decide('reject')
                 }}
               >
-                Ablehnen
+                {t('Ablehnen')}
               </Button>
-              <Button tone="primary" icon={Check} disabled={busy} onClick={() => perform('accept')}>
-                Annehmen
+              <Button tone="primary" icon={Check} disabled={locked} onClick={() => decide('accept')}>
+                {t('Annehmen')}
               </Button>
             </>
           )}
@@ -125,24 +154,86 @@ export function OrderDialog({ order: o, job, config, close, busy, perform, error
             <Button
               tone="primary"
               icon={CircleCheckBig}
-              disabled={busy}
-              onClick={() => perform('complete')}
+              disabled={locked || (job?.status === 'claimed' && o.review)}
+              onClick={() => decide('complete')}
             >
-              Als erledigt markieren
+              {o.held ? t('Ohne Druck abschließen') : t('Als erledigt markieren')}
             </Button>
           )}
-          {['rejected', 'completed'].includes(o.status) && <Button onClick={close}>Schließen</Button>}
+          {['rejected', 'completed'].includes(o.status) && (
+            <Button onClick={close}>{t('Schließen')}</Button>
+          )}
         </>
       }
     >
+      {!alerts.sound && (
+        <div className="aWarning aBetween">
+          {t('Kein Alarmton')}
+          <Button tone="primary" onClick={alerts.unlock}>
+            {t('Ton einschalten')}
+          </Button>
+        </div>
+      )}
+      {pending.length > 0 && (
+        <div className="aQueue">
+          <b className="aBadge">
+            {pending.length} {t('zu prüfen')}
+          </b>
+          {pending.map((entry) => (
+            <button
+              type="button"
+              disabled={busy}
+              aria-pressed={o.id === entry.id}
+              key={entry.id}
+              onClick={() => show(entry)}
+            >
+              #{entry.id} · {euro(entry.total)}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="aBetween">
         <Status status={o.status} />
-        <span className="aHint">Bestellt am {date(o.createdAt)}</span>
+        <span className="aHint">
+          {t('Bestellt am')} {date(o.createdAt)}
+        </span>
       </div>
+      {['pending', 'accepted'].includes(o.status) && (
+        <div className="aBetween">
+          <strong>
+            {mode(o)} · {hour(o)}
+          </strong>
+          <strong>
+            {t('Wartezeit ·')} {o.minutes} {t('Min.')}
+          </strong>
+        </div>
+      )}
+      {o.review && (
+        <section className="aWarning aStack" role="alert">
+          <strong>
+            {t('Verspätet oder Druck ungeklärt. Uhrzeit, Kundenwunsch und vorhandene Bons prüfen.')}
+          </strong>
+          <label className="aVerify">
+            <input
+              type="checkbox"
+              checked={reviewed}
+              onChange={(e) => confirmReview(e.target.checked)}
+            />
+            {t('Geprüft und mit der Küche abgestimmt')}
+          </label>
+          {o.held && !manualOnly && (
+            <Button tone="primary" disabled={locked} onClick={() => decide('release')}>
+              {t('Diesen Bon freigeben')}
+            </Button>
+          )}
+          {job?.status === 'claimed' && <p>{t('Rückmeldung vom Druckdienst abwarten.')}</p>}
+        </section>
+      )}
       {planned(o) && (
         <div className={today(o.dueAt) ? 'aSuccess' : 'aWarning'}>
           <strong>
-            {today(o.dueAt) ? 'Heute' : 'Nicht heute!'} · {mode(o)} am {date(o.dueAt)} Uhr
+            {today(o.dueAt) ? t('Heute') : t('Nicht heute!')} · {mode(o)} {t('am')} {date(o.dueAt)}
+            {language === 'de' && ' Uhr'}
           </strong>
         </div>
       )}
@@ -154,7 +245,7 @@ export function OrderDialog({ order: o, job, config, close, busy, perform, error
         </a>
         <span>
           <Mail size={15} />
-          {c.email} · {sent[o.mail]}
+          {c.email} · {t(sent[o.mail])}
         </span>
         {o.mode === 'delivery' && (
           <strong>
@@ -165,7 +256,7 @@ export function OrderDialog({ order: o, job, config, close, busy, perform, error
       </div>
       <details open className="aItems">
         <summary>
-          {o.items.length} {o.items.length === 1 ? 'Position' : 'Positionen'}
+          {o.items.length} {o.items.length === 1 ? t('Position') : t('Positionen')}
         </summary>
         {o.items.map((item, k) => (
           <div key={k}>
@@ -178,12 +269,18 @@ export function OrderDialog({ order: o, job, config, close, busy, perform, error
             {!!item.options?.length && (
               <p className="aHint">{item.options.filter(Boolean).join(' · ')}</p>
             )}
-            {item.note && <p className="aError">Hinweis – {item.note}</p>}
+            {item.note && (
+              <p className="aError">
+                {t('Hinweis –')} {item.note}
+              </p>
+            )}
           </div>
         ))}
       </details>
       <div className="aBetween aBorderTop">
-        <span>{o.mode === 'delivery' ? 'Barzahlung bei Lieferung' : 'Bezahlung bei Abholung'}</span>
+        <span>
+          {o.mode === 'delivery' ? t('Barzahlung bei Lieferung') : t('Bezahlung bei Abholung')}
+        </span>
         <h2>{euro(o.total)}</h2>
       </div>
       {canPrint && (
@@ -191,31 +288,38 @@ export function OrderDialog({ order: o, job, config, close, busy, perform, error
           <div className="aBetween">
             <PrintState job={job} />
             <div className="aInline">
-              <Button icon={ReceiptText} onClick={() => setManual(true)}>
-                Bonvorschau
+              <Button icon={ReceiptText} disabled={locked} onClick={() => setManual(true)}>
+                {t('Bonvorschau')}
               </Button>
               <Button
                 icon={Printer}
-                disabled={busy || ['queued', 'claimed'].includes(job?.status)}
-                onClick={() => {
+                disabled={locked || ['queued', 'claimed'].includes(job?.status)}
+                onClick={async () => {
                   if (
-                    window.confirm(
-                      'Bon #' +
+                    await confirmAction(
+                      t('Bon #') +
                         o.id +
-                        ' erneut drucken? Vorher bitte auf einen bereits erfolgten Ausdruck prüfen.',
+                        t(' erneut drucken? Vorher bitte auf einen bereits erfolgten Ausdruck prüfen.'),
                     )
                   )
-                    perform('reprint')
+                    decide('reprint')
                 }}
               >
-                Nachdrucken
+                {t('Nachdrucken')}
               </Button>
             </div>
           </div>
-          {job?.error && <p className="aError">{job.error}</p>}
+          {job?.error && <p className="aError">{t(job.error)}</p>}
         </>
       )}
-      {manual && <Manual config={config} order={o} close={() => setManual(false)} />}
+      {manual && (
+        <Manual
+          blocked={locked || (!manualOnly && ['claimed', 'queued'].includes(job?.status))}
+          config={config}
+          order={o}
+          close={() => setManual(false)}
+        />
+      )}
     </Dialog>
   )
 }
@@ -252,10 +356,10 @@ export function Orders({ data, show, tab, setTab }) {
   const pending = data.orders.filter((o) => o.status === 'pending')
   const accepted = data.orders.filter((o) => o.status === 'accepted')
   const cards = [
-    [Inbox, 'Heute eingegangen', current.length, 'all'],
-    [Clock, 'Zu prüfen', pending.length, 'pending'],
-    [ShoppingBag, 'Angenommen', accepted.length, 'accepted'],
-    [CalendarClock, 'Geplant', data.orders.filter(scheduled).length, 'scheduled'],
+    [Inbox, t('Heute eingegangen'), current.length, 'all'],
+    [Clock, t('Zu prüfen'), pending.length, 'pending'],
+    [ShoppingBag, t('Angenommen'), accepted.length, 'accepted'],
+    [CalendarClock, t('Geplant'), data.orders.filter(scheduled).length, 'scheduled'],
   ]
   const visible = orders.filter(
     (o) => tab === 'all' || (tab === 'scheduled' ? scheduled(o) : o.status === tab),
@@ -268,7 +372,7 @@ export function Orders({ data, show, tab, setTab }) {
           <button
             type="button"
             className={filter === 'pending' && count ? 'aUrgent' : ''}
-            key={label}
+            key={t(label)}
             onClick={() => {
               search('')
               setTab(filter)
@@ -282,51 +386,64 @@ export function Orders({ data, show, tab, setTab }) {
       </div>
       <div className="aPanel aOrderPanel">
         <div className="aOrderTools">
-          <h2>Bestellverlauf</h2>
-          <SearchBox value={query} set={search} placeholder="Bestellnummer oder Name" />
+          <h2>{t('Bestellverlauf')}</h2>
+          <SearchBox value={query} set={search} placeholder={t('Bestellnummer oder Name')} />
         </div>
         <div className="aTabs">
           {Object.entries(tabs).map(([id, label]) => (
             <button type="button" key={id} onClick={() => setTab(id)} aria-pressed={tab === id}>
-              {label}
+              {t(label)}
             </button>
           ))}
         </div>
         {error ? (
           <p role="alert" className="aWarning">
-            {error}
+            {t(error)}
           </p>
         ) : term && !history ? (
-          <div className="aEmpty">Suche läuft …</div>
+          <div className="aEmpty">{t('Suche läuft …')}</div>
         ) : !visible.length ? (
           <div className="aEmpty">
             <ReceiptText size={36} />
-            <h3>{term || tab !== 'all' ? 'Keine passenden Bestellungen' : 'Noch keine Bestellungen'}</h3>
+            <h3>
+              {term || tab !== 'all' ? t('Keine passenden Bestellungen') : t('Noch keine Bestellungen')}
+            </h3>
             <p>
               {term || tab !== 'all'
-                ? 'Ändern Sie den Filter oder die Suche.'
-                : 'Neue Bestellungen erscheinen hier automatisch.'}
+                ? t('Ändern Sie den Filter oder die Suche.')
+                : t('Neue Bestellungen erscheinen hier automatisch.')}
             </p>
           </div>
         ) : (
           <>
             <div className="aOrderHead">
-              <span>Bestellung</span>
-              <span>Termin</span>
-              <span>Status</span>
-              <span>Bon</span>
-              <span>Betrag</span>
+              <span>{t('Bestellung')}</span>
+              <span>{t('Termin')}</span>
+              <span>{t('Status')}</span>
+              <span>{t('Bon')}</span>
+              <span>{t('Betrag')}</span>
             </div>
             {visible.slice(0, limit).map((o) => {
               const Icon = o.mode === 'delivery' ? Truck : ShoppingBag
               const job = getJob(jobs, o.id)
               return (
-                <button type="button" className="aOrder" key={o.id} onClick={() => show(o, job)}>
+                <button
+                  type="button"
+                  className={'aOrder' + (o.review ? ' aLate' : '')}
+                  key={o.id}
+                  onClick={() => show(o, job)}
+                >
                   <span>
                     <strong>
                       #{o.id} · {o.customer.name}
                     </strong>
                     <small>{date(o.createdAt)}</small>
+                    {['pending', 'accepted'].includes(o.status) && (
+                      <small className="aWait">
+                        {o.review && t('Prüfen · ')}
+                        {o.minutes} {t('Min. Wartezeit')}
+                      </small>
+                    )}
                   </span>
                   <span>
                     <strong>
@@ -344,7 +461,7 @@ export function Orders({ data, show, tab, setTab }) {
             })}
             {visible.length > limit && (
               <div className="aMore">
-                <Button onClick={() => more(limit + 40)}>Weitere Bestellungen laden</Button>
+                <Button onClick={() => more(limit + 40)}>{t('Weitere Bestellungen laden')}</Button>
               </div>
             )}
           </>
@@ -352,8 +469,9 @@ export function Orders({ data, show, tab, setTab }) {
       </div>
       {orders.length >= 500 && (
         <p className="aHint">
-          Die neuesten 500 Bestellungen werden angezeigt. Für ältere Bestellungen bitte die Suche
-          verwenden.
+          {t(
+            'Die neuesten 500 Bestellungen werden angezeigt. Für ältere Bestellungen bitte die Suche verwenden.',
+          )}
         </p>
       )}
     </>

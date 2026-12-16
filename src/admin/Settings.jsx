@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import React from 'react'
 import { Plus, Printer } from 'lucide-react'
 import { Amount, Button, Field, Remove, Toggle, date } from './ui'
@@ -16,54 +17,55 @@ export function Website({ config: { site, menu }, change }) {
   return (
     <>
       <section className="aPanel aStack">
-        <h2>Restaurant</h2>
+        <h2>{t('Restaurant')}</h2>
         <ImageChoice
           value={site.logo}
-          label="Restaurantlogo"
+          label={t('Restaurantlogo')}
           required
           set={(v) => update((s) => (s.logo = v))}
         />
         <div className="aBoth">
           <Field
-            label="Name"
+            label={t('Name')}
             value={site.restaurant.name}
             set={(v) => update((s) => (s.restaurant.name = v))}
             required
           />
           <Field
-            label="Telefon"
+            label={t('Telefon')}
             value={site.restaurant.phone}
             set={(v) => update((s) => (s.restaurant.phone = v))}
             required
           />
         </div>
         <Field
-          label="Anschrift"
+          label={t('Anschrift')}
           value={site.restaurant.address}
           set={(v) => update((s) => (s.restaurant.address = v))}
           required
         />
       </section>
       <section className="aPanel aStack">
-        <h2>Startseite</h2>
-        <h3>Empfehlungen</h3>
+        <h2>{t('Startseite')}</h2>
+        <h3>{t('Empfehlungen')}</h3>
         <p className="aHint">
-          Bis zu vier Artikel anzeigen. Inaktive und gelöschte Artikel werden ausgeblendet. Ohne Auswahl
-          startet die Speisekarte mit allen Gerichten.
+          {t(
+            'Bis zu vier Artikel anzeigen. Inaktive und gelöschte Artikel werden ausgeblendet. Ohne Auswahl startet die Speisekarte mit allen Gerichten.',
+          )}
         </p>
         <div className="aBoth">
           {site.picks.map((id, n) => (
             <label key={n} className="aLabel">
-              Empfehlung {n + 1}
+              {t('Empfehlung')} {n + 1}
               <select
-                aria-label={'Empfehlung ' + (n + 1)}
+                aria-label={t('Empfehlung ') + (n + 1)}
                 value={id}
                 onChange={(e) => {
                   const code = e.target.value
                   update((s) => (s.picks[n] = code))
                 }}
               >
-                <option value="">Keine</option>
+                <option value="">{t('Keine')}</option>
                 {menu.map((c) => (
                   <optgroup key={c.id} label={c.name}>
                     {c.items.map((i) => (
@@ -73,7 +75,7 @@ export function Website({ config: { site, menu }, change }) {
                         disabled={site.picks.includes(i.id) && id !== i.id}
                       >
                         {i.id} · {i.name}
-                        {i.active ? '' : ' (inaktiv)'}
+                        {i.active ? '' : t(' (inaktiv)')}
                       </option>
                     ))}
                   </optgroup>
@@ -86,18 +88,18 @@ export function Website({ config: { site, menu }, change }) {
           <div className="aStack aBorderTop" key={n}>
             <ImageChoice
               value={banner.image}
-              label={n ? 'Kleines Banner ' + n : 'Hauptbanner'}
+              label={n ? t('Kleines Banner ') + n : t('Hauptbanner')}
               set={(v) => update((s) => (s.banners[n].image = v))}
             />
             <div className="aBoth">
               <Field
-                label="Überschrift"
+                label={t('Überschrift')}
                 value={banner.title}
                 set={(v) => update((s) => (s.banners[n].title = v))}
                 required
               />
               <Field
-                label="Untertitel"
+                label={t('Untertitel')}
                 value={banner.subtitle}
                 set={(v) => update((s) => (s.banners[n].subtitle = v))}
               />
@@ -106,14 +108,14 @@ export function Website({ config: { site, menu }, change }) {
         ))}
       </section>
       <section className="aPanel aStack">
-        <h2>Rechtliche Angaben</h2>
+        <h2>{t('Rechtliche Angaben')}</h2>
         <p className="aHint">
-          Bitte alle Platzhalter vor dem Verkaufsstart ersetzen und die Angaben prüfen lassen.
+          {t('Bitte alle Platzhalter vor dem Verkaufsstart ersetzen und die Angaben prüfen lassen.')}
         </p>
         {Object.entries(legal).map(([field, label]) => (
           <Field
             key={field}
-            label={label}
+            label={t(label)}
             textarea
             rows={6}
             required
@@ -131,12 +133,12 @@ export function Zones({ config: { zones }, change }) {
   return (
     <>
       <div className="aBetween">
-        <p className="aHint">Gebiete ohne Mindestbestellwert bleiben inaktiv.</p>
+        <p className="aHint">{t('Gebiete ohne Mindestbestellwert bleiben inaktiv.')}</p>
         <Button
           icon={Plus}
           onClick={() => change((d) => d.zones.unshift({ zip: '', active: false, areas: [add()] }))}
         >
-          Neue PLZ
+          {t('Neue PLZ')}
         </Button>
       </div>
       {zones.map((zone, n) => {
@@ -145,7 +147,7 @@ export function Zones({ config: { zones }, change }) {
           <section key={n} className="aPanel aStack">
             <div className="aBetween">
               <Field
-                label="Postleitzahl"
+                label={t('Postleitzahl')}
                 inputMode="numeric"
                 pattern="[0-9]{5}"
                 maxLength="5"
@@ -153,10 +155,14 @@ export function Zones({ config: { zones }, change }) {
                 value={zone.zip}
                 set={(v) => edit((z) => (z.zip = v))}
               />
-              <Toggle label="PLZ aktiv" value={zone.active} set={(v) => edit((z) => (z.active = v))} />
+              <Toggle
+                label={t('PLZ aktiv')}
+                value={zone.active}
+                set={(v) => edit((z) => (z.active = v))}
+              />
               <Remove
-                label="PLZ löschen"
-                confirm={'PLZ ' + zone.zip + ' und alle enthaltenen Gebiete löschen?'}
+                label={t('PLZ löschen')}
+                confirm={t('PLZ ') + zone.zip + t(' und alle enthaltenen Gebiete löschen?')}
                 onRemove={() => change((d) => d.zones.splice(n, 1))}
               />
             </div>
@@ -165,26 +171,26 @@ export function Zones({ config: { zones }, change }) {
               return (
                 <div key={k} className="aZone aBorderTop">
                   <Field
-                    label="Liefergebiet"
+                    label={t('Liefergebiet')}
                     required
                     value={area.name}
                     set={(v) => set((a) => (a.name = v))}
                   />
                   <Amount
-                    label="Mindestbestellwert"
+                    label={t('Mindestbestellwert')}
                     optional={!area.active}
                     value={area.min}
                     set={(v) => set((a) => (a.min = v))}
                   />
                   <Toggle
-                    label="Gebiet aktiv"
+                    label={t('Gebiet aktiv')}
                     value={area.active}
                     set={(v) => set((a) => (a.active = v))}
                     disabled={!area.min && !area.active}
                   />
                   <Remove
-                    label="Liefergebiet löschen"
-                    confirm={'Gebiet „' + area.name + '“ löschen?'}
+                    label={t('Liefergebiet löschen')}
+                    confirm={t('Gebiet „') + area.name + t('“ löschen?')}
                     onRemove={() => edit((z) => z.areas.splice(k, 1))}
                   />
                 </div>
@@ -192,7 +198,7 @@ export function Zones({ config: { zones }, change }) {
             })}
             <div>
               <Button icon={Plus} onClick={() => edit((z) => z.areas.push(add()))}>
-                Liefergebiet hinzufügen
+                {t('Liefergebiet hinzufügen')}
               </Button>
             </div>
           </section>
@@ -207,25 +213,26 @@ export function Hours({ config: { schedule: s }, change }) {
   return (
     <>
       <section className="aPanel aStack">
-        <h2>Wochenplan</h2>
+        <h2>{t('Wochenplan')}</h2>
         <p className="aHint">
-          Alle Zeiten gelten in Seevetal. Mehrere Zeiträume mit Komma trennen, z. B.
-          12:00-14:30,17:00-21:00. Ein leeres Feld bedeutet geschlossen.
+          {t(
+            'Alle Zeiten gelten in Seevetal. Mehrere Zeiträume mit Komma trennen, z. B. 12:00-14:30,17:00-21:00. Ein leeres Feld bedeutet geschlossen.',
+          )}
         </p>
         <div className="aHours">
           {weekdays.map((day, n) => (
             <div key={day}>
-              <strong>{day}</strong>
+              <strong>{t(day)}</strong>
               {Object.entries({
-                opening: 'Öffnungszeiten',
-                delivery: 'Lieferzeiten',
-                lunch: 'Mittagstisch',
+                opening: t('Öffnungszeiten'),
+                delivery: t('Lieferzeiten'),
+                lunch: t('Mittagstisch'),
               }).map(([key, label]) => (
                 <Field
                   key={key}
-                  label={label}
-                  aria-label={day + ' ' + label}
-                  placeholder="Geschlossen"
+                  label={t(label)}
+                  aria-label={t(day) + ' ' + t(label)}
+                  placeholder={t('Geschlossen')}
                   value={s[key][n]}
                   set={(v) => update((a) => (a[key][n] = v))}
                 />
@@ -237,19 +244,19 @@ export function Hours({ config: { schedule: s }, change }) {
       {['holidays', 'closures'].map((field) => (
         <section className="aPanel aStack" key={field}>
           <div className="aBetween">
-            <h2>{field === 'holidays' ? 'Feiertage' : 'Betriebsferien & Ruhetage'}</h2>
+            <h2>{field === 'holidays' ? t('Feiertage') : t('Betriebsferien & Ruhetage')}</h2>
             <Button icon={Plus} onClick={() => update((a) => a[field].push(''))}>
-              Datum hinzufügen
+              {t('Datum hinzufügen')}
             </Button>
           </div>
           <p className="aHint">
             {field === 'holidays'
-              ? 'An Feiertagen entfällt der Mittagstisch. Sonstige Öffnungszeiten bleiben gültig.'
-              : 'An diesen Tagen bleibt das Restaurant vollständig geschlossen.'}
+              ? t('An Feiertagen entfällt der Mittagstisch. Sonstige Öffnungszeiten bleiben gültig.')
+              : t('An diesen Tagen bleibt das Restaurant vollständig geschlossen.')}
           </p>
           {field === 'holidays' && (
             <Toggle
-              label="Gesetzliche Feiertage in Niedersachsen berücksichtigen"
+              label={t('Gesetzliche Feiertage in Niedersachsen berücksichtigen')}
               value={s.autoHolidays}
               set={(v) => update((a) => (a.autoHolidays = v))}
             />
@@ -258,13 +265,16 @@ export function Hours({ config: { schedule: s }, change }) {
             {s[field].map((day, n) => (
               <div className="aInline" key={n}>
                 <Field
-                  label={field === 'holidays' ? 'Zusätzlicher Feiertag' : 'Ruhetag'}
+                  label={field === 'holidays' ? t('Zusätzlicher Feiertag') : t('Ruhetag')}
                   type="date"
                   required
                   value={day}
                   set={(v) => update((a) => (a[field][n] = v))}
                 />
-                <Remove label="Datum entfernen" onRemove={() => update((a) => a[field].splice(n, 1))} />
+                <Remove
+                  label={t('Datum entfernen')}
+                  onRemove={() => update((a) => a[field].splice(n, 1))}
+                />
               </div>
             ))}
           </div>
@@ -277,7 +287,7 @@ export function Hours({ config: { schedule: s }, change }) {
 export function Preferences({ config, change }) {
   const minute = (name, label, min, max) => (
     <Field
-      label={label}
+      label={t(label)}
       type="number"
       required
       min={min}
@@ -289,44 +299,60 @@ export function Preferences({ config, change }) {
   return (
     <>
       <section className="aPanel aStack">
-        <h2>Bestellannahme</h2>
+        <h2>{t('Bestellannahme')}</h2>
+        <Field
+          label={t('Bei Verbindungsverlust pausieren nach (Sekunden)')}
+          type="number"
+          min={30}
+          max={900}
+          required
+          value={config.timeoutSeconds}
+          set={(v) => change((d) => (d.timeoutSeconds = v === '' ? null : Number(v)))}
+        />
+        <p className="aHint">
+          {t(
+            '30 bis 900 Sekunden. Standard 120 Sekunden. Eine manuelle Pause bleibt auch nach dem Wiederverbinden aktiv.',
+          )}
+        </p>
         <Toggle
-          label="Online-Bestellungen pausieren"
+          label={t('Online-Bestellungen pausieren')}
           value={config.schedule.paused}
           set={(v) => change((d) => (d.schedule.paused = v))}
         />
         <Toggle
-          label="Kleine Bestellungen automatisch annehmen"
+          label={t('Kleine Bestellungen automatisch annehmen')}
           value={config.autoAccept}
           set={(v) => change((d) => (d.autoAccept = v))}
         />
         <Amount
           zero
-          label="Automatisch annehmen bis einschließlich"
+          label={t('Automatisch annehmen bis einschließlich')}
           value={config.threshold}
           set={(v) => change((d) => (d.threshold = v))}
         />
         <p className="aHint">
-          Größere Bestellungen müssen Sie manuell annehmen. Bei deaktivierter Automatik müssen Sie jede
-          Bestellung bestätigen.
+          {t(
+            'Größere Bestellungen müssen Sie manuell annehmen. Bei deaktivierter Automatik müssen Sie jede Bestellung bestätigen.',
+          )}
         </p>
       </section>
       <section className="aPanel aStack">
-        <h2>Vorbestellungen</h2>
+        <h2>{t('Vorbestellungen')}</h2>
         <p className="aHint">
-          Für „Sofort“ gelten die jeweiligen Öffnungs- bzw. Lieferzeiten. Die Vorlaufzeit gilt für
-          geplante Bestellungen.
+          {t(
+            'Für „Sofort“ gelten die jeweiligen Öffnungs- bzw. Lieferzeiten. Die Vorlaufzeit gilt für geplante Bestellungen.',
+          )}
         </p>
         {['pickup', 'delivery'].map((mode) => (
           <div key={mode} className="aStack aBorderTop">
-            <h3>{mode === 'pickup' ? 'Abholung' : 'Lieferung'}</h3>
+            <h3>{mode === 'pickup' ? t('Abholung') : t('Lieferung')}</h3>
             <div className="aBoth">
-              {minute(mode + 'Min', 'Vorlaufzeit in Minuten', 1, 480)}
-              {minute(mode + 'Step', 'Zeitabstand in Minuten', 5, 120)}
+              {minute(mode + 'Min', t('Vorlaufzeit in Minuten'), 1, 480)}
+              {minute(mode + 'Step', t('Zeitabstand in Minuten'), 5, 120)}
             </div>
           </div>
         ))}
-        {minute('days', 'Wie viele Tage im Voraus kann bestellt werden?', 1, 30)}
+        {minute('days', t('Wie viele Tage im Voraus kann bestellt werden?'), 1, 30)}
       </section>
     </>
   )
@@ -335,20 +361,23 @@ export function Preferences({ config, change }) {
 export function Mail({ config, change }) {
   return (
     <section className="aPanel aStack">
-      <h2>Bestellbestätigungen</h2>
+      <h2>{t('Bestellbestätigungen')}</h2>
       <div className={config.smtpConfigured ? 'aSuccess' : 'aWarning'}>
         {config.smtpConfigured
-          ? 'SMTP auf dem Server eingerichtet.'
-          : 'SMTP ist noch nicht eingerichtet. Die Zugangsdaten müssen auf dem Server hinterlegt werden.'}
+          ? t('SMTP auf dem Server eingerichtet.')
+          : t(
+              'SMTP ist noch nicht eingerichtet. Die Zugangsdaten müssen auf dem Server hinterlegt werden.',
+            )}
       </div>
       <Toggle
-        label="Bestätigung per E-Mail senden"
+        label={t('Bestätigung per E-Mail senden')}
         value={config.mailEnabled}
         set={(v) => change((d) => (d.mailEnabled = v))}
       />
       <p className="aHint">
-        Bei ausstehenden Bestellungen bestätigen wir nur den Eingang. Bei automatisch angenommenen
-        Bestellungen bestätigen wir die Annahme. Der Versand setzt eine SMTP-Verbindung voraus.
+        {t(
+          'Bei ausstehenden Bestellungen bestätigen wir nur den Eingang. Bei automatisch angenommenen Bestellungen bestätigen wir die Annahme. Der Versand setzt eine SMTP-Verbindung voraus.',
+        )}
       </p>
     </section>
   )
@@ -361,8 +390,7 @@ export const printStates = {
   failed: 'Fehler',
   unknown: 'Unklar',
 }
-export const connected = (device) =>
-  device?.lastSeen && Date.now() - new Date(device.lastSeen).getTime() < 60000
+export const connected = (device) => device?.online
 
 export function Printers({
   config: { printer, printConfigured },
@@ -394,28 +422,29 @@ export function Printers({
     <>
       <section className="aPanel aStack">
         <div className="aBetween">
-          <h2>Verbindung</h2>
+          <h2>{t('Verbindung')}</h2>
           <span className={'aTag ' + (connected(device) ? 'ok' : 'warn')}>
-            {connected(device) ? 'Verbunden' : 'Offline'}
+            {connected(device) ? t('Verbunden') : t('Offline')}
           </span>
         </div>
         {!printConfigured && (
           <p className="aWarning">
-            Druckdienst noch nicht eingerichtet. Bitte zuerst den Zugangsschlüssel auf Server und
-            Windows-PC hinterlegen.
+            {t(
+              'Druckdienst noch nicht eingerichtet. Bitte zuerst den Zugangsschlüssel auf Server und Windows-PC hinterlegen.',
+            )}
           </p>
         )}
         <p className="aHint">
           {device?.lastSeen
-            ? 'Letzte Meldung am ' + date(device.lastSeen) + ' · ' + device.status
-            : 'Noch kein Kontakt zum Druckdienst.'}
+            ? t('Letzte Meldung am ') + date(device.lastSeen) + ' · ' + t(device.status)
+            : t('Noch kein Kontakt zum Druckdienst.')}
         </p>
         <Field
-          label="Windows-Drucker"
+          label={t('Windows-Drucker')}
           list="admin-printers"
           value={printer.name}
           set={set('name')}
-          placeholder="Auswahl am Windows-PC"
+          placeholder={t('Auswahl am Windows-PC')}
         />
         <datalist id="admin-printers">
           {device?.printers?.map((name) => (
@@ -423,39 +452,40 @@ export function Printers({
           ))}
         </datalist>
         <p className="aHint">
-          Einen installierten Drucker wählen oder das Feld für die lokale Auswahl leer lassen.
+          {t('Einen installierten Drucker wählen oder das Feld für die lokale Auswahl leer lassen.')}
         </p>
         <div className="aBoth">
-          {select('width', 'Papierbreite in mm', [58, 80])}
-          {select('copies', 'Anzahl der Kopien', [1, 2, 3])}
-          {select('font', 'Schriftart', ['Arial', 'Verdana', 'Tahoma', 'Courier New'])}
-          {select('size', 'Schriftgröße in pt', [8, 9, 10, 11, 12])}
+          {select('width', t('Papierbreite in mm'), [58, 80])}
+          {select('copies', t('Anzahl der Kopien'), [1, 2, 3])}
+          {select('font', t('Schriftart'), ['Arial', 'Verdana', 'Tahoma', 'Courier New'])}
+          {select('size', t('Schriftgröße in pt'), [8, 9, 10, 11, 12])}
         </div>
-        <Toggle label="Kompaktes Layout" value={printer.compact} set={set('compact')} />
+        <Toggle label={t('Kompaktes Layout')} value={printer.compact} set={set('compact')} />
         <div className="aInline">
           <Button icon={Printer} disabled={busy || dirty || !printConfigured} onClick={testPrint}>
-            Testdruck
+            {t('Testdruck')}
           </Button>
-          {dirty && <p className="aHint">Bitte zuerst speichern.</p>}
+          {dirty && <p className="aHint">{t('Bitte zuerst speichern.')}</p>}
         </div>
       </section>
       <section className="aPanel aStack">
-        <h2>Druckverlauf</h2>
+        <h2>{t('Druckverlauf')}</h2>
         <p className="aHint">
-          „Gedruckt“ bestätigt die Übergabe an die Windows-Druckwarteschlange. Bitte den tatsächlichen
-          Ausdruck am Gerät prüfen.
+          {t(
+            '„Gedruckt“ bestätigt die Übergabe an die Windows-Druckwarteschlange. Bitte den tatsächlichen Ausdruck am Gerät prüfen.',
+          )}
         </p>
-        {!jobs.length && <p className="aHint">Keine Druckaufträge vorhanden.</p>}
+        {!jobs.length && <p className="aHint">{t('Keine Druckaufträge vorhanden.')}</p>}
         {jobs.map((j) => (
           <div className="aBetween aBorderTop" key={j.id}>
             <div>
-              <strong>{j.orderId ? 'Bestellung #' + j.orderId : 'Testdruck'}</strong>
+              <strong>{j.orderId ? t('Bestellung #') + j.orderId : t('Testdruck')}</strong>
               <p className="aHint">
-                Auftrag {j.id} · {date(j.createdAt)}
+                {t('Auftrag')} {j.id} · {date(j.createdAt)}
               </p>
-              {j.error && <p className="aError">{j.error}</p>}
+              {j.error && <p className="aError">{t(j.error)}</p>}
             </div>
-            <span className={'aTag ' + j.status}>{printStates[j.status]}</span>
+            <span className={'aTag ' + j.status}>{t(printStates[j.status])}</span>
           </div>
         ))}
       </section>

@@ -1,3 +1,4 @@
+import { t, language } from './i18n'
 import React, {
   createContext,
   useCallback,
@@ -36,17 +37,17 @@ export function MediaProvider({ config, change, children }) {
       if (url) map.set(url, [...(map.get(url) || []), target])
     }
     config.menu.forEach((c) => c.items.forEach((i) => bind(i.image, i.id + ' · ' + i.name)))
-    bind(config.site.logo, 'Logo')
-    config.site.banners.forEach((b, n) => bind(b.image, 'Banner ' + (n + 1)))
+    bind(config.site.logo, t('Logo'))
+    config.site.banners.forEach((b, n) => bind(b.image, t('Banner ') + (n + 1)))
     return map
-  }, [config])
+  }, [config, language])
   async function upload(files) {
     let count = 0
     setError('')
     try {
       for (const file of files) {
-        setProgress('Bild ' + (count + 1) + ' von ' + files.length + ' …')
-        if (file.size > 20 * 1024 * 1024) throw new Error(file.name + ' ist größer als 20 MB.')
+        setProgress(t('Bild ') + (count + 1) + t(' von ') + files.length + ' …')
+        if (file.size > 20 * 1024 * 1024) throw new Error(file.name + t(' ist größer als 20 MB.'))
         const form = new FormData()
         form.append('image', file)
         const added = await api('media', form)
@@ -54,7 +55,7 @@ export function MediaProvider({ config, change, children }) {
         count++
       }
     } catch (e) {
-      setError(count + ' von ' + files.length + ' hochgeladen. ' + e.message)
+      setError(count + t(' von ') + files.length + t(' hochgeladen. ') + t(e.message))
     } finally {
       setProgress('')
     }
@@ -89,7 +90,7 @@ function Picker({ onSelect }) {
   return (
     <>
       <div className="aBetween">
-        <SearchBox value={query} set={setQuery} placeholder="Dateiname suchen" />
+        <SearchBox value={query} set={setQuery} placeholder={t('Dateiname suchen')} />
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp"
@@ -111,24 +112,25 @@ function Picker({ onSelect }) {
           onClick={() => input.current.click()}
           tone="primary"
         >
-          {progress || 'Bilder hochladen'}
+          {progress || t('Bilder hochladen')}
         </Button>
       </div>
       <div className="aTabs">
         <button type="button" aria-pressed={!unused} onClick={() => setUnused(false)}>
-          Alle Bilder <b>{images?.length ?? 0}</b>
+          {t('Alle Bilder')} <b>{images?.length ?? 0}</b>
         </button>
         <button type="button" aria-pressed={unused} onClick={() => setUnused(true)}>
-          Ohne Zuordnung <b>{unassigned.length}</b>
+          {t('Ohne Zuordnung')} <b>{unassigned.length}</b>
         </button>
       </div>
       <p className="aHint">
-        JPG, PNG oder WebP bis 20 MB pro Datei. Neue Bilder bleiben in der Mediathek, bis Sie sie selbst
-        zuordnen.
+        {t(
+          'JPG, PNG oder WebP bis 20 MB pro Datei. Neue Bilder bleiben in der Mediathek, bis Sie sie selbst zuordnen.',
+        )}
       </p>
       {error && (
         <div role="alert" className="aWarning">
-          {error} <Button onClick={reload}>Neu laden</Button>
+          {t(error)} <Button onClick={reload}>{t('Neu laden')}</Button>
         </div>
       )}
       {!shown.length && !error && (
@@ -136,10 +138,10 @@ function Picker({ onSelect }) {
           <ImagePlus size={32} />
           <h3>
             {!images
-              ? 'Bilder werden geladen …'
+              ? t('Bilder werden geladen …')
               : !images.length
-                ? 'Noch keine Bilder'
-                : 'Keine passenden Bilder'}
+                ? t('Noch keine Bilder')
+                : t('Keine passenden Bilder')}
           </h3>
         </div>
       )}
@@ -150,7 +152,7 @@ function Picker({ onSelect }) {
             <button type="button" key={image.url} onClick={() => onSelect(image)}>
               <img src={image.thumb || image.url} alt="" loading="lazy" />
               <strong title={image.name}>{image.name}</strong>
-              <span>{assigned ? assigned.join(', ') : 'Nicht zugeordnet'}</span>
+              <span>{assigned ? assigned.join(', ') : t('Nicht zugeordnet')}</span>
             </button>
           )
         })}
@@ -169,8 +171,8 @@ function PhotoDetail({ image, children }) {
         <p className="aHint">WebP · {Math.ceil(image.bytes / 1024)} KB</p>
         <p className="aHint">
           {usage.has(image.url)
-            ? 'Verwendet für ' + usage.get(image.url).join(', ')
-            : 'Noch nicht zugeordnet'}
+            ? t('Verwendet für ') + usage.get(image.url).join(', ')
+            : t('Noch nicht zugeordnet')}
         </p>
       </div>
       {children}
@@ -178,7 +180,7 @@ function PhotoDetail({ image, children }) {
   )
 }
 
-export function ImageChoice({ value, label = 'Artikelbild', set, required }) {
+export function ImageChoice({ value, label = t('Artikelbild'), set, required }) {
   const [opened, open] = useState(false)
   const [selected, select] = useState(null)
   const close = () => {
@@ -193,11 +195,11 @@ export function ImageChoice({ value, label = 'Artikelbild', set, required }) {
           <strong>{label}</strong>
           <div className="aInline">
             <Button icon={Camera} onClick={() => open(true)}>
-              {value ? 'Bild ändern' : 'Bild wählen'}
+              {value ? t('Bild ändern') : t('Bild wählen')}
             </Button>
             {value && !required && (
               <Button tone="quiet danger" icon={Unlink} onClick={() => set(null)}>
-                Entfernen
+                {t('Entfernen')}
               </Button>
             )}
           </div>
@@ -205,13 +207,13 @@ export function ImageChoice({ value, label = 'Artikelbild', set, required }) {
       </div>
       {opened && (
         <Dialog
-          title={selected ? 'Bild prüfen' : 'Mediathek'}
+          title={selected ? t('Bild prüfen') : t('Mediathek')}
           onClose={close}
           wide={!selected}
           actions={
             selected && (
               <>
-                <Button onClick={() => select(null)}>Zurück</Button>
+                <Button onClick={() => select(null)}>{t('Zurück')}</Button>
                 <Button
                   icon={Check}
                   tone="primary"
@@ -220,7 +222,7 @@ export function ImageChoice({ value, label = 'Artikelbild', set, required }) {
                     close()
                   }}
                 >
-                  Dieses Bild verwenden
+                  {t('Dieses Bild verwenden')}
                 </Button>
               </>
             )
@@ -254,28 +256,28 @@ export function Library() {
       <Picker onSelect={select} />
       {selected && (
         <Dialog
-          title="Artikel zuordnen"
+          title={t('Artikel zuordnen')}
           onClose={close}
           onSubmit={assign}
           actions={
             <>
-              <Button onClick={close}>Abbrechen</Button>
+              <Button onClick={close}>{t('Abbrechen')}</Button>
               <Button
                 icon={Plus}
                 tone="primary"
                 type="submit"
                 disabled={!item || item.image === selected.url}
               >
-                {item?.image ? 'Artikelbild ersetzen' : 'Bild zuordnen'}
+                {item?.image ? t('Artikelbild ersetzen') : t('Bild zuordnen')}
               </Button>
             </>
           }
         >
           <PhotoDetail image={selected} />
           <label className="aLabel">
-            Artikel auswählen
+            {t('Artikel auswählen')}
             <select value={code} required onChange={(e) => setCode(e.target.value)}>
-              <option value="">Bitte auswählen …</option>
+              <option value="">{t('Bitte auswählen …')}</option>
               {config.menu.map((c) => (
                 <optgroup key={c.id} label={c.name}>
                   {c.items.map((i) => (
@@ -290,7 +292,7 @@ export function Library() {
           {item?.image && (
             <div className="aInline">
               <Thumbnail url={item.image} />
-              {item.image === selected.url ? 'Bereits zugeordnet' : 'Dieses Bild wird ersetzt.'}
+              {item.image === selected.url ? t('Bereits zugeordnet') : t('Dieses Bild wird ersetzt.')}
             </div>
           )}
         </Dialog>

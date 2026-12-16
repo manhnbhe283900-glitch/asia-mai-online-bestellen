@@ -17,11 +17,25 @@ async function start() {
       root.render(<Shop shop={await res.json()} />)
     }
   } catch {
+    let vietnamese = false
+    try {
+      vietnamese = admin && localStorage.getItem('asia-mai-admin-language') === 'vi'
+    } catch {}
     root.render(
       <main style={{ padding: '10vh 7vw' }}>
         <h1>ASIA MAI</h1>
-        <p>Die Verbindung konnte nicht hergestellt werden.</p>
-        <button onClick={() => location.reload()}>Erneut versuchen</button>
+        <p>
+          {vietnamese
+            ? 'Không thể kết nối với máy chủ.'
+            : 'Die Verbindung konnte nicht hergestellt werden.'}
+        </p>
+        {!admin && (
+          <p>
+            Online-Bestellungen sind vorübergehend nicht möglich. Bitte anrufen{' '}
+            <a href="tel:04076759963">040 – 76 75 99 63</a>
+          </p>
+        )}
+        <button onClick={() => location.reload()}>{vietnamese ? 'Thử lại' : 'Erneut versuchen'}</button>
       </main>,
     )
   }

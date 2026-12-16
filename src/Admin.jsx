@@ -1,3 +1,4 @@
+import { t, language, chooseLanguage, confirmAction, fieldError } from './admin/i18n'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -23,7 +24,8 @@ import {
   X,
 } from 'lucide-react'
 import { api } from './admin/api'
-import { Button } from './admin/ui'
+import { useAlerts } from './admin/alerts'
+import { Button, date } from './admin/ui'
 import { Catalog } from './admin/Catalog'
 import { Library, MediaProvider } from './admin/Media'
 import { OrderDialog, Orders } from './admin/Orders'
@@ -50,14 +52,35 @@ const pages = {
   printer: ['Bon-Drucker', Printer, Printers],
   mail: ['E-Mail', Mail, MailPage],
 }
-const fullDate = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'full' })
+function Language() {
+  return (
+    <div className="aLanguage" role="group" aria-label="Deutsch / Tiếng Việt">
+      <button
+        type="button"
+        lang="de"
+        aria-pressed={language === 'de'}
+        onClick={() => chooseLanguage('de')}
+      >
+        Deutsch
+      </button>
+      <button
+        type="button"
+        lang="vi"
+        aria-pressed={language === 'vi'}
+        onClick={() => chooseLanguage('vi')}
+      >
+        Tiếng Việt
+      </button>
+    </div>
+  )
+}
 
 function Brand() {
   return (
     <div className="aBrand">
       <img src="/admin-192.webp" alt="" />
       <span>
-        ASIA MAI<small>Restaurantverwaltung</small>
+        ASIA MAI<small>{t('Restaurantverwaltung')}</small>
       </span>
     </div>
   )
@@ -84,19 +107,20 @@ function Login({ start, initError }) {
   }
   return (
     <main className="aLogin">
+      <Language />
       <div className="aLoginPanel">
         <div className="aLoginBrand">
           <Brand />
           <span>
             <LockKeyhole size={15} />
-            Mitarbeiterbereich
+            {t('Mitarbeiterbereich')}
           </span>
         </div>
         <form onSubmit={submit}>
-          <h1>Anmelden</h1>
-          <p>Bestellungen und Speisekarte verwalten</p>
+          <h1>{t('Anmelden')}</h1>
+          <p>{t('Bestellungen und Speisekarte verwalten')}</p>
           <label className="aLabel" htmlFor="admin-pw">
-            Passwort
+            {t('Passwort')}
           </label>
           <div className="aPassword">
             <input
@@ -108,76 +132,23 @@ function Login({ start, initError }) {
             />
             <Button
               icon={reveal ? EyeOff : Eye}
-              title={reveal ? 'Passwort ausblenden' : 'Passwort anzeigen'}
+              title={reveal ? t('Passwort ausblenden') : t('Passwort anzeigen')}
               tone="quiet"
               onClick={() => toggle(!reveal)}
             />
           </div>
           {(error || initError) && (
             <p role="alert" className="aError">
-              {error || initError}
+              {t(error || initError)}
             </p>
           )}
           <Button type="submit" tone="primary" icon={ArrowRight} disabled={busy}>
-            {busy ? 'Anmeldung läuft …' : 'Anmelden'}
+            {busy ? t('Anmeldung läuft …') : t('Anmelden')}
           </Button>
         </form>
       </div>
     </main>
   )
-}
-
-// Browsers allow sound only after an interaction. Do not retain any order
-// data or authentication details in browser storage.
-function useAlerts() {
-  const context = useRef(null)
-  const enabled = useRef(true)
-  const [sound, setSound] = useState(true)
-  const unlock = useCallback(() => {
-    if (!window.AudioContext || !enabled.current) return
-    try {
-      context.current ??= new AudioContext()
-      if (context.current.state === 'suspended') context.current.resume().catch(() => {})
-    } catch {
-      setSound(false)
-    }
-  }, [])
-  useEffect(() => {
-    document.addEventListener('pointerdown', unlock)
-    document.addEventListener('keydown', unlock)
-    return () => {
-      document.removeEventListener('pointerdown', unlock)
-      document.removeEventListener('keydown', unlock)
-      context.current?.close()
-      context.current = null
-    }
-  }, [unlock])
-  const ring = useCallback(() => {
-    const audio = context.current
-    if (!enabled.current || !audio) return
-    for (const [k, hz] of [784, 988, 1175].entries()) {
-      const gain = audio.createGain()
-      const tone = audio.createOscillator()
-      tone.frequency.value = hz
-      const t = audio.currentTime + k * 0.19
-      gain.gain.setValueAtTime(0, t)
-      gain.gain.linearRampToValueAtTime(0.14, t + 0.015)
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.4)
-      tone.connect(gain)
-      gain.connect(audio.destination)
-      tone.start(t)
-      tone.stop(t + 0.41)
-    }
-  }, [])
-  function toggle() {
-    enabled.current = !sound
-    setSound(!sound)
-    if (!sound) {
-      unlock()
-      ring()
-    }
-  }
-  return { sound, toggle, ring }
 }
 
 const empty = { orders: [], jobs: [], device: null }
@@ -196,11 +167,26 @@ function Dashboard({ initial, signOut, alerts }) {
   const [actionError, setActionError] = useState('')
   const [offline, setOffline] = useState(false)
   const [notice, setNotice] = useState('')
-  const seen = useRef(new Set())
+  const [terminal] = useState(() => {
+    const id = crypto.randomUUID?.() || Math.random().toString(36).slice(2)
+    try {
+      const current = sessionStorage.getItem('mai-terminal') || id
+      sessionStorage.setItem('mai-terminal', current)
+      return current
+    } catch {
+      return id
+    }
+  })
+  const lastGood = useRef(0)
   const announced = useRef(new Set())
   const poll = useRef(null)
-  const [label, , Page] = pages[page]
+  const [pageTitle, , Page] = pages[page]
+  const label = t(pageTitle)
   const pending = data.orders.filter((o) => o.status === 'pending')
+  const ringing = pending.length > 0
+  useEffect(() => {
+    if (ringing && alerts.sound) return alerts.play(true)
+  }, [ringing, alerts.sound, alerts.play])
   const selectedOrder =
     selected && (data.orders.find((o) => o.id === selected.order.id) || selected.order)
   const printJob =
@@ -213,13 +199,16 @@ function Dashboard({ initial, signOut, alerts }) {
     poll.current = request
     const timeout = setTimeout(() => request.abort('timeout'), 12000)
     try {
-      const latest = await api('orders', undefined, 'GET', request.signal)
+      const latest = await api(
+        'heartbeat',
+        { tab: terminal, sound: alerts.sound },
+        'POST',
+        request.signal,
+      )
       if (!request.signal.aborted) {
         setData(latest)
         setOffline(false)
-        const waiting = latest.orders.filter((o) => o.status === 'pending')
-        if (waiting.some((o) => !seen.current.has(o.id))) alerts.ring()
-        seen.current = new Set(waiting.map((o) => o.id))
+        lastGood.current = Date.now()
       }
     } catch {
       if (!request.signal.aborted || request.signal.reason === 'timeout') setOffline(true)
@@ -227,26 +216,49 @@ function Dashboard({ initial, signOut, alerts }) {
       clearTimeout(timeout)
       if (poll.current === request) poll.current = null
     }
-  }, [alerts.ring])
+  }, [alerts.sound, terminal])
 
   useEffect(() => {
     refresh()
+    // SSE continues to deliver events when background timers are throttled.
+    // Always retain a fallback for proxies which buffer streaming responses.
+    const stream = window.EventSource ? new EventSource('/api/admin/events') : null
+    if (stream) {
+      stream.onmessage = refresh
+      stream.addEventListener('expired', () => {
+        stream.close()
+        refresh()
+      })
+    }
     const interval = setInterval(() => {
-      if (!poll.current) refresh()
-    }, 5500)
-    window.addEventListener('focus', refresh)
+      if (!poll.current && Date.now() - lastGood.current > 12000) refresh()
+    }, 4000)
+    const lost = () => setOffline(true)
+    window.addEventListener('offline', lost)
+    const events = ['focus', 'online', 'pageshow']
+    for (const event of events) window.addEventListener(event, refresh)
+    document.addEventListener('visibilitychange', refresh)
     return () => {
+      stream?.close()
       clearInterval(interval)
-      window.removeEventListener('focus', refresh)
+      for (const event of events) window.removeEventListener(event, refresh)
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('offline', lost)
       poll.current?.abort()
     }
   }, [refresh])
   useEffect(() => {
     document.title = (pending.length ? '(' + pending.length + ') ' : '') + label + ' · ASIA MAI'
-    if (selected || busy) return
-    const candidate = pending.find((o) => !announced.current.has(o.id))
+    if (selected) {
+      // The visible dialog already lists all pending tickets. Dismissing it
+      // must not reopen an earlier ticket or silence the alarm.
+      announced.current = new Set(pending.map((o) => o.id))
+      return
+    }
+    if (busy) return
+    const candidate = pending.some((o) => !announced.current.has(o.id)) && pending[0]
     if (candidate) {
-      announced.current.add(candidate.id)
+      announced.current = new Set(pending.map((o) => o.id))
       setActionError('')
       select({ order: candidate })
     }
@@ -275,12 +287,12 @@ function Dashboard({ initial, signOut, alerts }) {
     setError('')
     setNotice('')
   }
-  function canLeave() {
-    return !busy && (!dirty || window.confirm('Ungespeicherte Änderungen verwerfen?'))
+  async function canLeave() {
+    return !busy && (!dirty || confirmAction(t('Ungespeicherte Änderungen verwerfen?')))
   }
-  function navigate(key) {
+  async function navigate(key) {
     if (key !== page) {
-      if (!canLeave()) return
+      if (!(await canLeave())) return
       setConfig(base)
       setPage(key)
       setError('')
@@ -303,7 +315,7 @@ function Dashboard({ initial, signOut, alerts }) {
       const current = await api('config', config, 'PUT')
       setConfig(current)
       setBase(current)
-      setNotice('Änderungen gespeichert')
+      setNotice(t('Änderungen gespeichert'))
     } catch (err) {
       setError(err.message)
     } finally {
@@ -311,7 +323,7 @@ function Dashboard({ initial, signOut, alerts }) {
     }
   }
   async function logout() {
-    if (!canLeave()) return
+    if (!(await canLeave())) return
     try {
       await api('logout', {})
       signOut()
@@ -320,23 +332,30 @@ function Dashboard({ initial, signOut, alerts }) {
       openNav(false)
     }
   }
-  async function perform(action) {
+  async function perform(action, reviewed = false, manual = false) {
     if (busy) return
     setBusy(true)
     setActionError('')
     setError('')
     const test = action === 'testprint'
     try {
-      await api(test ? 'testprint' : 'orders/' + selectedOrder.id + '/' + action, {})
+      await api(
+        test ? 'testprint' : 'orders/' + selectedOrder.id + '/' + action,
+        test ? {} : { reviewed, manual, jobId: printJob?.id },
+      )
       await refresh()
-      if (!test) select(null)
+      if (!test) {
+        const next = pending.find((o) => o.id !== selectedOrder.id)
+        select(next ? { order: next } : null)
+      }
       setNotice(
         {
-          accept: 'Bestellung angenommen',
-          complete: 'Bestellung erledigt',
-          reject: 'Bestellung abgelehnt',
-          reprint: 'Nachdruck angefordert',
-          testprint: 'Testdruck angefordert',
+          accept: t('Bestellung angenommen'),
+          complete: t('Bestellung erledigt'),
+          reject: t('Bestellung abgelehnt'),
+          release: t('Druck freigegeben'),
+          reprint: t('Nachdruck angefordert'),
+          testprint: t('Testdruck angefordert'),
         }[action],
       )
     } catch (err) {
@@ -356,7 +375,7 @@ function Dashboard({ initial, signOut, alerts }) {
         onClick={() => navigate(key)}
       >
         <Icon aria-hidden="true" size={18} />
-        {title}
+        {t(title)}
         {key === 'orders' && pending.length > 0 && <b className="aBadge">{pending.length}</b>}
       </button>
     )
@@ -369,7 +388,7 @@ function Dashboard({ initial, signOut, alerts }) {
           <button
             type="button"
             className="aShade"
-            aria-label="Menü schließen"
+            aria-label={t('Menü schließen')}
             onClick={() => openNav(false)}
           />
         )}
@@ -379,50 +398,60 @@ function Dashboard({ initial, signOut, alerts }) {
             <Button
               tone="quiet aMobile"
               icon={X}
-              title="Menü schließen"
+              title={t('Menü schließen')}
               onClick={() => openNav(false)}
             />
           </div>
           <nav>
-            <div className="aKicker">Restaurant</div>
+            <div className="aKicker">{t('Restaurant')}</div>
             {Object.keys(pages).slice(0, 4).map(navigation)}
-            <div className="aKicker">Einstellungen</div>
+            <div className="aKicker">{t('Einstellungen')}</div>
             {Object.keys(pages).slice(4).map(navigation)}
           </nav>
           <div className="aSideEnd">
             <div>
               <i className={offline ? 'warn' : 'ok'} />
-              {offline ? 'Verbindung unterbrochen' : 'Verbunden'}
+              {offline ? t('Verbindung unterbrochen') : t('Verbunden')}
             </div>
             <div>
-              <i className={connected(data.device) ? 'ok' : 'warn'} />
-              {connected(data.device) ? 'Druckdienst online' : 'Druckdienst offline'}
+              <i className={!offline && connected(data.device) ? 'ok' : 'warn'} />
+              {!offline && connected(data.device) ? t('Druckdienst online') : t('Druckdienst offline')}
             </div>
             <button type="button" onClick={logout}>
               <LogOut size={18} />
-              Abmelden
+              {t('Abmelden')}
             </button>
           </div>
         </aside>
         <main className="aMain">
           <div className="aTop">
             <div className="aInline">
-              <Button icon={Menu} tone="aMobile" title="Menü öffnen" onClick={() => openNav(true)} />
+              <Button
+                icon={Menu}
+                tone="aMobile"
+                title={t('Menü öffnen')}
+                onClick={() => openNav(true)}
+              />
               <div className="aTitle">
-                <span>{fullDate.format(new Date())}</span>
+                <span>
+                  {new Intl.DateTimeFormat(language, {
+                    timeZone: 'Europe/Berlin',
+                    dateStyle: 'full',
+                  }).format(new Date())}
+                </span>
                 <h1>{label}</h1>
               </div>
             </div>
             <div className="aInline">
               {pending.length > 0 && (
                 <button type="button" className="aBadge aReview" onClick={() => show(pending[0])}>
-                  {pending.length} zu prüfen
+                  {pending.length} {t('zu prüfen')}
                 </button>
               )}
               <Button
-                title={alerts.sound ? 'Ton ausschalten' : 'Ton einschalten'}
+                title={alerts.sound ? t('Klingel testen') : t('Ton einschalten')}
                 icon={alerts.sound ? Bell : BellOff}
-                onClick={alerts.toggle}
+                onClick={() => (alerts.sound ? !ringing && alerts.play(false) : alerts.unlock())}
               />
               {editing ? (
                 <Button
@@ -432,41 +461,125 @@ function Dashboard({ initial, signOut, alerts }) {
                   tone="primary"
                   disabled={!dirty || busy}
                 >
-                  Speichern
+                  {t('Speichern')}
                 </Button>
               ) : (
-                <Button icon={RefreshCw} title="Bestellungen aktualisieren" onClick={refresh} />
+                <Button icon={RefreshCw} title={t('Bestellungen aktualisieren')} onClick={refresh} />
               )}
+              <Language />
             </div>
           </div>
           <div className="aContent aStack">
             {offline && (
               <div role="alert" className="aWarning">
-                Verbindung unterbrochen. Der Bestellstand ist möglicherweise veraltet. Die Verbindung
-                wird automatisch wiederhergestellt.
+                {t(
+                  'Verbindung unterbrochen. Der Bestellstand ist möglicherweise veraltet. Die Verbindung wird automatisch wiederhergestellt.',
+                )}
               </div>
             )}
-            {base.schedule.paused && (
-              <div className="aWarning">Die Online-Bestellannahme ist pausiert.</div>
+            <div className="aOperations" aria-live="polite">
+              <div>
+                <b className={!offline && data.accepting ? 'aLive' : 'aStop'}>
+                  {!offline && data.accepting ? t('Bestellannahme aktiv') : t('Bestellannahme gestoppt')}
+                </b>
+                <small>
+                  {data.reason === 'printer'
+                    ? t('Drucker prüfen')
+                    : data.reason === 'dashboard'
+                      ? t('Klingel aktivieren')
+                      : data.reason === 'review'
+                        ? t('Rückstand prüfen')
+                        : data.reason === 'paused'
+                          ? t('Manuelle Pause')
+                          : data.requirePrinter === false
+                            ? t('Vorschau ohne Druckdienst')
+                            : 'ASIA MAI'}
+                </small>
+              </div>
+              <div>
+                <b>
+                  {t('Dashboard ·')} {offline || !data.dashboard?.online ? t('Offline') : t('Online')}
+                </b>
+                <small>
+                  {data.dashboard?.lastSeen
+                    ? t('Letzter Kontakt') + ' ' + date(data.dashboard.lastSeen)
+                    : '–'}
+                </small>
+              </div>
+              <div>
+                <b>
+                  {t('Druckdienst ·')} {!offline && data.device?.online ? t('Online') : t('Offline')}
+                </b>
+                <small>
+                  {data.device?.lastSeen ? t('Letzter Kontakt') + ' ' + date(data.device.lastSeen) : '–'}
+                </small>
+              </div>
+              <div>
+                <b>
+                  {t('Drucker ·')} {!offline && data.device?.ready ? t('Bereit') : t('Offline')}
+                </b>
+                <small>{data.device?.selected || '–'}</small>
+              </div>
+            </div>
+            {!alerts.sound && (
+              <div role="alert" className="aWarning aBetween">
+                <strong>{t('Kein Alarmton. Zum Empfangen bitte den Ton einschalten.')}</strong>
+                <Button icon={Bell} tone="primary" onClick={alerts.unlock}>
+                  {t('Ton einschalten')}
+                </Button>
+              </div>
+            )}
+            {data.expires - Date.parse(data.now) <= 3600000 && (
+              <div className="aWarning" role="alert">
+                {t('Anmeldung endet am')} {date(data.expires)}
+                {t('. Bitte vor Schichtwechsel erneut anmelden.')}
+              </div>
+            )}
+            {data.review > 0 && (
+              <div className="aWarning aBetween" role="alert">
+                <strong>
+                  {data.review} {t('· Verspätete oder ungeklärte Bestellungen')}
+                </strong>
+                <Button
+                  onClick={() =>
+                    show(
+                      data.orders.find(
+                        (o) =>
+                          o.review &&
+                          (o.held ||
+                            o.status === 'pending' ||
+                            ['failed', 'unknown', 'claimed'].includes(
+                              data.jobs.find((j) => j.orderId === o.id)?.status,
+                            )),
+                      ) || data.orders.find((o) => o.review),
+                    )
+                  }
+                >
+                  {t('Jetzt prüfen')}
+                </Button>
+              </div>
+            )}
+            {data.reason === 'paused' && (
+              <div className="aWarning">{t('Die Online-Bestellannahme ist pausiert.')}</div>
             )}
             {error && (
               <div className="aWarning aFloating" role="alert">
-                {error}
+                {t(error)}
               </div>
             )}
             {dirty && (
               <div className="aDraft">
-                Ungespeicherte Änderungen{' '}
+                {t('Ungespeicherte Änderungen')}{' '}
                 <Button
                   tone="quiet"
-                  onClick={() => {
-                    if (canLeave()) {
+                  onClick={async () => {
+                    if (await canLeave()) {
                       setConfig(base)
                       setError('')
                     }
                   }}
                 >
-                  Verwerfen
+                  {t('Verwerfen')}
                 </Button>
               </div>
             )}
@@ -493,6 +606,10 @@ function Dashboard({ initial, signOut, alerts }) {
         <OrderDialog
           key={selectedOrder.id}
           order={selectedOrder}
+          pending={pending}
+          show={show}
+          alerts={alerts}
+          manualOnly={!data.requirePrinter}
           job={printJob}
           config={base}
           error={actionError}
@@ -517,27 +634,56 @@ export default function Admin() {
   const [initial, setInitial] = useState(undefined)
   const [error, setError] = useState('')
   const alerts = useAlerts()
+  const [lang, setLang] = useState(language)
+  useEffect(() => {
+    document.documentElement.lang = lang
+    if (!initial) document.title = t('Restaurantverwaltung · ASIA MAI')
+    function update() {
+      setLang(language)
+    }
+    window.addEventListener('adminlanguage', update)
+    return () => window.removeEventListener('adminlanguage', update)
+  }, [lang, initial])
+  const [reconnecting, retry] = useState(false)
   const load = useCallback(async () => {
     try {
-      setInitial(await api('config'))
+      setInitial(await api('config', undefined, 'GET', AbortSignal.timeout(10000)))
+      retry(false)
       setError('')
     } catch (e) {
       setInitial(null)
+      retry(!e.status || e.status >= 500)
       if (e.status !== 401) setError(e.message)
     }
   }, [])
   useEffect(() => {
-    document.title = 'Restaurantverwaltung · ASIA MAI'
-    const expired = () => setInitial(null)
+    const expired = () => {
+      setError('Sitzung abgelaufen. Bitte erneut anmelden.')
+      setInitial(null)
+    }
     window.addEventListener('sessionexpired', expired)
     load()
     return () => window.removeEventListener('sessionexpired', expired)
   }, [load])
+  useEffect(() => {
+    if (!reconnecting) return
+    const id = setInterval(load, 12000)
+    window.addEventListener('online', load)
+    return () => {
+      clearInterval(id)
+      window.removeEventListener('online', load)
+    }
+  }, [reconnecting, load])
   return (
-    <div className="admin">
+    <div
+      className="admin"
+      lang={lang}
+      onInvalidCapture={fieldError}
+      onInputCapture={(e) => e.target.setCustomValidity?.('')}
+    >
       <link rel="manifest" href="/admin.webmanifest" />
       {initial === undefined ? (
-        <div className="aLogin">Anmeldung wird geprüft …</div>
+        <div className="aLogin">{t('Anmeldung wird geprüft …')}</div>
       ) : initial ? (
         <Dashboard initial={initial} alerts={alerts} signOut={() => setInitial(null)} />
       ) : (

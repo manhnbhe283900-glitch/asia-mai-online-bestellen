@@ -1372,3 +1372,286 @@ body:has(.admin dialog[open]) {
     transition: none !important;
   }
 }
+
+/* Shift controls and operational signals are kept outside the view selector. */
+.admin {
+  font-size: 16px;
+  --nav: 258px;
+}
+.admin .aBtn,
+.admin .aReview,
+.admin .aTabs button {
+  min-height: 44px;
+  font-size: 15px;
+}
+.admin .aBtn.aIcon {
+  min-width: 44px;
+}
+.admin .aSidebar nav button,
+.admin .aSideEnd button {
+  min-height: 46px;
+  font-size: 15px;
+}
+.admin .aLabel,
+.admin .aHint,
+.admin .aToggle,
+.admin .aOrder small,
+.admin .aTag,
+.admin .aPrintState {
+  font-size: 14px;
+}
+.admin .aLanguage {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: #e8eae5;
+  padding: 3px;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+.admin .aLanguage button {
+  font-size: 14px;
+  font-weight: 680;
+  min-height: 40px;
+  padding: 8px 11px;
+  background: transparent;
+  border-radius: 9px;
+  color: #535d58;
+}
+.admin .aLanguage [aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 1px 3px #1c271c20;
+  color: var(--ink);
+}
+.admin .aLogin > .aLanguage {
+  position: absolute;
+  right: var(--space);
+  top: 20px;
+}
+.admin .aLogin {
+  padding-top: 96px;
+  padding-bottom: 48px;
+}
+.admin .aOperations {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-radius: 14px;
+  background: white;
+  border: 1px solid var(--line);
+  padding: 16px 0;
+  row-gap: 14px;
+}
+.admin .aOperations > div {
+  padding: 0 16px;
+}
+.admin .aOperations > div + div {
+  border-left: 1px solid var(--line);
+}
+.admin .aOperations b,
+.admin .aOperations small {
+  display: block;
+}
+.admin .aOperations b {
+  font-weight: 680;
+  font-size: 14px;
+}
+.admin .aOperations small {
+  color: #57615a;
+  margin-top: 3px;
+  font-size: 13px;
+}
+.admin .aOperations .aLive {
+  color: var(--green);
+}
+.admin .aOperations .aStop {
+  color: var(--red);
+}
+.admin .aOperations b:first-child:is(.aLive, .aStop):before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-right: 7px;
+}
+.admin .aQueue {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  overflow-x: auto;
+  padding-block: 4px;
+  flex-shrink: 0;
+}
+.admin .aQueue > * {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.admin .aQueue .aBadge {
+  margin: 0;
+  padding: 7px 12px;
+  font-size: 14px;
+}
+.admin .aQueue button {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 650;
+  min-height: 44px;
+  padding: 8px 12px;
+}
+.admin .aQueue button[aria-pressed='true'] {
+  border-color: var(--red);
+  background: #fff3f1;
+  color: var(--red);
+}
+.admin .aConfirm {
+  border: 0;
+  border-radius: 16px;
+  width: min(440px, 93vw);
+  padding: 24px;
+  box-shadow: 0 20px 60px #171d1833;
+}
+.admin .aConfirm p {
+  font-size: 18px;
+  font-weight: 650;
+  margin-bottom: 24px;
+}
+.admin .aConfirm button + button {
+  margin-left: 12px;
+}
+.admin .aConfirm::backdrop {
+  background: #161b1873;
+}
+.admin .aVerify {
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+  gap: 10px;
+  cursor: pointer;
+}
+.admin .aVerify input {
+  height: 24px;
+  width: 24px;
+  flex: none;
+  accent-color: var(--red);
+}
+.admin .aLate {
+  background: #fff6e8;
+  border-left: 4px solid #bc4a16;
+}
+.admin .aOrder small.aWait {
+  color: #704909;
+  font-weight: 700;
+  display: block;
+}
+.admin .aOrder.aLate small.aWait {
+  color: var(--red);
+}
+.admin .aActions .aBtn {
+  min-height: 48px;
+  font-size: 16px;
+}
+.admin .aTop .aInline {
+  flex-wrap: wrap;
+}
+@media (max-width: 1180px) {
+  .admin .aOperations {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin .aOperations > div:nth-child(3) {
+    border-left: 0;
+  }
+}
+@media (max-width: 720px) {
+  .admin .aTop {
+    position: relative;
+    padding-block: 14px;
+  }
+  .admin .aTop > .aInline:first-child {
+    width: 100%;
+    padding-right: 167px;
+  }
+  .admin .aTop > .aInline:last-child {
+    margin-left: 0;
+    flex: 1;
+    justify-content: flex-end;
+  }
+  .admin .aTop .aLanguage {
+    position: absolute;
+    right: var(--space);
+    top: 13px;
+  }
+  .admin .aTop .aLanguage button {
+    font-size: 13px;
+    padding: 6px 8px;
+  }
+  .admin .aTop .aTitle {
+    flex: 1;
+    min-width: 80px;
+  }
+  .admin .aTop .aReview {
+    margin-right: auto;
+    margin-left: 0;
+    font-size: 14px;
+  }
+  .admin .aOperations {
+    padding-block: 12px;
+  }
+  .admin .aOperations > div {
+    padding-inline: 10px;
+  }
+  .admin .aOperations small {
+    font-size: 12px;
+  }
+  .admin .aOrder small {
+    font-size: 13px;
+  }
+  .admin .aOperations b {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 510px) {
+  .admin .aTop > .aInline:first-child {
+    width: auto;
+    padding-right: 0;
+    display: contents;
+  }
+  .admin .aTop .aTitle {
+    order: 3;
+    flex: 1 1 100%;
+    padding-block: 6px 0;
+  }
+  .admin .aTop > .aInline:last-child {
+    flex: 1 1 100%;
+    order: 4;
+  }
+  .admin .aTop .aTitle h1 {
+    font-size: 23px;
+  }
+  .admin .aTop .aLanguage button {
+    font-size: 14px;
+    padding: 7px 10px;
+  }
+  .admin .aTop .aReview {
+    margin-right: auto;
+    margin-left: 0;
+  }
+}
+.admin .aQueue {
+  flex-wrap: wrap;
+  overflow: auto;
+  max-height: 160px;
+}
+.admin .aQueue button {
+  padding: 8px 10px;
+}
+.admin .aDialogHead .aQuickLang {
+  min-height: 40px;
+  padding-inline: 9px;
+  font-size: 14px;
+  white-space: nowrap;
+  margin-left: auto;
+}

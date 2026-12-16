@@ -1,17 +1,23 @@
+import { t, language, confirmAction, chooseLanguage } from './i18n'
 import { createPortal } from 'react-dom'
 import React, { useEffect, useRef, useState } from 'react'
 import { X, Search, Trash2, ArrowDown, ArrowUp } from 'lucide-react'
 
 const currency = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
-const stamp = new Intl.DateTimeFormat('de-DE', {
-  timeZone: 'Europe/Berlin',
-  dateStyle: 'short',
-  timeStyle: 'short',
-})
+const stamp = Object.fromEntries(
+  ['vi', 'de'].map((lang) => [
+    lang,
+    new Intl.DateTimeFormat(lang, {
+      timeZone: 'Europe/Berlin',
+      dateStyle: 'short',
+      timeStyle: 'short',
+    }),
+  ]),
+)
 const day = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'short' })
 
 export const euro = (value) => (Number.isInteger(value) ? currency.format(value / 100) : '–')
-export const date = (value) => stamp.format(new Date(value))
+export const date = (value) => stamp[language].format(new Date(value))
 export const today = (value) => day.format(new Date(value)) === day.format(new Date())
 
 export function Button({ icon: Icon, children, tone = '', title, ...rest }) {
@@ -97,7 +103,7 @@ export function Amount({ label, value, set, optional = false, zero = false }) {
         />
         <span>€</span>
       </span>
-      {invalid && <span className="aError">Bitte einen gültigen Betrag eingeben.</span>}
+      {invalid && <span className="aError">{t('Bitte einen gültigen Betrag eingeben.')}</span>}
     </label>
   )
 }
@@ -132,7 +138,10 @@ export function Dialog({ title, onClose, children, actions, wide, onSubmit, subt
             {subtitle && <span className="aKicker">{subtitle}</span>}
             <h2 id={heading}>{title}</h2>
           </div>
-          <Button title="Schließen" icon={X} onClick={onClose} tone="quiet" />
+          <Button tone="aQuickLang" onClick={() => chooseLanguage(language === 'de' ? 'vi' : 'de')}>
+            {language === 'de' ? 'Tiếng Việt' : 'Deutsch'}
+          </Button>
+          <Button title={t('Schließen')} icon={X} onClick={onClose} tone="quiet" />
         </div>
         <div className="aDialogBody aStack">{children}</div>
         {actions && <div className="aActions">{actions}</div>}
@@ -141,14 +150,14 @@ export function Dialog({ title, onClose, children, actions, wide, onSubmit, subt
     document.querySelector('.admin'),
   )
 }
-export function Remove({ onRemove, label = 'Eintrag löschen', confirm }) {
+export function Remove({ onRemove, label = t('Eintrag löschen'), confirm }) {
   return (
     <Button
       icon={Trash2}
       tone="quiet danger"
       title={label}
-      onClick={() => {
-        if (!confirm || window.confirm(confirm)) onRemove()
+      onClick={async () => {
+        if (!confirm || (await confirmAction(confirm))) onRemove()
       }}
     />
   )
@@ -157,14 +166,14 @@ export function Move({ index, length, move }) {
   return (
     <div className="aMove">
       <Button
-        title="Nach oben"
+        title={t('Nach oben')}
         icon={ArrowUp}
         disabled={index === 0}
         tone="quiet"
         onClick={() => move(index, index - 1)}
       />
       <Button
-        title="Nach unten"
+        title={t('Nach unten')}
         icon={ArrowDown}
         disabled={index >= length - 1}
         tone="quiet"
