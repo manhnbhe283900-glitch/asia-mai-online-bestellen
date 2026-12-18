@@ -38,6 +38,7 @@ export function createApp({
   }
   const available = (cfg) => ({
     accepting: monitor.snapshot(cfg, now()).accepting,
+    releaseLocked,
     phone: cfg.site.restaurant.phone,
   })
   const adminConfig = () => ({ ...config(db), smtpConfigured, printConfigured })

@@ -8,6 +8,10 @@ Hệ thống đặt món cho ASIA MAI, Glüsinger Str. 22b, 21217 Seevetal. Tran
 
 Chép riêng [ASIA-MAI-Print-Setup-x64.exe](windows/ASIA-MAI-Print-Setup-x64.exe) ra USB. Kiểm tra [SHA-256](windows/SHA256SUMS.txt) trước khi chạy. Bộ cài chưa ký số. Máy Windows 10/11 x64 cần Microsoft Edge và driver đồ họa của nhà sản xuất. Chọn máy in, điền địa chỉ HTTPS cùng khóa in của quán, bấm **Lưu và chạy**. Chọn **In thử** trong Admin và kiểm tra Bon trên giấy. [Hướng dẫn chi tiết](docs/print-vi.md)
 
+## Triển khai trên VPS
+
+Bản production mặc định khóa nhận đơn cho đến khi chủ quán duyệt mở bán. Trạng thái này độc lập với nút tạm dừng trong Dashboard. [Cài lần đầu trên Debian 13 và cấu hình Netcup](docs/netcup.md) · [Máy chủ, DNS và backup](docs/deploy.md)
+
 ## Bắt đầu ca và thử bản cập nhật
 
 Mở **/admin** trong cửa sổ riêng, đăng nhập, chọn ngôn ngữ ở góc trên bên phải và bật chuông nếu được yêu cầu. Kiểm tra loa và bốn ô trạng thái. Sau đó mở trang khách. Nếu đã mở sẵn, chờ khoảng 12 giây hoặc tải lại. Khi chưa có trạm nhận đơn, trang vẫn cho xem thực đơn và hiển thị số điện thoại quán.

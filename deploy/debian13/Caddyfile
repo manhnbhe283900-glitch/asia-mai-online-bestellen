@@ -1,0 +1,17 @@
+# Both host names must point at this host for automatic ACME issuance.
+www.DOMAIN {
+	redir https://DOMAIN{uri} 308
+}
+
+DOMAIN {
+	header {
+		-Server
+		X-Robots-Tag "noindex, nofollow"
+	}
+	@regular not path /api/admin/events
+	encode @regular zstd gzip
+	request_body {
+		max_size 22MB
+	}
+	reverse_proxy 127.0.0.1:3000
+}

@@ -1,0 +1,31 @@
+[Unit]
+Description=ASIA MAI SQLite and media backup
+After=asia-mai.service
+ConditionPathExists=/var/lib/asia-mai/orders.sqlite
+
+[Service]
+Type=oneshot
+User=asia-mai
+Group=asia-mai
+WorkingDirectory=/srv/asia-mai/current
+Environment=DB_PATH=/var/lib/asia-mai/orders.sqlite
+Environment=MEDIA_DIR=/var/lib/asia-mai/media
+ExecStart=/bin/bash /srv/asia-mai/current/deploy/debian13/backup.sh
+StateDirectory=asia-mai-backups
+StateDirectoryMode=0700
+RuntimeDirectory=asia-mai-backup
+RuntimeDirectoryMode=0700
+LoadCredential=recipient:/etc/asia-mai/backup.pub
+UMask=0077
+NoNewPrivileges=true
+PrivateNetwork=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+ReadWritePaths=/var/lib/asia-mai
+TimeoutStartSec=30min

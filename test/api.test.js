@@ -752,6 +752,7 @@ test('production stays locked even with live stations, admin edits, malformed fl
       assert.equal(state.dashboard.audible, true)
       assert.equal(state.device.ready, true)
       assert.equal((await api('/availability')).accepting, false)
+      assert.equal((await api('/availability')).releaseLocked, true)
       assert.equal((await api('/shop')).availability.accepting, false)
       assert.match((await api('/orders', order(), { ok: [423] })).error, /anrufen/)
       for (const table of ['sales', 'print_jobs']) {
@@ -761,6 +762,7 @@ test('production stays locked even with live stations, admin edits, malformed fl
     }
     const released = await fixture(t, file, false, { production: true, orderRelease: 'enabled' })
     assert.equal((await released.api('/availability')).accepting, false)
+    assert.equal((await released.api('/availability')).releaseLocked, false)
     await released.connect()
     assert.equal((await released.api('/availability')).accepting, true)
     await released.close()

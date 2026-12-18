@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily encrypted ASIA MAI backup
+
+[Timer]
+OnCalendar=*-*-* 03:15:00 Europe/Berlin
+Persistent=true
+RandomizedDelaySec=300
+Unit=asia-mai-backup.service
+
+[Install]
+WantedBy=timers.target

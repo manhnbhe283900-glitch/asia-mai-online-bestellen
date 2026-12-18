@@ -1,5 +1,7 @@
 # Triển khai ASIA MAI trên máy chủ EU
 
+Máy Debian 13 mới có thể dùng [bộ cài VPS và hướng dẫn Netcup](netcup.md). Với máy đã có dữ liệu, sao lưu và nâng cấp theo quy trình riêng. Bản này khóa nhận đơn ở production cho đến khi cấu hình máy chủ cho phép. Đăng nhập và bật chuông vẫn giữ nguyên khóa.
+
 ## Hạ tầng
 
 Chọn dịch vụ hỗ trợ Node.js 24, HTTPS, một tiến trình chạy liên tục và ổ đĩa ghi bền vững. Đặt ứng dụng lẫn dữ liệu tại EU nếu phù hợp với phương án bảo vệ dữ liệu đã duyệt. Mô hình hiện tại là **một máy chủ, một tiến trình Node, một SQLite trên ổ cục bộ**. SQLite dùng WAL và khóa giao dịch khi xác nhận đơn. Không đặt database trên NFS, trong thư mục Git, trong image chỉ đọc hoặc ổ tạm bị xóa khi redeploy. GitHub Pages chỉ phục vụ tệp tĩnh nên không chạy được API này.
@@ -34,6 +36,7 @@ Mẫu gốc trong [`.env.example`](../.env.example). Bảng này áp dụng cho 
 | Tên | Giá trị hoặc cách đặt |
 |---|---|
 | NODE_ENV | `production` yêu cầu PUBLIC_ORIGIN có HTTPS |
+| PRODUCTION_ORDERS | Để ở `locked` trong suốt giai đoạn cài đặt. Bỏ biến hoặc đặt sai giá trị cũng giữ khóa. Xem [quy trình duyệt mở bán](netcup.md) |
 | PUBLIC_ORIGIN | `https://bestellen.example.invalid` thay bằng domain thật, không có đường dẫn hay dấu / cuối |
 | HOST, PORT | `127.0.0.1` và `3000` sau Caddy. Trên PaaS có thể cần `0.0.0.0` và cổng do nền tảng cung cấp |
 | TRUST_PROXY | `1` chỉ khi đúng một reverse proxy tin cậy ghi lại X-Forwarded-For và chặn truy cập trực tiếp. Mặc định `0` |
