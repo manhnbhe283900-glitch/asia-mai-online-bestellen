@@ -47,6 +47,8 @@
   "Klingel aktivieren": "Bật chuông báo",
   "Rückstand prüfen": "Kiểm tra đơn tồn",
   "Manuelle Pause": "Chủ quán tạm dừng",
+  "Freigabe ausstehend": "Chờ duyệt mở bán",
+  "Online-Bestellungen sind bis zur Freigabe am Server gesperrt.": "Máy chủ đang khóa nhận đơn cho đến khi chủ quán xác nhận mở bán.",
   "Vorschau ohne Druckdienst": "Bản thử không có dịch vụ in",
   "Dashboard ·": "Bảng quản lý ·",
   "Offline": "Mất kết nối",

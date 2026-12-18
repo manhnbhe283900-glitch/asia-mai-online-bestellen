@@ -504,17 +504,19 @@ function Dashboard({ initial, signOut, alerts }) {
                   {!offline && data.accepting ? t('Bestellannahme aktiv') : t('Bestellannahme gestoppt')}
                 </b>
                 <small>
-                  {data.reason === 'printer'
-                    ? t('Drucker prüfen')
-                    : data.reason === 'dashboard'
-                      ? t('Klingel aktivieren')
-                      : data.reason === 'review'
-                        ? t('Rückstand prüfen')
-                        : data.reason === 'paused'
-                          ? t('Manuelle Pause')
-                          : data.requirePrinter === false
-                            ? t('Vorschau ohne Druckdienst')
-                            : 'ASIA MAI'}
+                  {data.reason === 'locked'
+                    ? t('Freigabe ausstehend')
+                    : data.reason === 'printer'
+                      ? t('Drucker prüfen')
+                      : data.reason === 'dashboard'
+                        ? t('Klingel aktivieren')
+                        : data.reason === 'review'
+                          ? t('Rückstand prüfen')
+                          : data.reason === 'paused'
+                            ? t('Manuelle Pause')
+                            : data.requirePrinter === false
+                              ? t('Vorschau ohne Druckdienst')
+                              : 'ASIA MAI'}
                 </small>
               </div>
               <div>
@@ -568,6 +570,11 @@ function Dashboard({ initial, signOut, alerts }) {
                 >
                   {t('Jetzt prüfen')}
                 </Button>
+              </div>
+            )}
+            {data.reason === 'locked' && (
+              <div className="aWarning">
+                {t('Online-Bestellungen sind bis zur Freigabe am Server gesperrt.')}
               </div>
             )}
             {data.reason === 'paused' && (

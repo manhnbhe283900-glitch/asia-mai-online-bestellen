@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 // The last positive signal must belong to this process. A restart is a
 // closed gate until the restaurant checks in again, never cached "online".
-export function reception(db, session, requirePrinter) {
+export function reception(db, session, requirePrinter, releaseLocked = false) {
   const consoles = new Map()
   let device = { lastSeen: null, printers: [], status: '', ready: false }
   function dashboard(req, body, now) {
@@ -70,15 +70,17 @@ export function reception(db, session, requirePrinter) {
       device.width === cfg.printer.width &&
       (!cfg.printer.name || device.selected === cfg.printer.name)
     const review = unresolved(db, now, requirePrinter)
-    const reason = cfg.schedule.paused
-      ? 'paused'
-      : !audible
-        ? 'dashboard'
-        : requirePrinter && !ready
-          ? 'printer'
-          : review
-            ? 'review'
-            : ''
+    const reason = releaseLocked
+      ? 'locked'
+      : cfg.schedule.paused
+        ? 'paused'
+        : !audible
+          ? 'dashboard'
+          : requirePrinter && !ready
+            ? 'printer'
+            : review
+              ? 'review'
+              : ''
     return {
       now: now.toISOString(),
       accepting: !reason,

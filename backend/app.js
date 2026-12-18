@@ -23,12 +23,15 @@ export function createApp({
   origin = '',
   trustProxy = false,
   production = process.env.NODE_ENV === 'production',
+  orderRelease = process.env.PRODUCTION_ORDERS,
 }) {
   if (!validHash(adminHash)) throw Error('ADMIN_HASH fehlt oder ist ungültig. Siehe npm run password.')
   const secure = origin.startsWith('https://')
   const printConfigured = printToken.length >= 32
   const session = sessions(db, adminHash, secure, now)
-  const monitor = reception(db, session, production || printConfigured)
+  // Only an explicit server-side release can lift the production commissioning lock.
+  const releaseLocked = production && orderRelease !== 'enabled'
+  const monitor = reception(db, session, production || printConfigured, releaseLocked)
   const clients = new Set()
   const notify = () => {
     for (const tick of clients) tick()

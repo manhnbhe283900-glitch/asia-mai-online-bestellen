@@ -732,8 +732,50 @@ test('a scheduled deadline crossed after approval needs fresh review even within
   assert.equal(await claim(), null)
 })
 
+test('production stays locked even with live stations, admin edits, malformed flags or a restart', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'asia-release-'))
+  const file = join(dir, 'test.sqlite')
+  const previous = process.env.PRODUCTION_ORDERS
+  delete process.env.PRODUCTION_ORDERS
+  try {
+    for (const orderRelease of [undefined, 'locked', 'true', 'ENABLED']) {
+      const { api, order, db, connect, close } = await fixture(t, file, false, {
+        production: true,
+        orderRelease,
+      })
+      const admin = await connect()
+      const cfg = await admin('/config')
+      cfg.schedule.paused = false
+      await admin('/config', cfg, { method: 'PUT' })
+      const state = await admin('/heartbeat', { sound: true })
+      assert.equal(state.reason, 'locked')
+      assert.equal(state.dashboard.audible, true)
+      assert.equal(state.device.ready, true)
+      assert.equal((await api('/availability')).accepting, false)
+      assert.equal((await api('/shop')).availability.accepting, false)
+      assert.match((await api('/orders', order(), { ok: [423] })).error, /anrufen/)
+      for (const table of ['sales', 'print_jobs']) {
+        assert.equal(db.prepare('SELECT count(*) AS n FROM ' + table).get().n, 0)
+      }
+      await close()
+    }
+    const released = await fixture(t, file, false, { production: true, orderRelease: 'enabled' })
+    assert.equal((await released.api('/availability')).accepting, false)
+    await released.connect()
+    assert.equal((await released.api('/availability')).accepting, true)
+    await released.close()
+  } finally {
+    if (previous !== undefined) process.env.PRODUCTION_ORDERS = previous
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('production never falls back to the preview mode without a printer credential', async (t) => {
-  const { login, api, order } = await fixture(t, ':memory:', false, { printToken: '', production: true })
+  const { login, api, order } = await fixture(t, ':memory:', false, {
+    printToken: '',
+    production: true,
+    orderRelease: 'enabled',
+  })
   const admin = await login()
   const state = await admin('/heartbeat', { sound: true })
   assert.equal(state.dashboard.audible, true)
