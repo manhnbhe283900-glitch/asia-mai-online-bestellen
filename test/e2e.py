@@ -84,7 +84,7 @@ def ready(pw, env, password=None):
             assert api.post("/api/admin/heartbeat", data={"sound": True, "ack": challenge}).json()["confirmed"]
         assert api.post("/api/print/heartbeat",
                         headers={"Authorization": "Bearer " + env["PRINT_TOKEN"]},
-                        data={"selected": "Test", "printers": ["Test"], "ready": True, "width": 80}).ok
+                        data={"protocol":3,"selected": "Test", "printers": ["Test"], "ready": True, "width": 80}).ok
     finally:
         api.dispose()
 

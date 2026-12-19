@@ -1,3 +1,4 @@
+import { describe } from '../src/disclosures.js'
 import { dashboard } from './dashboard.js'
 import { previewHistory, clearHistory } from './history.js'
 import { reception } from './operations.js'
@@ -27,6 +28,7 @@ export function createApp({
   trustProxy = false,
   production = process.env.NODE_ENV === 'production',
   orderRelease = process.env.PRODUCTION_ORDERS,
+  mailAvailable = smtpConfigured,
 }) {
   if (!validHash(adminHash)) throw Error('ADMIN_HASH fehlt oder ist ungültig. Siehe npm run password.')
   const secure = origin.startsWith('https://')
@@ -40,6 +42,7 @@ export function createApp({
     for (const tick of clients) tick()
   }
   const available = (cfg) => ({
+    version: cfg.version,
     accepting: monitor.snapshot(cfg, now()).accepting,
     releaseLocked,
     phone: cfg.site.restaurant.phone,
@@ -101,23 +104,35 @@ export function createApp({
     res.json({
       availability: available(cfg),
       menu: menu
-        .map((c) => ({ ...c, items: c.items.filter((i) => i.active) }))
+        .map((c) => ({
+          ...c,
+          items: c.items
+            .filter((i) => i.active)
+            .map(({ legacyAllergens, ...item }) => ({
+              ...item,
+              allergens: describe({ ...item, legacyAllergens }, site.substances),
+            })),
+        }))
         .filter((c) => c.items.length),
       zones: zones
         .filter((z) => z.active)
         .map((z) => ({ ...z, areas: z.areas.filter((a) => a.active && a.min > 0) }))
         .filter((z) => z.areas.length),
-      site,
+      site: {
+        ...site,
+        substances: site.substances.map(({ code, name }) => ({ code, name })),
+        legal: { ...site.legal, impressum: undefined },
+      },
       schedule,
       version,
       now: now().toISOString(),
     })
   })
   app.post('/api/orders', limit(15, 5 * 60000), (req, res) => {
-    res.status(201).json(placeOrder(db, req.body, now(), smtpConfigured, monitor))
+    res.status(201).json(placeOrder(db, req.body, now(), mailAvailable, monitor))
     notify()
   })
-  app.use('/api/print', limit(180), (req, res, next) => {
+  app.use('/api/print', limit(360), (req, res, next) => {
     check(
       printConfigured && same(req.headers.authorization || '', 'Bearer ' + printToken),
       'Anmeldung erforderlich.',
@@ -127,11 +142,13 @@ export function createApp({
     next()
   })
   app.post('/api/print/heartbeat', (req, res) => {
-    const { name, width } = config(db).printer
-    monitor.printer(req.body, now(), { name, width })
-    res.json({ name, width, alarm: monitor.fallbackAlarm(now()) })
+    const { name, width, left, right } = config(db).printer
+    const compatible = req.body.protocol === 3
+    monitor.printer({ ...req.body, compatible }, now(), { name, width, left, right })
+    res.json({ name, width, left, right, protocol: 3, alarm: monitor.fallbackAlarm(now()) })
   })
   app.post('/api/print/claim', (req, res) => {
+    if (req.body.protocol !== 3) return res.json({ job: null, allowed: false, update: true })
     res.json(claim(db, req.body, now()))
   })
   app.post('/api/print/:id/result', (req, res) => {
@@ -180,7 +197,7 @@ export function createApp({
   })
   admin.get('/config', (req, res) => res.json(adminConfig()))
   admin.put('/config', (req, res) => {
-    const cfg = parseConfig(req.body)
+    const cfg = parseConfig(req.body, config(db))
     const liveCodes = new Set(cfg.menu.flatMap((c) => c.items.map((i) => i.id)))
     cfg.site.picks = cfg.site.picks.map((id) => (liveCodes.has(id) ? id : ''))
     transaction(db, () => {

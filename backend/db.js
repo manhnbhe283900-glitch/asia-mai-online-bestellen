@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { readFileSync, mkdirSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { defaultSchedule } from '../src/times.js'
+import { imprintKeys } from '../src/disclosures.js'
 import { parseConfig } from './validate.js'
 const read = (file) => JSON.parse(readFileSync(file, 'utf8'))
 export const dbPath = process.env.DB_PATH || 'data/orders.sqlite'
@@ -33,22 +34,50 @@ export function open(file = dbPath) {
       db.exec(readFileSync('migrations/' + migrations[n], 'utf8'))
       db.exec('PRAGMA user_version=' + (n + 1))
     }
-    const photos = read('seed/media.json')
-    if (!db.prepare('SELECT id FROM settings').get()) {
-      const config = parseConfig({
-        menu: read('seed/menu.json'),
-        zones: read('seed/zones.json'),
-        schedule: defaultSchedule,
-        site: read('seed/site.json'),
-        autoAccept: true,
-        threshold: 3000,
-        mailEnabled: true,
-        printer: { name: '', width: 80, font: 'Arial', size: 10, copies: 1, compact: false },
-      })
-      db.prepare('INSERT INTO settings VALUES(1,1,?)').run(JSON.stringify(config))
+    function upgrade(data) {
+      const defaults = read('seed/disclosures.json')
+      data.site.substances ??= defaults.substances.map((row) => ({ ...row, uid: 'paper-' + row.code }))
+      if (!data.site.imprint) {
+        data.site.imprint = Object.fromEntries(imprintKeys.map((key) => [key, '']))
+        data.site.imprint.email = defaults.email
+        if (data.site.legal.impressum !== read('seed/site.json').legal.impressum)
+          data.site.imprint.extra = data.site.legal.impressum
+      }
+      for (const item of data.menu.flatMap((category) => category.items)) {
+        if (item.allergens && item.legacyAllergens === undefined) {
+          item.legacyAllergens = item.allergens
+          item.allergens = ''
+        }
+      }
+      data.printer.left ??= data.printer.width === 80 ? 23 : 5
+      data.printer.right ??= data.printer.width === 80 ? 4 : 5
+      return data
     }
-    for (const p of photos)
-      db.prepare('INSERT OR IGNORE INTO media VALUES(?,?,?,?)').run(p.url, p.thumb, p.name, p.bytes)
+    if (!db.prepare('SELECT id FROM settings').get()) {
+      const config = parseConfig(
+        upgrade({
+          menu: read('seed/menu.json'),
+          zones: read('seed/zones.json'),
+          schedule: defaultSchedule,
+          site: read('seed/site.json'),
+          autoAccept: true,
+          threshold: 3000,
+          mailEnabled: true,
+          printer: { name: '', width: 80, font: 'Arial', size: 10, copies: 1, compact: false },
+        }),
+      )
+      db.prepare('INSERT INTO settings VALUES(1,1,?)').run(JSON.stringify(config))
+      for (const p of read('seed/media.json'))
+        db.prepare('INSERT OR IGNORE INTO media VALUES(?,?,?,?)').run(p.url, p.thumb, p.name, p.bytes)
+    } else if (version < 3) {
+      const existing = JSON.parse(db.prepare('SELECT content FROM settings WHERE id=1').get().content)
+      db.prepare('UPDATE settings SET version=version+1,content=? WHERE id=1').run(
+        JSON.stringify(upgrade(existing)),
+      )
+    }
+    // A restart while DATA was in flight cannot be distinguished from an accepted delivery.
+    db.exec(`UPDATE mail_jobs SET state='unknown',error='interrupted' WHERE state='sending';
+      UPDATE sales SET mail='unknown' WHERE mail='sending'`)
   })
   return db
 }

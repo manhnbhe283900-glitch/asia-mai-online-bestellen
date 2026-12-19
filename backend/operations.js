@@ -31,11 +31,23 @@ export function reception(db, session, requirePrinter, releaseLocked = false) {
     return true
   }
   function printer(body, now, profile) {
+    const issues = {
+      offline: 'Drucker offline',
+      paper: 'Papier fehlt oder Papierstau',
+      driver: 'Druckertreiber prüfen',
+      cover: 'Abdeckung offen',
+      paused: 'Drucker angehalten',
+      format: 'Papierformat oder Ränder prüfen',
+      missing: 'Drucker nicht gefunden.',
+      error: 'Druckerfehler',
+      profile: 'Druckprofil wird aktualisiert.',
+    }
     const printers = Array.isArray(body.printers)
       ? body.printers.filter((n) => typeof n === 'string' && n.length <= 300).slice(0, 80)
       : []
     const selected = String(body.selected || '').slice(0, 300)
     const ready =
+      body.compatible &&
       !!selected &&
       body.ready === true &&
       printers.includes(selected) &&
@@ -47,7 +59,20 @@ export function reception(db, session, requirePrinter, releaseLocked = false) {
       selected,
       width: body.width,
       ready,
-      status: ready ? 'Bereit' : 'Drucker oder Papier prüfen.',
+      status: ready
+        ? 'Bereit'
+        : !body.compatible
+          ? 'Print Service aktualisieren.'
+          : Object.hasOwn(issues, body.issue)
+            ? issues[body.issue]
+            : 'Drucker oder Papier prüfen.',
+      geometry:
+        Array.isArray(body.geometry) &&
+        body.geometry.length === 3 &&
+        body.geometry.every((x) => Number.isFinite(x) && x >= 0 && x <= 120)
+          ? body.geometry
+          : null,
+      margins: [profile.left, profile.right],
     }
   }
   function snapshot(cfg, now) {
@@ -68,6 +93,8 @@ export function reception(db, session, requirePrinter, releaseLocked = false) {
       online &&
       device.ready &&
       device.width === cfg.printer.width &&
+      device.margins?.[0] === cfg.printer.left &&
+      device.margins?.[1] === cfg.printer.right &&
       (!cfg.printer.name || device.selected === cfg.printer.name)
     const review = unresolved(db, now, requirePrinter)
     const reason = releaseLocked

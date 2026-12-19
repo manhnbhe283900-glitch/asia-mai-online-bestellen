@@ -5,27 +5,7 @@ import { transaction, config } from './db.js'
 import { fullOrder } from './orders.js'
 import { receiptHTML } from '../src/receipt.js'
 
-function sample(now) {
-  return {
-    id: 'TEST',
-    mode: 'pickup',
-    customer: { name: 'Testdruck', phone: '–' },
-    createdAt: now.toISOString(),
-    dueAt: now.toISOString(),
-    timing: { type: 'now' },
-    items: [
-      {
-        id: 'TEST',
-        name: 'Druckprobe – keine Bestellung',
-        quantity: 1,
-        options: [],
-        note: 'äöü ÄÖÜ ß €',
-        total: 0,
-      },
-    ],
-    total: 0,
-  }
-}
+import { sample } from '../src/receipt.js'
 export function claim(db, body, now) {
   return transaction(db, () => {
     if (body.ready === false) {
@@ -55,12 +35,21 @@ export function claim(db, body, now) {
     if (!row) return { job: null }
     const { printer, site } = config(db)
     const order = row.order_id ? fullOrder(db, row.order_id) : sample(now)
+    const start = performance.now()
     const html = receiptHTML(order, printer, now, site.restaurant)
     db.prepare("UPDATE print_jobs SET status='claimed',claimed=? WHERE id=?").run(
       now.toISOString(),
       row.id,
     )
-    return { job: { id: row.id, printer, html } }
+    return {
+      job: {
+        id: row.id,
+        printer,
+        html,
+        queueMs: Math.max(0, +now - Date.parse(row.createdAt)),
+        composeMs: Math.round(performance.now() - start),
+      },
+    }
   })
 }
 export function result(db, id, body) {

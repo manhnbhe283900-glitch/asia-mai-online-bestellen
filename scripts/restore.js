@@ -24,6 +24,8 @@ function requireFreshDB() {
 function recoverQueues(db, has) {
   db.exec('PRAGMA secure_delete = ON; BEGIN IMMEDIATE')
   if (has('sessions')) db.exec('DELETE FROM sessions')
+  if (has('mail_jobs'))
+    db.exec("UPDATE mail_jobs SET state='unknown',error='restored' WHERE state IN ('queued','sending')")
   if (has('sales')) db.exec("UPDATE sales SET mail='failed' WHERE mail IN ('queued','sending')")
   if (has('print_jobs')) {
     db.exec(`UPDATE print_jobs SET status='unknown', error='Wiederherstellung. Vor dem Nachdruck Ausgabe prüfen.'

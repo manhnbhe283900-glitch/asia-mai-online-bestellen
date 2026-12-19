@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { DatabaseSync } from 'node:sqlite'
 import { createTransport } from 'nodemailer'
-import { processMail } from '../backend/email.js'
+import { enqueueMail, processMail } from '../backend/email.js'
 
 const now = Date.parse('2026-12-16T17:07:00Z')
 const schema = readFileSync(new URL('../migrations/001.sql', import.meta.url), 'utf8')
@@ -40,6 +40,7 @@ function fixture(t) {
   const db = new DatabaseSync(':memory:')
   t.after(() => db.close())
   db.exec(schema)
+  db.exec(readFileSync('migrations/003.sql', 'utf8'))
   db.prepare('INSERT INTO settings VALUES (1,1,?)').run(JSON.stringify({ mailEnabled: true }))
   const customer = {
     email: 'gast@example.invalid',
@@ -80,13 +81,14 @@ function fixture(t) {
         'digest',
         JSON.stringify({ status, total }),
       )
+    enqueueMail(db, result.lastInsertRowid, status)
     return result.lastInsertRowid
   }
   const get = (id) => db.prepare('SELECT * FROM sales WHERE id=?').get(id)
   return { db, insert, get }
 }
 
-test('German mail uses original response and omits times, IDs and private notes', async (t) => {
+test('German mail uses original response and includes item notes and omits Sofort times, IDs and private phone', async (t) => {
   const { db, insert, get } = fixture(t)
   const accepted = insert()
   const pending = insert('pending', 'pickup')
@@ -105,16 +107,14 @@ test('German mail uses original response and omits times, IDs and private notes'
   await processMail(db, mock, now + 600_000)
   assert.equal(messages.length, 2)
   for (const { subject, text } of messages) {
-    assert.doesNotMatch(
-      subject + text,
-      /9374816|XX015|2026|20:07|19:07|Tracking|Privater|nicht veröffentlichen/i,
-    )
+    assert.doesNotMatch(subject + text, /9374816|XX015|2026|20:07|19:07|Tracking|nicht veröffentlichen/i)
+    assert.match(text, /Privater Hinweis/)
     assert.match(text, /Testgericht \(Erdnusssoße\)/)
   }
   assert.match(messages[0].text, /angenommen/)
   assert.match(messages[0].text, /Gesamtbetrag 22,30\s€/)
   assert.match(messages[0].text, /Barzahlung bei Lieferung/)
-  assert.match(messages[1].subject, /Bestellanfrage eingegangen/)
+  assert.match(messages[1].subject, /Ihre Bestellung ist eingegangen – ASIA MAI/)
   assert.doesNotMatch(messages[1].text, /angenommen/)
   assert.match(messages[1].text, /nur den Eingang/)
   assert.match(messages[1].text, /2 × Testgericht/)
@@ -137,8 +137,7 @@ test('temporary failures use backoff, permanent failure preserves exactly one sa
   const mock = {
     async sendMail() {
       calls++
-      if (calls === 2) return { accepted: [], rejected: ['gast@example.invalid'] }
-      throw new Error('Rejected message for gast@example.invalid')
+      throw Object.assign(new Error('Rejected message for gast@example.invalid'), { responseCode: 421 })
     },
   }
   await processMail(db, mock, now)
@@ -160,12 +159,13 @@ test('a failed attempt cannot block later orders, recoveries are final and the d
   const first = insert()
   const second = insert()
   const disabled = insert()
+  db.prepare('DELETE FROM mail_jobs WHERE order_id=?').run(disabled)
   db.prepare("UPDATE sales SET mail='off' WHERE id=?").run(disabled)
   let sends = 0
   const mock = {
     async sendMail() {
       sends++
-      if (sends === 1) throw new Error('offline')
+      if (sends === 1) throw Object.assign(new Error('offline'), { code: 'ECONNREFUSED' })
       return { accepted: ['gast@example.invalid'] }
     },
   }
@@ -204,12 +204,13 @@ test('concurrent ticks cannot send the same message or hold a write lock while a
   assert.equal(get(id).mail, 'sent')
 })
 
-test('expired reservations recover after interruption without bypassing the attempt limit', async (t) => {
+test('safe transient retries respect retry time and attempt limit', async (t) => {
   const { db, insert, get } = fixture(t)
   const retryable = insert()
   const exhausted = insert()
-  db.prepare('UPDATE sales SET retry_after=?,mail_attempts=2').run(now + 1000)
-  db.prepare('UPDATE sales SET mail_attempts=3 WHERE id=?').run(exhausted)
+  db.prepare('UPDATE mail_jobs SET retry_after=?,attempts=2').run(now + 1000)
+  db.prepare("UPDATE mail_jobs SET attempts=3,state='failed' WHERE order_id=?").run(exhausted)
+  db.prepare("UPDATE sales SET mail='failed' WHERE id=?").run(exhausted)
   let calls = 0
   const mock = {
     async sendMail() {
@@ -239,6 +240,73 @@ test('a malformed recipient cannot add recipients or headers', async (t) => {
     now,
   )
   assert.equal(calls, 0)
-  assert.equal(get(id).mail, 'queued')
+  assert.equal(get(id).mail, 'failed')
   assert.equal(get(id).mail_attempts, 1)
+})
+
+test('all four German confirmations, logo, recipient, contact, note, escaping, no Sofort promises', async (t) => {
+  const { db, insert } = fixture(t)
+  db.prepare('UPDATE settings SET content=?').run(
+    JSON.stringify({
+      mailEnabled: true,
+      site: { restaurant: { address: 'Glüsinger Str. 22b · 21217 Seevetal', phone: '040 1234' } },
+    }),
+  )
+  const messages = []
+  for (const mode of ['pickup', 'delivery'])
+    for (const scheduled of [false, true]) {
+      const id = insert('accepted', mode)
+      const row = JSON.parse(db.prepare('SELECT payload FROM sales WHERE id=?').get(id).payload)
+      row.timing = { type: scheduled ? 'fixed' : 'now' }
+      Object.assign(row.customer, {
+        name: '<b>Gast</b>',
+        street: 'Testweg',
+        house: '1',
+        zip: '21217',
+        area: 'Seevetal',
+      })
+      db.prepare('UPDATE sales SET due=?,payload=? WHERE id=?').run(
+        '2026-12-17T17:00:00Z',
+        JSON.stringify(row),
+        id,
+      )
+    }
+  await processMail(db, {
+    async sendMail(m) {
+      messages.push(m)
+      return { accepted: ['gast@example.invalid'] }
+    },
+  })
+  assert.equal(messages.length, 4)
+  for (const [i, m] of messages.entries()) {
+    assert.equal(m.from.name, 'ASIA MAI')
+    assert.equal(m.replyTo, m.from.address)
+    assert.equal(m.attachments[0].cid, 'asia-mai-logo')
+    assert.match(m.html, /cid:asia-mai-logo/)
+    assert.match(m.html, /&lt;b&gt;Gast&lt;\/b&gt;/)
+    assert.match(m.text, /040 1234/)
+    assert.match(m.text, i < 2 ? /Glüsinger Str. 22b/ : /Testweg 1/)
+    if (i % 2) {
+      assert.match(m.text, /17\.12\.26, 18:00 Uhr/)
+      assert.doesNotMatch(m.text, /Unsere Küche|schnellstmöglich/)
+    } else {
+      assert.match(m.text, /schnellstmöglich/)
+      assert.doesNotMatch(m.text, /Uhr|17\.12/)
+    }
+  }
+})
+test('disconnect after DATA never replays automatically', async (t) => {
+  const { db, insert, get } = fixture(t)
+  const id = insert()
+  let calls = 0
+  const smtp = {
+    async sendMail() {
+      calls++
+      throw Object.assign(new Error('disconnect'), { code: 'ESOCKET', command: 'DATA' })
+    },
+  }
+  await processMail(db, smtp, now)
+  await processMail(db, smtp, now + 86400000)
+  assert.equal(get(id).mail, 'unknown')
+  assert.equal(calls, 1)
 })

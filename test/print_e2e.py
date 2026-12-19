@@ -51,7 +51,7 @@ class TestPrinter:
         assert "&lt;Test&gt;" in html and "LIEFERUNG" in html
         chromium = os.getenv("CHROMIUM_PATH") or shutil.which("chromium")
         image = render(html, 203, chromium)
-        assert image.width > 500 and image.getextrema() == (0, 255)
+        assert abs(image.width-424) <= 5 and image.getextrema() == (0, 255)
         return lambda: self.printed.append(job["id"])
 
 
@@ -64,9 +64,8 @@ def check(url, root, env):
 
     client = Server(url, env["PRINT_TOKEN"])
     # Use the generated CA exclusively and a direct connection for this loopback test.
-    from worker import NoRedirect
-    client.opener = connection()
-    client.opener.add_handler(NoRedirect())
+    import http.client
+    client.connection = http.client.HTTPSConnection("127.0.0.1", int(url.split(":")[-1]),context=tls,timeout=10)
     headers = {"Content-Type": "application/json"}
 
     def request(path, data=None):

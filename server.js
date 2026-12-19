@@ -28,7 +28,7 @@ cleanup()
 setInterval(cleanup, 60000).unref()
 setInterval(
   () => processMail(db).catch(() => console.error('E-Mail-Warteschlange nicht verfügbar')),
-  10000,
+  1000,
 ).unref()
 const server = app.listen(Number(PORT), HOST, () => console.log('ASIA MAI · Port ' + PORT))
 for (const signal of ['SIGINT', 'SIGTERM'])

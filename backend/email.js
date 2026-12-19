@@ -1,3 +1,5 @@
+import { transaction } from './db.js'
+import { readFileSync } from 'node:fs'
 import { createTransport } from 'nodemailer'
 import { z } from 'zod'
 
@@ -35,75 +37,192 @@ const euros = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR
 const price = (cents) => euros.format(cents / 100)
 const line = (value) => String(value).replace(/[\r\n]/g, ' ')
 
-function confirmation(row) {
-  const { customer, mode, items, total } = JSON.parse(row.payload)
-  const { status } = JSON.parse(row.response)
-  if (status !== 'accepted' && status !== 'pending') throw new Error('Bestellantwort ungültig')
-  const accepted = status === 'accepted'
-  const summary = items.map((item) => {
-    const options = item.options?.length ? ' (' + item.options.map(line).join(', ') + ')' : ''
-    return `${item.quantity} × ${line(item.name)}${options} – ${price(item.total)}`
-  })
+const berlin = new Intl.DateTimeFormat('de-DE', {
+  timeZone: 'Europe/Berlin',
+  dateStyle: 'short',
+  timeStyle: 'short',
+})
+const titles = {
+  pending: 'Ihre Bestellung ist eingegangen – ASIA MAI',
+  accepted: 'Ihre Bestellung wurde bestätigt – ASIA MAI',
+  rejected: 'Ihre Bestellung konnte leider nicht angenommen werden – ASIA MAI',
+}
+const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+const escape = (value) => String(value).replace(/[&<>"']/g, (c) => entities[c])
+function message(row, restaurant) {
+  const { customer, mode, items, total, timing } = JSON.parse(row.payload)
+  const delivery = mode === 'delivery',
+    scheduled = timing && timing.type !== 'now'
+  const accepted = row.event === 'accepted',
+    rejected = row.event === 'rejected'
+  const title = titles[row.event]
+  const intro = [
+    'Hallo ' + line(customer.name) + ',',
+    'vielen Dank für Ihre Bestellung bei ASIA MAI' + (rejected ? '.' : '!'),
+    ...(rejected
+      ? [
+          'Leider können wir Ihre Bestellung nicht annehmen. Wir bitten um Entschuldigung und Ihr Verständnis.',
+          'Bei Fragen können Sie uns gerne telefonisch kontaktieren.',
+        ]
+      : !accepted
+        ? [
+            'Wir haben Ihre Bestellung erhalten und prüfen diese derzeit.',
+            'Diese Nachricht bestätigt nur den Eingang. Bitte warten Sie auf unsere endgültige Bestätigung per E-Mail.',
+          ]
+        : [
+            'Wir haben Ihre Bestellung angenommen.' +
+              (scheduled ? '' : ' Unsere Küche bereitet Ihre Bestellung frisch für Sie zu.'),
+            scheduled
+              ? delivery
+                ? 'Ihre Bestellung wird zum gewünschten Lieferzeitpunkt für Sie zubereitet und geliefert.'
+                : 'Ihre Bestellung wird zum gewünschten Abholzeitpunkt für Sie vorbereitet.'
+              : delivery
+                ? 'Ihre Bestellung wird schnellstmöglich für Sie zubereitet und an die angegebene Adresse geliefert.'
+                : 'Ihre Bestellung wird schnellstmöglich für Sie zubereitet und steht anschließend zur Abholung bereit.',
+          ]),
+  ]
+  const detail = rejected
+    ? []
+    : [
+        (delivery ? 'Lieferung' : 'Abholung') +
+          ' · ' +
+          (scheduled ? berlin.format(new Date(row.due)) + ' Uhr' : 'Sofort'),
+        delivery
+          ? [customer.street, customer.house, customer.zip, customer.area].filter(Boolean).join(' ')
+          : restaurant.address,
+        delivery ? 'Barzahlung bei Lieferung' : 'Bezahlung bei Abholung',
+      ].filter(Boolean)
+  const lines = rejected
+    ? []
+    : items.map((item) => ({
+        label:
+          item.quantity +
+          ' × ' +
+          line(item.name) +
+          (item.options?.length ? ' (' + item.options.map(line).join(', ') + ')' : ''),
+        note: item.note ? 'Hinweis: ' + line(item.note) : '',
+        amount: price(item.total),
+      }))
+  const bottom = [
+    accepted ? 'Vielen Dank für Ihr Vertrauen und guten Appetit!' : '',
+    'Ihr ASIA MAI Team',
+    restaurant.phone ? 'Tel. ' + restaurant.phone : '',
+  ].filter(Boolean)
+  const text = [
+    ...intro,
+    '',
+    ...detail,
+    '',
+    ...lines.flatMap((i) => [i.label + ' – ' + i.amount, ...(i.note ? [i.note] : [])]),
+    rejected ? '' : 'Gesamtbetrag ' + price(total),
+    '',
+    ...bottom,
+  ].join('\n')
+  const paragraphs = (values) =>
+    values.map((v) => '<p style="margin:0 0 12px">' + escape(v) + '</p>').join('')
+  const html = `<!DOCTYPE html><html lang="de"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;background:#fcfaf5;color:#23372b;font:16px/1.5 Arial,sans-serif">
+<div style="max-width:560px;margin:12px auto;padding:20px;background:white;border-radius:16px;word-break:break-word;overflow-wrap:anywhere">
+<img width="66" height="66" src="cid:asia-mai-logo" alt="ASIA MAI">
+<h1 style="font-size:22px;line-height:1.25;color:#a82025">${escape(title.split(' – ')[0])}</h1>
+${paragraphs(intro)}
+${
+  rejected
+    ? ''
+    : `<div style="background:#f5f6ef;border-radius:12px;padding:14px">${paragraphs(detail)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${lines.map((i) => `<tr><td style="padding:12px 4px 12px 0;border-bottom:1px solid #edece7">${escape(i.label)}${i.note ? '<br><small>' + escape(i.note) + '</small>' : ''}</td><td valign="top" align="right" style="padding:12px 0;border-bottom:1px solid #edece7;white-space:nowrap">${i.amount}</td></tr>`).join('')}</table>
+<p style="text-align:right;font-size:18px"><b>Gesamtbetrag ${price(total)}</b></p>`
+}
+${paragraphs(bottom)}</div></body></html>`
+  const sender = smtpConfigured ? SMTP_FROM : 'noreply@example.invalid'
   return {
-    // The fallback is only used with an injected test transport.
-    from: { name: 'ASIA MAI', address: smtpConfigured ? SMTP_FROM : 'noreply@example.invalid' },
+    from: { name: 'ASIA MAI', address: sender },
+    replyTo: sender,
     to: { address: address.parse(customer.email) },
-    subject: accepted ? 'ASIA MAI – Bestellung bestätigt' : 'ASIA MAI – Bestellanfrage eingegangen',
-    text: [
-      'Hallo,',
-      '',
-      accepted
-        ? 'vielen Dank für deine Bestellung bei ASIA MAI. Wir haben deine Bestellung angenommen.'
-        : 'deine Bestellanfrage ist bei ASIA MAI eingegangen. Diese Nachricht bestätigt nur den Eingang. Die Annahme durch unser Team steht noch aus.',
-      '',
-      ...summary,
-      '',
-      'Gesamtbetrag ' + price(total),
-      mode === 'delivery' ? 'Barzahlung bei Lieferung' : 'Bezahlung bei Abholung',
-      '',
-      'Dein Team von ASIA MAI',
-    ].join('\n'),
+    subject: title,
+    text,
+    html,
+    messageId: '<' + row.message_key + '@' + sender.split('@')[1] + '>',
+    attachments: [
+      { filename: 'asia-mai.png', cid: 'asia-mai-logo', content: logo, contentType: 'image/png' },
+    ],
+    disableFileAccess: true,
+    disableUrlAccess: true,
   }
 }
-
+const logo = readFileSync(new URL('../public/dashboard-192.png', import.meta.url))
 const busy = new WeakSet()
 const delays = [60_000, 300_000]
-
-// Never hold a SQLite transaction open while awaiting SMTP. Charging each
-// attempt before sending bounds retries even when the process is interrupted.
+export function enqueueMail(db, id, event) {
+  db.prepare("INSERT INTO mail_jobs(order_id,event,state) VALUES(?,?,'queued')").run(id, event)
+  db.prepare("UPDATE sales SET mail='queued',mail_attempts=0,retry_after=0 WHERE id=?").run(id)
+}
+function latest(db, row, state, retry) {
+  db.prepare(
+    `UPDATE sales SET mail=?,retry_after=?,mail_attempts=? WHERE id=?
+    AND NOT EXISTS(SELECT 1 FROM mail_jobs WHERE order_id=? AND id>?)`,
+  ).run(state, retry, row.attempts, row.order_id, row.order_id, row.id)
+}
+function reserve(db, now) {
+  return transaction(db, () => {
+    const settings = JSON.parse(db.prepare('SELECT content FROM settings WHERE id=1').get().content)
+    if (!settings.mailEnabled) return
+    const row = db
+      .prepare(
+        `SELECT j.*,s.payload,s.due FROM mail_jobs j JOIN sales s ON j.order_id=s.id
+      WHERE j.state='queued' AND j.retry_after<=?
+      AND NOT EXISTS(SELECT 1 FROM mail_jobs p WHERE p.order_id=j.order_id AND p.id<j.id AND p.state IN ('queued','sending'))
+      ORDER BY j.retry_after,j.id LIMIT 1`,
+      )
+      .get(now)
+    if (!row) return
+    row.attempts++
+    db.prepare("UPDATE mail_jobs SET state='sending',attempts=?,retry_after=0 WHERE id=?").run(
+      row.attempts,
+      row.id,
+    )
+    latest(db, row, 'sending', 0)
+    return { row, restaurant: settings.site?.restaurant || {} }
+  })
+}
+function classify(err) {
+  if (err.responseCode >= 500 && err.responseCode <= 599) return 'failed'
+  if (
+    (err.responseCode >= 400 && err.responseCode <= 499) ||
+    ['EDNS', 'ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EAUTH', 'ECONNECTION'].includes(err.code)
+  )
+    return 'queued'
+  // A disconnect or timeout after DATA may mean delivery succeeded. Never retry blindly.
+  return 'unknown'
+}
 export async function processMail(db, transport = smtp, now = Date.now()) {
   if (!transport || busy.has(db)) return
   busy.add(db)
   try {
-    db.prepare(
-      `UPDATE sales SET mail='failed',retry_after=0
-      WHERE mail='queued' AND mail_attempts>=3 AND retry_after<=?`,
-    ).run(now)
-    const claim = db.prepare(`UPDATE sales SET mail_attempts=mail_attempts+1,retry_after=?
-      WHERE id=(
-        SELECT id FROM sales WHERE mail='queued' AND mail_attempts<3 AND retry_after<=?
-        AND COALESCE((SELECT json_extract(content,'$.mailEnabled') FROM settings WHERE id=1),1)
-        ORDER BY retry_after,id LIMIT 1
-      ) RETURNING id,payload,response,mail_attempts`)
-    const finish = db.prepare(`UPDATE sales SET mail=?,retry_after=?
-      WHERE id=? AND mail='queued' AND mail_attempts=?`)
-    for (let count = 0; count < 5; count++) {
-      const row = claim.get(now + 15 * 60_000, now)
-      if (!row) break
-      let state = 'sent'
-      let retry = 0
+    for (let n = 0; n < 10; n++) {
+      const work = reserve(db, now)
+      if (!work) break
+      const { row, restaurant } = work
+      let state = 'sent',
+        retry = 0
       try {
-        const result = await transport.sendMail(confirmation(row))
-        if (result?.rejected?.length || result?.accepted?.length === 0) {
-          throw new Error('Versand abgelehnt')
-        }
-      } catch {
-        // SMTP exceptions can contain credentials, delivery addresses and message bodies.
-        const delay = delays[row.mail_attempts - 1]
-        state = delay ? 'queued' : 'failed'
-        if (delay) retry = now + delay
+        const result = await transport.sendMail(message(row, restaurant))
+        if (!result?.accepted?.length || result.rejected?.length) state = 'failed'
+      } catch (e) {
+        state = e instanceof z.ZodError ? 'failed' : classify(e)
       }
-      finish.run(state, retry, row.id, row.mail_attempts)
+      transaction(db, () => {
+        if (state === 'queued') {
+          const delay = delays[row.attempts - 1]
+          if (delay) retry = now + delay
+          else state = 'failed'
+        }
+        if (state !== 'sent') console.warn('SMTP', row.id, row.event, state, row.attempts)
+        db.prepare(
+          "UPDATE mail_jobs SET state=?,retry_after=?,error=? WHERE id=? AND state='sending'",
+        ).run(state, retry, state === 'sent' ? '' : 'smtp-' + state, row.id)
+        latest(db, row, state, retry)
+      })
     }
   } finally {
     busy.delete(db)

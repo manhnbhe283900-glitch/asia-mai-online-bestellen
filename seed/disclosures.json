@@ -1,0 +1,23 @@
+{
+  "email":"info@asiamai-meckelfeld.de",
+  "substances":[
+    {"code":"1","name":"Mit Farbstoff"},
+    {"code":"2","name":"Mit Konservierungsstoff"},
+    {"code":"3","name":"Mit Geschmacksverstärker"},
+    {"code":"4","name":"Mit modifizierter Stärke"},
+    {"code":"5","name":"Kokosmilch"},
+    {"code":"6","name":"Aromastoffe"},
+    {"code":"7","name":"Koffeinhaltig"},
+    {"code":"8","name":"Glutenhaltiges Getreide (Weizen)"},
+    {"code":"9","name":"Krebstiere"},
+    {"code":"10","name":"Eier"},
+    {"code":"11","name":"Soja"},
+    {"code":"12","name":"Erdnüsse"},
+    {"code":"13","name":"Sesamsamen"},
+    {"code":"14","name":"Weichtiere"},
+    {"code":"15","name":"Sulfite"},
+    {"code":"16","name":"Backtriebmittel"},
+    {"code":"17","name":"Säuerungsmittel"},
+    {"code":"18","name":"Citronella Gras"}
+  ]
+}

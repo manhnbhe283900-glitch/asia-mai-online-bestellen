@@ -1,3 +1,4 @@
+import { codes, unknownCode, imprintKeys } from '../src/disclosures.js'
 import { z } from 'zod'
 import { validateSchedule } from '../src/times.js'
 export class Problem extends Error {
@@ -39,6 +40,7 @@ const item = z.object({
   vegan: flag,
   spicy: flag,
   allergens: z.string().max(2000),
+  legacyAllergens: z.string().max(2000).optional(),
   image: image.nullable(),
 })
 const zip = z.string().regex(/^\d{5}$/)
@@ -73,6 +75,28 @@ const schema = z.object({
   site: z.object({
     picks: z.array(z.string().max(30)).length(4).default(['13', '6', '66', '41a']),
     logo: image,
+    substances: z
+      .array(
+        z.object({
+          code: z.string().regex(/^[1-9]\d{0,5}$/),
+          name: label(200),
+          uid: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/),
+        }),
+      )
+      .max(500),
+    imprint: z.object(
+      Object.fromEntries(
+        imprintKeys.map((key) => [
+          key,
+          key === 'email'
+            ? z.union([z.literal(''), z.email().max(254)])
+            : z
+                .string()
+                .trim()
+                .max(key === 'extra' ? 60000 : 3000),
+        ]),
+      ),
+    ),
     restaurant: z.object({ name: label(), address: label(400), phone: label() }),
     banners: z
       .array(z.object({ title: label(150), subtitle: z.string().max(300), image: image.nullable() }))
@@ -90,6 +114,8 @@ const schema = z.object({
     size: z.number().min(8).max(12),
     copies: z.number().int().min(1).max(3),
     compact: flag,
+    left: z.number().min(0).max(48),
+    right: z.number().min(0).max(48),
   }),
 })
 function unique(rows, key) {
@@ -99,13 +125,26 @@ function unique(rows, key) {
     'Doppelte Nummer oder doppelter Name. Bitte Eingaben prüfen.',
   )
 }
-export function parseConfig(raw) {
+export function parseConfig(raw, previous) {
   const result = schema.safeParse(raw)
   check(
     result.success,
     'Eingabe ungültig. Bitte prüfen Sie das Feld ' + result.error?.issues[0]?.path.join(' → ') + '.',
   )
   const data = result.data
+  const { left, right, width } = data.printer
+  check(width - left - right >= 32, 'Mindestens 32 mm Druckbreite erforderlich.')
+  unique(data.site.substances, 'code')
+  unique(data.site.substances, 'uid')
+  if (previous) {
+    const used = new Set(previous.menu.flatMap((c) => c.items.flatMap((i) => codes(i.allergens))))
+    for (const old of previous.site.substances)
+      if (used.has(old.code))
+        check(
+          data.site.substances.some((row) => row.uid === old.uid && row.code === old.code),
+          'Nummer in Verwendung. Zuerst die Artikel bearbeiten.',
+        )
+  }
   unique(data.menu, 'id')
   unique(data.zones, 'zip')
   for (const zone of data.zones) {
@@ -120,6 +159,15 @@ export function parseConfig(raw) {
       !d.active || (d.pickup > 0 && d.delivery > 0),
       'Für aktive Artikel müssen beide Preise größer als null sein.',
     )
+    check(!unknownCode(d.allergens, data.site.substances), 'Unbekannte Nummer. Bitte die Liste prüfen.')
+    d.allergens = codes(d.allergens).join(' ')
+    if (d.legacyAllergens)
+      check(
+        previous?.menu.some((c) => c.items.some((i) => i.legacyAllergens === d.legacyAllergens)) ||
+          !previous,
+        'Alte Angaben dürfen nicht geändert werden.',
+      )
+    if (d.allergens) delete d.legacyAllergens
     for (const g of d.groups) unique(g.options, 'name')
   }
   try {

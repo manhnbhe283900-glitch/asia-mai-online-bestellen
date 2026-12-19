@@ -25,7 +25,8 @@ export function previewHistory(db) {
   return {
     completed,
     rejected: rows.length - completed,
-    unfinished: rows.filter((r) => r.printing || r.mail === 'queued').length,
+    unfinished: rows.filter((r) => r.printing || ['queued', 'sending', 'unknown'].includes(r.mail))
+      .length,
     version: digest(JSON.stringify(rows)),
   }
 }

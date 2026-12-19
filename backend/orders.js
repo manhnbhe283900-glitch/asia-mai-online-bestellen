@@ -1,3 +1,4 @@
+import { enqueueMail } from './email.js'
 import { retired } from './history.js'
 import { late, held } from './operations.js'
 import { config, transaction } from './db.js'
@@ -53,9 +54,12 @@ function quote(cfg, { mode, items, customer, total }) {
   return { items: lines, total: amount }
 }
 export function job(db, id, now, original = false, reviewed = false) {
+  const started = performance.now()
   db.prepare(
     "INSERT INTO print_jobs(order_id,status,created,original,released) VALUES(?,'queued',?,?,?)",
   ).run(id, now.toISOString(), Number(original), reviewed ? now.toISOString() : null)
+  if (process.env.NODE_ENV === 'production')
+    console.info('print.insert.ms', (performance.now() - started).toFixed(2))
 }
 export function placeOrder(db, raw, now, sendMail, reception) {
   const order = parseOrder(raw)
@@ -120,6 +124,7 @@ export function placeOrder(db, raw, now, sendMail, reception) {
         JSON.stringify(response),
         sendMail && cfg.mailEnabled ? 'queued' : 'off',
       )
+    if (sendMail && cfg.mailEnabled) enqueueMail(db, result.lastInsertRowid, status)
     if (status === 'accepted') job(db, result.lastInsertRowid, now, true)
     return response
   })
@@ -208,6 +213,8 @@ export function action(db, id, op, now, body = {}) {
     const [from, to] = transitions[op]
     const { changes } = db.prepare('UPDATE sales SET status=? WHERE id=? AND status=?').run(to, id, from)
     check(changes, 'Diese Bestellung wurde bereits bearbeitet oder ist nicht verfügbar.', 409)
+    if (['accept', 'reject'].includes(op) && row.mail !== 'off' && config(db).mailEnabled)
+      enqueueMail(db, id, to)
     if (op === 'accept') job(db, id, now, true, needsReview)
   })
 }

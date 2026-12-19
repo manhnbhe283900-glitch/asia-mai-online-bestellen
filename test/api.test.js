@@ -49,7 +49,7 @@ async function fixture(t, file = ':memory:', online = true, overrides = {}) {
     const response = await fetch(base + path, {
       method,
       headers: { 'content-type': 'application/json', ...headers },
-      body: JSON.stringify(data),
+      body: JSON.stringify(path.startsWith('/print/') && data ? { protocol: 3, ...data } : data),
     })
     const body = await response.json()
     const detail = `${method} ${path} → ${response.status} ${body.error || ''}`
@@ -858,4 +858,168 @@ test('simultaneous mixed checkouts and parallel staff actions retain every uniqu
   const claimed = (await Promise.all(Array.from({ length: 14 }, claim))).filter(Boolean)
   assert.equal(claimed.length, 9)
   assert.equal(new Set(claimed.map((j) => j.id)).size, 9)
+})
+
+test('desk and phone race to accept 30.01, exact cents and final emails with safe replay', async (t) => {
+  const { connect, login, db, api, order, claim, result } = await fixture(t, ':memory:', false, {
+    mailAvailable: true,
+  })
+  const admin = await connect(),
+    phone = await login()
+  const cfg = await admin('/config')
+  const rows = cfg.menu.flatMap((c) => c.items).filter((i) => !i.groups.length && !i.lunch && i.active)
+  const prices = [2999, 3000, 3001, 5000]
+  prices.forEach((v, n) => (rows[n].pickup = v))
+  let updated = await admin('/config', cfg, { method: 'PUT' })
+  const sale = (n) => order({ version: updated.version, items: [item(rows[n].id)], total: prices[n] })
+  for (const n of [0, 1, 2, 3]) {
+    const body = sale(n)
+    const [a, b] = await Promise.all([api('/orders', body), api('/orders', body)])
+    assert.deepEqual(a, b)
+    assert.equal(a.status, n <= 1 ? 'accepted' : 'pending')
+  }
+  const events = () =>
+    db
+      .prepare('SELECT order_id,event FROM mail_jobs ORDER BY id')
+      .all()
+      .map((r) => [r.order_id, r.event])
+  assert.deepEqual(events(), [
+    [1, 'accepted'],
+    [2, 'accepted'],
+    [3, 'pending'],
+    [4, 'pending'],
+  ])
+  for (let n = 1; n <= 2; n++) await result((await claim()).id, 'printed')
+  assert.equal(await claim(), null)
+  updated = await admin('/config', { ...updated, threshold: 5000 }, { method: 'PUT' })
+  assert.equal((await api('/orders', sale(3))).status, 'accepted')
+  assert.equal((await phone('/orders')).orders.filter((x) => x.status === 'pending').length, 2)
+  const race = await Promise.all(
+    [admin, phone].map((client) => client('/orders/3/accept', {}, { ok: [200, 409] })),
+  )
+  assert.equal(race.filter((x) => x.ok).length, 1)
+  await phone('/orders/4/reject', {})
+  await admin('/orders/4/accept', {}, { ok: [409] })
+  assert.deepEqual(events().slice(4), [
+    [5, 'accepted'],
+    [3, 'accepted'],
+    [4, 'rejected'],
+  ])
+  assert.deepEqual(
+    db
+      .prepare('SELECT order_id FROM print_jobs ORDER BY id')
+      .all()
+      .map((x) => x.order_id),
+    [1, 2, 5, 3],
+  )
+  const { processMail } = await import('../backend/email.js')
+  const inbox = []
+  const sink = {
+    async sendMail(msg) {
+      inbox.push(msg)
+      return { accepted: ['test@example.invalid'] }
+    },
+  }
+  await processMail(db, sink)
+  await processMail(db, sink)
+  assert.equal(inbox.length, 7)
+  assert.equal(new Set(inbox.map((m) => m.messageId)).size, 7)
+  assert.equal(inbox[2].subject, 'Ihre Bestellung ist eingegangen – ASIA MAI')
+  assert.equal(inbox[5].subject, 'Ihre Bestellung wurde bestätigt – ASIA MAI')
+  assert.equal(inbox[6].subject, 'Ihre Bestellung konnte leider nicht angenommen werden – ASIA MAI')
+  assert.doesNotMatch(inbox[6].text, /Gesamtbetrag|Küche|Zubereitung/)
+  assert.equal(
+    (await phone('/orders')).orders.every((o) => o.mail === 'sent'),
+    true,
+  )
+})
+
+test('allergen lookup, invalid and in-use numbers, ordering, protected fields, live imprint', async (t) => {
+  const { api, login, shop } = await fixture(t)
+  const admin = await login()
+  let cfg = await admin('/config')
+  const update = (code = 200) => admin('/config', cfg, { method: 'PUT', ok: [code] })
+  assert.equal(cfg.site.substances.length, 18)
+  assert.match(shop.menu[0].items[0].allergens, /nicht bestätigt/)
+  const dish = cfg.menu[0].items[0]
+  dish.allergens = '999'
+  await update(400)
+  dish.allergens = ' 1   11 12  11 '
+  cfg.site.imprint.owner = 'Name nur im Test'
+  cfg = await update()
+  assert.equal(cfg.menu[0].items[0].allergens, '1 11 12')
+  assert.equal((await api('/shop')).menu[0].items[0].allergens, 'Mit Farbstoff, Soja, Erdnüsse')
+  const soja = cfg.site.substances.splice(10, 1)[0]
+  await update(400)
+  cfg.site.substances.unshift(soja)
+  soja.code = '44'
+  await update(400)
+  soja.code = '11'
+  soja.name = 'Sojabohnen'
+  cfg = await update()
+  const data = await api('/shop')
+  assert.equal(data.site.substances[0].name, 'Sojabohnen')
+  assert.equal(data.menu[0].items[0].allergens, 'Mit Farbstoff, Sojabohnen, Erdnüsse')
+  assert.equal(data.site.imprint.owner, 'Name nur im Test')
+  cfg.printer.left = 47
+  cfg.printer.right = 20
+  await update(400)
+})
+
+test('slow SMTP and paper failure are independent, interrupted SMTP is held after restart', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'ase-mail-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const file = join(dir, 'orders.sqlite')
+  const { db, order, api, claim, result, close } = await fixture(t, file, true, { mailAvailable: true })
+  const { processMail } = await import('../backend/email.js')
+  const pending = Promise.withResolvers()
+  const inbox = []
+  await api('/orders', order())
+  const work = processMail(db, {
+    sendMail(msg) {
+      inbox.push(msg)
+      return pending.promise
+    },
+  })
+  const print = await claim()
+  await api('/orders', order())
+  await result(print.id, 'failed')
+  await api('/orders', order(), { ok: [423] })
+  assert.equal(db.isTransaction, false)
+  assert.equal(inbox.length, 1)
+  db.exec("UPDATE settings SET content=json_set(content,'$.mailEnabled',json('false'))")
+  pending.resolve({ accepted: ['test@example.invalid'] })
+  await work
+  assert.equal(db.prepare('SELECT mail FROM sales').get().mail, 'sent')
+  db.exec(
+    "UPDATE settings SET content=json_set(content,'$.mailEnabled',json('true'));UPDATE mail_jobs SET state='sending' WHERE order_id=2;UPDATE sales SET mail='sending' WHERE id=2",
+  )
+  await close()
+  const reopened = open(file)
+  await processMail(reopened, {
+    sendMail(msg) {
+      inbox.push(msg)
+    },
+  })
+  assert.equal(inbox.length, 1)
+  assert.equal(reopened.prepare('SELECT mail FROM sales WHERE id=2').get().mail, 'unknown')
+  assert.equal(reopened.prepare("SELECT count(*) n FROM print_jobs WHERE status='queued'").get().n, 1)
+  reopened.close()
+})
+
+test('previous print client cannot claim or validate a job with custom margins', async (t) => {
+  const { api, login, claim } = await fixture(t)
+  const admin = await login()
+  await admin('/testprint', {})
+  const old = await api('/print/claim', { protocol: 2, ready: true }, { headers: printer })
+  assert.equal(old.job, null)
+  const job = await claim()
+  assert.equal(job.printer.left, 23)
+  assert.equal(job.printer.right, 4)
+  assert.match(job.html, /width:53mm/)
+  assert.equal(
+    (await api('/print/claim', { protocol: 2, ready: false, waitingId: job.id }, { headers: printer }))
+      .allowed,
+    false,
+  )
 })

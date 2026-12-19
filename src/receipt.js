@@ -21,6 +21,9 @@ const esc = (value) =>
 
 export function receiptHTML(order, printer = {}, now = new Date(), restaurant = {}) {
   const width = Number(printer.width) === 58 ? 58 : 80
+  const left = printer.left ?? (width === 80 ? 4 : 5)
+  const right = printer.right ?? (width === 80 ? 4 : 5)
+  const content = Math.round((width - left - right) * 10) / 10
   const font = ['Arial', 'Verdana', 'Tahoma', 'Courier New'].includes(printer.font)
     ? printer.font
     : 'Arial'
@@ -66,18 +69,22 @@ export function receiptHTML(order, printer = {}, now = new Date(), restaurant = 
 @page{margin:0}
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{margin:0;background:#fff;color:#000;font-family:"${font}",Arial,sans-serif}
-.receipt{width:${width === 58 ? 48 : 72}mm;margin:auto;font-size:${size}pt;line-height:1.19;
-  overflow-wrap:anywhere;letter-spacing:-.02em;padding-bottom:3mm}
-header{background:#000;color:#fff;display:grid;grid-template-columns: minmax(0,1fr) max-content;
+.receipt{width:${content}mm;margin:0 0 0 ${left}mm;font-size:${size}pt;line-height:1.19;
+  overflow-wrap:anywhere;letter-spacing:-.02em;padding:0 .25mm 3mm}
+header{background:#000;color:#fff;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);
   align-items:start;gap:1mm;padding:1.5mm 1mm;font-family:Arial,sans-serif}
 header b,header strong{display:block}
+header>*{min-width:0}
+@media screen{body{width:${width}mm;background:#f3f0e9}.receipt{background:white}}
+@media print{body{width:${width}mm}}
+${content < 47 ? 'header{display:block}.kind{margin-top:1mm;border-top:1px solid white;padding-top:1mm}.person{font-size:1em}' : ''}
 .person{font-size:.98em}
 .person div{margin-top:1mm}
-.kind{text-align:right;font-size:min(1em,${width === 58 ? '9pt' : '12pt'});letter-spacing:-.025em}
+.kind{text-align:right;font-size:min(1em,${content <= 54 ? '9pt' : '12pt'});letter-spacing:-.025em}
 .appointment{padding-top:.6mm}
 .notice{font-size:1.12em}
-.future .notice{font-size:${width === 58 ? '12pt' : '16pt'};font-weight:1000;line-height:1;
-  max-width:${width === 58 ? '24mm' : '42mm'};margin:0 0 .6mm auto}
+.future .notice{font-size:${content <= 54 ? '12pt' : '16pt'};font-weight:1000;line-height:1;
+  max-width:${content <= 54 ? '24mm' : '42mm'};margin:0 0 .6mm auto}
 .future strong{text-decoration:underline;text-underline-offset:.1em;line-height:1.35}
 .ordered,footer{font-size:.84em}
 section,.ordered{padding:${gap} 0;border-bottom:.35mm solid #000}
@@ -85,11 +92,14 @@ article{padding:${gap} 0}
 article+article{border-top:.25mm dashed #000}
 .row{display:flex;align-items:flex-start;justify-content:space-between;gap:1mm}
 .row b:first-child{min-width:0}
-.amount{white-space:nowrap;flex-shrink:0;font-family:Arial,sans-serif}
+.row{flex-wrap:wrap}
+article .row b:first-child{flex:1 1 16mm}
+.amount{margin-left:auto;max-width:100%}
+.amount{white-space:normal;flex-shrink:0;font-family:Arial,sans-serif}
 .option{padding-left:2mm;font-size:.95em}
 .note{display:block;margin-top:.7mm;border-left:1mm solid #000;padding-left:1mm;white-space:pre-wrap}
 .total{border-top:.55mm solid #000;padding:${gap} 0;font-family:Arial,sans-serif}
-.total .row{font-size:${width === 58 ? '1.1em' : '1.18em'};flex-wrap:wrap}
+.total .row{font-size:${content <= 54 ? '1.1em' : '1.18em'};flex-wrap:wrap}
 .total .amount{margin-left:auto;font-size:1.2em;line-height:1}
 .total>strong{display:block;margin-top:1mm;text-align:right}
 footer{padding-top:${gap};border-top:.35mm solid #000;text-align:center}
@@ -110,4 +120,26 @@ ${address}${lines}
 <div>${esc(restaurant.address || 'Glüsinger Str. 22b · 21217 Seevetal')}</div>
 <div>Tel. ${esc(restaurant.phone || '040 – 76 75 99 63')}</div></footer>
 </main></body></html>`
+}
+
+export function sample(now) {
+  return {
+    id: 'TEST',
+    mode: 'pickup',
+    customer: { name: 'Testdruck', phone: '–' },
+    createdAt: now.toISOString(),
+    dueAt: now.toISOString(),
+    timing: { type: 'now' },
+    items: [
+      {
+        id: 'TEST',
+        name: 'Druckprobe – keine Bestellung · langer Text zum Prüfen',
+        quantity: 1,
+        options: ['Mit Gemüse und Erdnusssoße'],
+        note: 'äöü ÄÖÜ ß €',
+        total: 0,
+      },
+    ],
+    total: 0,
+  }
 }
