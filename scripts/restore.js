@@ -24,6 +24,10 @@ function requireFreshDB() {
 function recoverQueues(db, has) {
   db.exec('PRAGMA secure_delete = ON; BEGIN IMMEDIATE')
   if (has('sessions')) db.exec('DELETE FROM sessions')
+  if (has('pickup_offers'))
+    db.exec(
+      "UPDATE pickup_offers SET credential=NULL,decision='withdrawn',state='unknown' WHERE decision='waiting'",
+    )
   if (has('main_device')) db.exec('DELETE FROM main_device')
   if (has('owner_mail'))
     db.exec(`UPDATE owner_mail SET state='unknown',error='restored' WHERE state IN ('awaiting','queued','sending');

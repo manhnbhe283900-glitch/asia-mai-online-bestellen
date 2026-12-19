@@ -291,3 +291,17 @@ test('Special days replace the weekly rows, empty means no service and holidays 
     ),
   )
 })
+
+test('mixed cart uses regular cutoff and shares the service grid even when lunch starts off grid', () => {
+  const special = [{ date: '2026-12-16', opening: '11:00-14:30', delivery: '', lunch: '11:07-14:30' }]
+  const d = { ...s, special }
+  const end = berlinWinter('14:30')
+  assert.throws(() => resolveTime(d, 'pickup', instant, 'mixed', end))
+  assert.equal(resolveTime(d, 'pickup', instant, true, end), end.toISOString())
+  assert.ok(!timeOptions(d, 'pickup', 'mixed', end).some((o) => o.timing.type === 'now'))
+  const early = berlinWinter('09:00')
+  const [choice] = slots(d, 'pickup', 'mixed', early)
+  assert.equal(choice.timing.at, berlinWinter('11:15').toISOString())
+  for (const lunch of [true, false, 'mixed'])
+    assert.equal(resolveTime(d, 'pickup', choice.timing, lunch, early), choice.timing.at)
+})

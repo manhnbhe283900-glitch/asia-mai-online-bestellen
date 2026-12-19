@@ -1,3 +1,4 @@
+import { lunchRule, slots, formatBerlin } from '../times'
 import { ClearHistory } from './ClearHistory'
 import { t, language, confirmAction } from './i18n'
 import React, { useEffect, useRef, useState } from 'react'
@@ -26,6 +27,7 @@ const statuses = {
   pending: 'Zu prüfen',
   accepted: 'Angenommen',
   rejected: 'Abgelehnt',
+  cancelled: 'Storniert',
   completed: 'Erledigt',
 }
 const sent = {
@@ -58,6 +60,7 @@ const tabs = {
   scheduled: 'Geplant',
   completed: 'Erledigt',
   rejected: 'Abgelehnt',
+  cancelled: 'Storniert',
 }
 
 function Status({ status }) {
@@ -104,7 +107,70 @@ function Manual({ config, order, close, blocked }) {
   )
 }
 
+function PickupProposal({ order, config, perform, locked, reviewed, now }) {
+  const offer = order.offer
+  const [at, setAt] = useState('')
+  const choices = React.useMemo(
+    () =>
+      slots(config.schedule, 'pickup', lunchRule(order.items), new Date(now)).filter(
+        (slot) => slot.timing.at !== order.dueAt,
+      ),
+    [config.schedule, order.dueAt, Math.floor(Date.parse(now) / 60000)],
+  )
+  return (
+    <section className="aSubPanel aStack">
+      {offer && (
+        <p>
+          {t(
+            {
+              waiting: 'Antwort des Gastes steht aus',
+              withdrawn: 'Vorschlag zurückgezogen',
+              declined: 'Vorschlag abgelehnt',
+              confirmed: 'Neue Abholzeit bestätigt',
+            }[offer.decision],
+          )}{' '}
+          · {formatBerlin(offer.proposed)} · {t(sent[offer.state])}
+        </p>
+      )}
+      {offer?.decision === 'waiting' ? (
+        <Button
+          disabled={locked}
+          onClick={async () => {
+            if (await confirmAction(t('Vorschlag zurückziehen?'))) perform('withdraw', reviewed)
+          }}
+        >
+          {t('Vorschlag zurückziehen')}
+        </Button>
+      ) : (
+        <details>
+          <summary>{t('Andere Abholzeit vorschlagen')}</summary>
+          <div className="aStack">
+            <select aria-label={t('Neue Abholzeit')} value={at} onChange={(e) => setAt(e.target.value)}>
+              <option value="">{t('Neue Abholzeit')}</option>
+              {choices.map((s) => (
+                <option key={s.timing.at} value={s.timing.at}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+            <Button
+              disabled={locked || !at || !choices.some((s) => s.timing.at === at)}
+              onClick={async () => {
+                if (await confirmAction(t('Vorschlag per E-Mail senden?')))
+                  perform('propose', reviewed, false, { at })
+              }}
+            >
+              {t('Vorschlag senden')}
+            </Button>
+          </div>
+        </details>
+      )}
+    </section>
+  )
+}
+
 export function OrderDialog({
+  serverNow,
   order: o,
   job,
   config,
@@ -153,7 +219,12 @@ export function OrderDialog({
               >
                 {t('Ablehnen')}
               </Button>
-              <Button tone="primary" icon={Check} disabled={locked} onClick={() => decide('accept')}>
+              <Button
+                tone="primary"
+                icon={Check}
+                disabled={locked || o.offer?.decision === 'waiting'}
+                onClick={() => decide('accept')}
+              >
                 {t('Annehmen')}
               </Button>
             </>
@@ -168,7 +239,7 @@ export function OrderDialog({
               {o.held ? t('Ohne Druck abschließen') : t('Als erledigt markieren')}
             </Button>
           )}
-          {['rejected', 'completed'].includes(o.status) && (
+          {['rejected', 'completed', 'cancelled'].includes(o.status) && (
             <Button onClick={close}>{t('Schließen')}</Button>
           )}
         </>
@@ -251,6 +322,18 @@ export function OrderDialog({
           </strong>
         </div>
       )}
+      {o.mode === 'pickup' &&
+        o.status === 'pending' &&
+        (o.offer || (config.smtpConfigured && config.mailEnabled && o.mail !== 'off')) && (
+          <PickupProposal
+            order={o}
+            config={config}
+            now={serverNow}
+            perform={perform}
+            locked={locked}
+            reviewed={reviewed}
+          />
+        )}
       <div className="aSubPanel aContact">
         <h3>{c.name}</h3>
         <a href={'tel:' + c.phone.replace(/[^\d+]/g, '')}>
@@ -268,6 +351,82 @@ export function OrderDialog({
           </strong>
         )}
       </div>
+      {o.reference && <small className="aHint">{o.reference}</small>}
+      {['pending', 'accepted', 'completed'].includes(o.status) && (
+        <details className="aSubPanel">
+          <summary>
+            {t('Zahlung')} ·{' '}
+            {t(
+              {
+                pending: 'Ausstehend',
+                paid: 'Bezahlt',
+                failed: 'Fehlgeschlagen',
+                refunded: 'Erstattet',
+              }[o.paymentStatus],
+            )}
+          </summary>
+          <div className="aStack">
+            <p className="aHint">
+              {t(
+                'Nur bereits erfolgte Zahlungen und Rückgaben dokumentieren. Es wird kein Geld überwiesen.',
+              )}
+            </p>
+            <div className="aInline">
+              {o.status !== 'pending' &&
+                (o.paymentStatus === 'paid'
+                  ? ['refunded']
+                  : o.paymentStatus === 'pending'
+                    ? ['paid', 'failed']
+                    : o.paymentStatus === 'failed'
+                      ? ['paid']
+                      : []
+                ).map((value) => {
+                  const label = t(
+                    {
+                      paid: 'Zahlung erhalten',
+                      failed: 'Zahlung fehlgeschlagen',
+                      refunded: 'Geld zurückgegeben',
+                    }[value],
+                  )
+                  return (
+                    <Button
+                      key={value}
+                      disabled={locked}
+                      onClick={async () => {
+                        if (await confirmAction(label + ' · #' + o.id + ' · ' + euro(o.total) + '?'))
+                          perform('payment', reviewed, false, {
+                            confirm: true,
+                            previous: o.paymentStatus,
+                            paymentStatus: value,
+                          })
+                      }}
+                    >
+                      {label}
+                    </Button>
+                  )
+                })}
+              {o.status !== 'completed' && (
+                <Button
+                  tone="danger"
+                  disabled={
+                    locked || o.paymentStatus === 'paid' || ['unknown', 'claimed'].includes(job?.status)
+                  }
+                  onClick={async () => {
+                    if (
+                      await confirmAction(
+                        t('Gast und Küche informiert? Bestellung jetzt stornieren?') + ' #' + o.id,
+                      )
+                    )
+                      perform('cancel', reviewed, false, { confirm: true, previous: o.status })
+                  }}
+                >
+                  {t('Bestellung stornieren')}
+                </Button>
+              )}
+            </div>
+          </div>
+        </details>
+      )}
       <details open className="aItems">
         <summary>
           {o.items.length} {o.items.length === 1 ? t('Position') : t('Positionen')}

@@ -79,7 +79,10 @@ export function open(file = dbPath) {
     }
     if (version < 4) {
       const current = db.prepare('SELECT content FROM settings WHERE id=1').get()
-      const cfg = JSON.parse(current.content)
+      const snapshot = db.prepare('SELECT * FROM station_release_settings WHERE id=1').get()
+      if (snapshot && current.content !== snapshot.previous)
+        throw Error('Settings changed since v4 rollback. Reconcile before upgrading.')
+      const cfg = JSON.parse(snapshot?.upgraded ?? current.content)
       cfg.schedule.special ??= []
       cfg.alerts ??= {
         recipient: process.env.SMTP_FROM || '',
@@ -90,6 +93,7 @@ export function open(file = dbPath) {
       cfg.printStation ??= 'ASIA MAI Print'
       db.prepare('UPDATE settings SET content=? WHERE id=1').run(JSON.stringify(cfg))
     }
+    db.exec("UPDATE pickup_offers SET state='unknown' WHERE state='sending'")
     db.exec("UPDATE owner_mail SET state='unknown',error='interrupted' WHERE state='sending'")
     // A restart while DATA was in flight cannot be distinguished from an accepted delivery.
     db.exec(`UPDATE mail_jobs SET state='unknown',error='interrupted' WHERE state='sending';

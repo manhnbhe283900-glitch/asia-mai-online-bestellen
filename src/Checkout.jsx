@@ -18,7 +18,7 @@ import {
   Truck,
   X,
 } from 'lucide-react'
-import { timeOptions, slots, resolveTime, formatBerlin } from './times.js'
+import { lunchRule, timeOptions, slots, resolveTime, formatBerlin } from './times.js'
 import './checkout.css'
 
 const currency = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
@@ -847,7 +847,7 @@ export default function Checkout({ shop, action, onUpdate, onBrowse, onClose }) 
   })
   const total = lines.reduce((sum, line) => sum + line.price, 0)
   const count = cart.reduce((sum, line) => sum + line.quantity, 0)
-  const lunch = lines.some(({ item }) => item.lunch)
+  const lunch = lunchRule(lines.map((l) => l.item))
   const mode = profile?.mode || null
   const area =
     mode === 'delivery' &&
@@ -1047,7 +1047,9 @@ export default function Checkout({ shop, action, onUpdate, onBrowse, onClose }) 
               now={now}
               initialMode={action?.mode || mode}
               initialZip={action?.zip}
-              lunch={lunch || !!(afterAddress === 'dish' && item?.lunch)}
+              lunch={
+                afterAddress === 'dish' && item ? lunchRule([...lines.map((l) => l.item), item]) : lunch
+              }
               hasItem={afterAddress === 'dish'}
               editing={!!profile && !!afterAddress}
               submit={(details) => {

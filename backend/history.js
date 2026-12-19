@@ -12,7 +12,7 @@ export function retired(db, kind, key) {
   )
 }
 
-const finished = "status IN ('completed','rejected')"
+const finished = "status IN ('completed','rejected') AND json_extract(payload,'$.cancelledAt') IS NULL"
 export function previewHistory(db) {
   const rows = db
     .prepare(

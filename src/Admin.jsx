@@ -176,16 +176,8 @@ function Dashboard({ initial, signOut, alerts }) {
   const [actionError, setActionError] = useState('')
   const [offline, setOffline] = useState(false)
   const [notice, setNotice] = useState('')
-  const [terminal] = useState(() => {
-    const id = crypto.randomUUID?.() || Math.random().toString(36).slice(2)
-    try {
-      const current = id
-      sessionStorage.setItem('mai-terminal', current)
-      return current
-    } catch {
-      return id
-    }
-  })
+  // The tab only correlates heartbeat replies. The HttpOnly credential identifies the device.
+  const [terminal] = useState(() => crypto.randomUUID?.() || Math.random().toString(36).slice(2))
   const lastGood = useRef(0)
   const historyVersion = useRef(0)
   const ack = useRef(null)
@@ -376,7 +368,7 @@ function Dashboard({ initial, signOut, alerts }) {
       openNav(false)
     }
   }
-  async function perform(action, reviewed = false, manual = false) {
+  async function perform(action, reviewed = false, manual = false, extra = {}) {
     if (busy) return
     setBusy(true)
     setActionError('')
@@ -385,15 +377,31 @@ function Dashboard({ initial, signOut, alerts }) {
     try {
       await api(
         test ? 'testprint' : 'orders/' + selectedOrder.id + '/' + action,
-        test ? {} : { reviewed, manual, jobId: printJob?.id },
+        test
+          ? {}
+          : {
+              ...extra,
+              reviewed,
+              manual,
+              jobId: printJob?.id,
+              dueAt: selectedOrder.dueAt,
+              revision: selectedOrder.offer?.revision ?? null,
+            },
       )
       await refresh()
-      if (!test) {
+      if (
+        !test &&
+        ['accept', 'reject', 'complete', 'skip', 'release', 'reprint', 'cancel'].includes(action)
+      ) {
         const next = pending.find((o) => o.id !== selectedOrder.id)
         select(next ? { order: next } : null)
       }
       setNotice(
         {
+          payment: 'Zahlungsstatus gespeichert',
+          cancel: 'Bestellung storniert',
+          propose: 'Vorschlag zum Versand vorgemerkt',
+          withdraw: 'Vorschlag zurückgezogen',
           accept: 'Bestellung angenommen',
           complete: 'Bestellung erledigt',
           reject: 'Bestellung abgelehnt',
@@ -671,6 +679,7 @@ function Dashboard({ initial, signOut, alerts }) {
         <OrderDialog
           key={selectedOrder.id}
           order={selectedOrder}
+          serverNow={data.now}
           pending={pending}
           show={show}
           alerts={alerts}

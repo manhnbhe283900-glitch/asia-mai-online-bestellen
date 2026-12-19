@@ -110,7 +110,7 @@ function notification(row, to, env) {
       text: 'Test des Bestellsystems. Keine Bestellung.',
       html: '<p>Test des Bestellsystems. Keine Bestellung.</p>',
     }
-  const { customer, mode, items, total, paymentStatus, deliveryFee } = JSON.parse(row.payload)
+  const { customer, mode, items, total, paymentStatus, deliveryFee, reference } = JSON.parse(row.payload)
   const name = customer.name.replace(/[\r\n]/g, ' ').slice(0, 100)
   const via = mode === 'delivery' ? 'Lieferung' : 'Abholung'
   const remind = row.event === 'reminder'
@@ -130,6 +130,7 @@ function notification(row, to, env) {
       ]
   const detail = [
     'Bestellung #' + row.order_id + ' · ' + name,
+    ...(reference ? [reference] : []),
     'Bestellt am ' + formatBerlin(row.placed),
     via + ' · ' + formatBerlin(row.due),
     ...items.map(

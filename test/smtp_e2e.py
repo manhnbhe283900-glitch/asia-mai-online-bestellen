@@ -1,6 +1,7 @@
 """Loopback STARTTLS sink and production mail code. Never use a real mailbox."""
 import os, ssl, threading, secrets, tempfile, subprocess, socketserver, sqlite3, time
 from pathlib import Path
+from uuid import uuid4
 from email.parser import BytesParser
 from email.policy import default
 from datetime import datetime,timedelta,timezone
@@ -68,8 +69,7 @@ def run(pw,env,password):
     assert api.post('/api/admin/orders/2/accept',data={}).ok
     assert api.post('/api/admin/orders/3/reject',data={}).ok
     assert len(api.get('/api/admin/orders').json()['jobs'])==2
-    test={'version':cfg['version'],'key':__import__('uuid').uuid4().hex}
-    test['key']=str(__import__('uuid').UUID(test['key']))
+    test={'version':cfg['version'],'key':str(uuid4())}
     for _ in range(2):
         assert api.post('/api/admin/alerts/test',data=test).ok
     for _ in range(100):

@@ -51,7 +51,7 @@ class TestPrinter:
         if "Testdruck" in html:
             assert "ABHOLUNG" in html and "SOFORT" in html
         else:
-            assert "20:07" in html and "HEUTE" in html
+            assert "VORBESTELLUNG" in html and "20:07" in html and "HEUTE" in html
             assert "&lt;Test&gt;" in html and "LIEFERUNG" in html
         chromium = os.getenv("CHROMIUM_PATH") or shutil.which("chromium")
         self.metrics = {}

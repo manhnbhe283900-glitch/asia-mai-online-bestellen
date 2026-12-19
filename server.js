@@ -1,5 +1,6 @@
 import { open, maintain } from './backend/db.js'
 import { createApp } from './backend/app.js'
+import { processPickupMail } from './backend/pickup.js'
 import { processOwnerMail } from './backend/owner.js'
 import { processMail } from './backend/email.js'
 process.umask(0o077)
@@ -33,6 +34,10 @@ setInterval(
 ).unref()
 setInterval(
   () => processOwnerMail(db).catch(() => console.error('Benachrichtigungen nicht verfügbar')),
+  1000,
+).unref()
+setInterval(
+  () => processPickupMail(db).catch(() => console.error('Abholvorschläge nicht verfügbar')),
   1000,
 ).unref()
 const server = app.listen(Number(PORT), HOST, () => console.log('ASIA MAI · Port ' + PORT))

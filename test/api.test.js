@@ -1229,3 +1229,71 @@ test('production lock and owner pause block future checkouts even with valid dat
     assert.equal(a.db.prepare('select count(*) n from sales').get().n, 0)
   }
 })
+
+import { processPickupMail } from '../backend/pickup.js'
+test('pickup proposal is single-use, only a valid lunch slot, no public acceptance or printing', async (t) => {
+  const a = await fixture(t, ':memory:', false, { mailAvailable: true })
+  const admin = await a.login(false)
+  const at = '2026-12-17T11:00:00.000Z'
+  const other = '2026-12-17T12:15:00.000Z'
+  const data = a.order({ timing: fixed(at), items: [item('M5', 4)], total: 3600 })
+  await a.api('/orders', data)
+  const cmd = '/orders/1/propose'
+  await admin(cmd, { at: '2026-12-17T17:00:00.000Z', revision: null }, { ok: [409] })
+  await admin(cmd, { at: other, revision: null })
+  await admin('/orders/1/accept', {}, { ok: [409] })
+  a.db.exec("UPDATE mail_jobs SET state='sent' WHERE event='pending'")
+  const out = []
+  await processPickupMail(a.db, collect(out), start, ownerEnv)
+  await processPickupMail(a.db, collect(out), start, ownerEnv)
+  assert.equal(out.length, 1)
+  const token = out[0].text.split('#abholzeit-')[1]
+  assert.equal(token.length, 64)
+  assert.ok(!JSON.stringify(await admin('/orders')).includes(token))
+  const path = '/pickup-offer'
+  assert.deepEqual(await a.api(path, { token, choice: 'inspect' }), { at: other })
+  await a.api(path, { token, choice: 'accept' }, { ok: [400] })
+  const cfg = await admin('/config')
+  cfg.schedule.closures.push('2026-12-17')
+  const closed = await admin('/config', cfg, { method: 'PUT' })
+  await a.api(path, { token, choice: 'confirmed' }, { ok: [409] })
+  closed.schedule.closures = []
+  await admin('/config', closed, { method: 'PUT' })
+  await a.api(path, { token, choice: 'confirmed' })
+  await a.api(path, { token, choice: 'confirmed' }, { ok: [404] })
+  const result = await admin('/orders')
+  assert.equal(result.orders[0].dueAt, other)
+  assert.equal(result.orders[0].status, 'pending')
+  assert.equal(result.jobs.length, 0)
+  await admin('/orders/1/accept', { dueAt: at }, { ok: [409] })
+  await admin('/orders/1/accept', { dueAt: other })
+  assert.match((await a.claim()).html, /13:15 Uhr/)
+})
+
+test('cash record is separate from print and cancellation, refund cannot be replayed, no cancelled reminders', async (t) => {
+  const a = await fixture(t, ':memory:', false)
+  alerts(a.db)
+  const admin = await a.login(false)
+  const timing = { type: 'relative', minutes: 60 }
+  await a.api('/orders', a.order({ timing }))
+  await a.api('/orders', a.order({ timing, items: [item('1', 7)], total: 3430 }))
+  const pay = (previous, paymentStatus, ok = true) =>
+    admin('/orders/1/payment', { confirm: true, previous, paymentStatus }, { ok })
+  await pay('pending', 'failed')
+  await pay('failed', 'paid')
+  await pay('failed', 'paid', [409])
+  await admin('/orders/1/cancel', { confirm: true, previous: 'accepted' }, { ok: [409] })
+  await pay('paid', 'refunded')
+  await pay('paid', 'refunded', [409])
+  assert.equal((await admin('/orders')).orders.find((o) => o.id === 1).status, 'accepted')
+  await admin('/orders/1/cancel', { confirm: true, previous: 'accepted' })
+  await admin('/orders/2/cancel', { confirm: true, previous: 'pending' })
+  assert.equal(await a.claim(), null)
+  const inbox = []
+  await processOwnerMail(a.db, collect(inbox), start + 1800000, ownerEnv)
+  assert.equal(inbox.length, 0)
+  const data = await admin('/orders')
+  assert.ok(data.orders.every((o) => o.status === 'cancelled'))
+  assert.equal((await admin('/history')).rejected, 0)
+  assert.equal(data.orders.find((o) => o.id === 1).paymentStatus, 'refunded')
+})

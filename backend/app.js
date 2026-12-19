@@ -1,3 +1,4 @@
+import { respond } from './pickup.js'
 import { describe } from '../src/disclosures.js'
 import { dashboard } from './dashboard.js'
 import { previewHistory, clearHistory } from './history.js'
@@ -129,6 +130,10 @@ export function createApp({
       version,
       now: now().toISOString(),
     })
+  })
+  app.post('/api/pickup-offer', limit(30), (req, res) => {
+    res.json(respond(db, req.body, now()))
+    if (req.body.choice !== 'inspect') notify()
   })
   app.post('/api/orders', limit(15, 5 * 60000), (req, res) => {
     res.status(201).json(placeOrder(db, req.body, now(), mailAvailable, monitor))

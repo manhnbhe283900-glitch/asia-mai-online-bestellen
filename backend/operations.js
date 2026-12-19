@@ -21,10 +21,11 @@ export function reception(db, session, requirePrinter, releaseLocked = false, se
     const tab = String(body?.tab || 'default').slice(0, 64)
     const main = station.identify(req)
     const key = id + ':' + tab
-    const previous = consoles.get(key)
+    const prior = consoles.get(key)
+    const previous = prior?.main === main ? prior : null
     // A one-way connection can keep POSTing indefinitely without displaying a
     // single order. Only an echo of the previous response extends readiness.
-    const confirmed = !!previous && previous.challenge === body?.ack && previous.main === main
+    const confirmed = !!previous && previous.challenge === body?.ack
     if (confirmed && main) station.confirm(main, now, previous.highwater)
     const challenge = randomUUID()
     consoles.set(key, {

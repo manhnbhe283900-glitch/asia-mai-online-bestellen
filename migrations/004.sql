@@ -21,3 +21,18 @@ CREATE TABLE IF NOT EXISTS owner_mail (
 ) STRICT;
 CREATE INDEX IF NOT EXISTS owner_mail_due ON owner_mail(state,retry_after);
 CREATE INDEX IF NOT EXISTS scheduled_pending ON sales(due) WHERE status='pending';
+
+-- One active pickup proposal. Only the digest of the invitation is retained.
+CREATE TABLE IF NOT EXISTS pickup_offers(
+ order_id INTEGER PRIMARY KEY REFERENCES sales(id) ON DELETE CASCADE,
+ proposed TEXT NOT NULL, revision TEXT NOT NULL UNIQUE,
+ decision TEXT NOT NULL CHECK(decision IN ('waiting','confirmed','declined','withdrawn')),
+ credential TEXT UNIQUE,
+ state TEXT NOT NULL CHECK(state IN ('queued','sending','sent','failed','unknown')),
+ attempts INTEGER NOT NULL DEFAULT 0, retry_after INTEGER NOT NULL DEFAULT 0
+) STRICT;
+
+-- A rollback projects settings for v3. Never restore an old copy of orders or jobs.
+CREATE TABLE IF NOT EXISTS station_release_settings (
+ id INTEGER PRIMARY KEY CHECK(id=1), previous TEXT NOT NULL, upgraded TEXT NOT NULL
+) STRICT;

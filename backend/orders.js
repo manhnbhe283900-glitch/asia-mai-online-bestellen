@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto'
+import { changeOffer } from './pickup.js'
 import { planNotice } from './owner.js'
 import { enqueueMail } from './email.js'
 import { retired } from './history.js'
@@ -5,7 +7,7 @@ import { late, held } from './operations.js'
 import { config, transaction } from './db.js'
 import { parseOrder, check, Problem } from './validate.js'
 import { digest } from './auth.js'
-import { resolveTime } from '../src/times.js'
+import { lunchRule, resolveTime } from '../src/times.js'
 const money = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
 
 function quote(cfg, { mode, items, customer, total }) {
@@ -99,19 +101,14 @@ export function placeOrder(db, raw, now, sendMail, reception) {
     const { mode, customer, timing } = order
     let dueAt
     try {
-      dueAt = resolveTime(
-        cfg.schedule,
-        mode,
-        timing,
-        items.some((l) => l.lunch),
-        now,
-      )
+      dueAt = resolveTime(cfg.schedule, mode, timing, lunchRule(items), now)
     } catch (e) {
       throw new Problem(e.message)
     }
     const status = cfg.autoAccept && total <= cfg.threshold ? 'accepted' : 'pending'
     const response = { status, total }
     const payload = JSON.stringify({
+      reference: 'AM-' + randomBytes(10).toString('hex').toUpperCase(),
       mode,
       customer,
       timing,
@@ -162,6 +159,51 @@ export function action(db, id, op, now, body = {}) {
       'Verspätete Bestellung. Bitte zuerst Zeit und Ausgabe prüfen.',
       409,
     )
+    if (op === 'payment') {
+      const allowed = { pending: ['paid', 'failed'], failed: ['paid'], paid: ['refunded'] }
+      check(
+        ['accepted', 'completed'].includes(order.status) &&
+          body.confirm === true &&
+          order.paymentStatus === body.previous &&
+          allowed[order.paymentStatus]?.includes(body.paymentStatus),
+        'Zahlungsstatus prüfen. Keine Änderung vorgenommen.',
+        409,
+      )
+      // Staff record money handled at the counter or at delivery. No network payment.
+      db.prepare(
+        "UPDATE sales SET payload=json_set(payload,'$.paymentStatus',?,'$.paymentChangedAt',?) WHERE id=?",
+      ).run(body.paymentStatus, now.toISOString(), id)
+      return
+    }
+    if (op === 'cancel') {
+      check(
+        ['pending', 'accepted'].includes(order.status) &&
+          body.previous === order.status &&
+          body.confirm === true &&
+          order.paymentStatus !== 'paid' &&
+          !['claimed', 'unknown'].includes(current?.status) &&
+          !db.prepare("SELECT 1 FROM mail_jobs WHERE order_id=? AND state='sending'").get(id),
+        'Vor dem Stornieren Zahlung, Versand und Bon prüfen.',
+        409,
+      )
+      changeOffer(db, order, 'reject', body, now)
+      // Keep the terminal rejection storage code for older releases. A cancellation
+      // is a separate outcome and is excluded from manual rejection purges.
+      db.prepare(
+        "UPDATE sales SET status='rejected',payload=json_set(payload,'$.cancelledAt',?),mail=CASE WHEN mail='queued' THEN 'off' ELSE mail END WHERE id=?",
+      ).run(now.toISOString(), id)
+      db.prepare(
+        "UPDATE print_jobs SET status='failed',error='Storniert' WHERE order_id=? AND status='queued'",
+      ).run(id)
+      db.prepare(
+        "UPDATE mail_jobs SET state='failed',error='cancelled' WHERE order_id=? AND state='queued'",
+      ).run(id)
+      db.prepare(
+        "UPDATE owner_mail SET state='skipped',error='cancelled' WHERE order_id=? AND state IN ('queued','awaiting')",
+      ).run(id)
+      return
+    }
+    if (changeOffer(db, order, op, body, now)) return
     if (op === 'skip') {
       // Upgrades can contain completed, manually served sales with a job still
       // queued. Resolve a specific unclaimed job without touching any other sale.
@@ -234,16 +276,17 @@ export function action(db, id, op, now, body = {}) {
   })
 }
 function fromRow(row) {
+  const data = JSON.parse(row.payload)
   return {
     id: row.id,
-    status: row.status,
+    status: data.cancelledAt ? 'cancelled' : row.status,
     createdAt: row.created,
     dueAt: row.due,
     mail: row.mail,
     paymentStatus: 'pending',
     deliveryFee: 0,
     eta: null,
-    ...JSON.parse(row.payload),
+    ...data,
   }
 }
 export function fullOrder(db, id) {
@@ -299,6 +342,13 @@ export function list(db, q, now) {
           ? 1
           : Number(b.review) - Number(a.review) || b.id - a.id,
     )
+  const offers = new Map(
+    db
+      .prepare('SELECT order_id,proposed,decision,state,revision FROM pickup_offers')
+      .all()
+      .map(({ order_id, ...offer }) => [order_id, offer]),
+  )
+  for (const order of orders) if (offers.has(order.id)) order.offer = offers.get(order.id)
   const visible = new Set(orders.map((o) => o.id))
   return { orders, jobs: jobs.filter((j, i) => i < 800 || visible.has(j.orderId)) }
 }

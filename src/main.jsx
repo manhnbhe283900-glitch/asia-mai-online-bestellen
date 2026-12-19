@@ -16,7 +16,11 @@ if (admin) {
 }
 async function start() {
   try {
-    if (admin) {
+    const offer = /^#abholzeit-([0-9a-f]{64})$/.exec(location.hash)
+    if (!admin && offer) {
+      const { default: PickupReply } = await import('./PickupReply.jsx')
+      root.render(<PickupReply token={offer[1]} />)
+    } else if (admin) {
       document.title = 'ASIA MAI · Verwaltung'
       const { default: Admin } = await import('./Admin.jsx')
       root.render(<Admin />)

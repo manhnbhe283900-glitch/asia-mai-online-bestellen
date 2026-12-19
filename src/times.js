@@ -145,6 +145,11 @@ function intersect(ranges, limits) {
   return overlaps
 }
 
+// A mixed cart must still satisfy the ordinary service cutoff.
+export function lunchRule(items) {
+  return items.some((item) => item.lunch) && (items.every((item) => item.lunch) || 'mixed')
+}
+
 function windows(s, mode, lunch, day, instant = false) {
   const date = isoDay(day)
   if (s.paused || s.closures.includes(date)) return []
@@ -154,7 +159,9 @@ function windows(s, mode, lunch, day, instant = false) {
   // so even ranges that touch for a single valid minute are represented.
   function read(field) {
     const ranges = parseRanges(special ? special[field] : s[field][i])
-    return instant && lunch ? ranges.map(([a, b]) => [a, Math.min(1440, b + 1)]) : ranges
+    return instant && lunch && (lunch !== 'mixed' || field === 'lunch')
+      ? ranges.map(([a, b]) => [a, Math.min(1440, b + 1)])
+      : ranges
   }
   let ranges = read(mode === 'delivery' ? 'delivery' : 'opening')
   if (lunch) {
@@ -233,7 +240,11 @@ export function resolveTime(s, mode, timing, hasLunch, now = new Date()) {
     invalid(
       'Der Mittagstisch ist zu diesem Zeitpunkt nicht verfügbar. Bitte die Zeit ändern oder die Mittagsgerichte entfernen.',
     )
-  if (timing.type === 'fixed' && ((local - dayOf(local)) / MINUTE - span[0]) % s[mode + 'Step'] !== 0) {
+  // The pickup/delivery grid does not restart when a lunch window begins.
+  if (
+    timing.type === 'fixed' &&
+    ((local - dayOf(local)) / MINUTE - serviceWindow(s, mode, false, local)[0]) % s[mode + 'Step'] !== 0
+  ) {
     invalid('Dieser Termin ist nicht mehr verfügbar. Bitte die Zeit neu wählen.')
   }
   return new Date(due).toISOString()
@@ -275,7 +286,9 @@ export function slots(s, mode, hasLunch, now = new Date()) {
     if (!ranges.length) continue
     const offsets = [...new Set([day - DAY / 2, day + DAY].map((t) => localClock(t) - t))]
     for (const [start, end] of ranges) {
-      for (let minute = start; minute < end; minute += step) {
+      const origin = hasLunch ? serviceWindow(s, mode, false, day + start * MINUTE)[0] : start
+      const firstSlot = origin + Math.ceil((start - origin) / step) * step
+      for (let minute = firstSlot; minute < end; minute += step) {
         const local = day + minute * MINUTE
         const candidates = offsets
           .map((offset) => local - offset)
