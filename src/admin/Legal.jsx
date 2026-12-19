@@ -4,7 +4,7 @@ import { codes } from '../disclosures'
 import { Button, Field, Move, Remove, swap } from './ui'
 import { t } from './i18n'
 
-export function Substances({ config: { menu, site }, change }) {
+export function Substances({ config: { menu, site }, saved, change }) {
   const rows = site.substances
   const used = new Set(menu.flatMap((c) => c.items.flatMap((i) => codes(i.allergens))))
   const [editing, edit] = useState(null)
@@ -30,7 +30,9 @@ export function Substances({ config: { menu, site }, change }) {
             <b role="columnheader">{t('Aktionen')}</b>
           </div>
           {rows.map(({ uid, name, code }, i) => {
-            const locked = used.has(code),
+            const locked =
+                used.has(code) &&
+                saved.site.substances.some((row) => row.code === code && row.uid === uid),
               active = editing === uid
             return (
               <div key={uid} role="row" className="aCodeRow">

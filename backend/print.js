@@ -3,9 +3,7 @@ import { held } from './operations.js'
 import { check } from './validate.js'
 import { transaction, config } from './db.js'
 import { fullOrder } from './orders.js'
-import { receiptHTML } from '../src/receipt.js'
-
-import { sample } from '../src/receipt.js'
+import { receiptHTML, sample } from '../src/receipt.js'
 export function claim(db, body, now) {
   return transaction(db, () => {
     if (body.ready === false) {

@@ -70,10 +70,13 @@ export function open(file = dbPath) {
       for (const p of read('seed/media.json'))
         db.prepare('INSERT OR IGNORE INTO media VALUES(?,?,?,?)').run(p.url, p.thumb, p.name, p.bytes)
     } else if (version < 3) {
-      const existing = JSON.parse(db.prepare('SELECT content FROM settings WHERE id=1').get().content)
-      db.prepare('UPDATE settings SET version=version+1,content=? WHERE id=1').run(
-        JSON.stringify(upgrade(existing)),
-      )
+      const existing = db.prepare('SELECT content FROM settings WHERE id=1').get().content
+      const prior = db.prepare('SELECT * FROM release_settings WHERE id=1').get()
+      if (prior && prior.previous !== existing)
+        throw Error('Settings changed after rollback. Reconcile before upgrading.')
+      const next = prior?.upgraded ?? JSON.stringify(upgrade(JSON.parse(existing)))
+      if (!prior) db.prepare('INSERT INTO release_settings VALUES(1,?,?)').run(existing, next)
+      db.prepare('UPDATE settings SET version=version+1,content=? WHERE id=1').run(next)
     }
     // A restart while DATA was in flight cannot be distinguished from an accepted delivery.
     db.exec(`UPDATE mail_jobs SET state='unknown',error='interrupted' WHERE state='sending';

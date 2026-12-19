@@ -21,3 +21,7 @@ INSERT INTO mail_jobs(order_id,event,state,attempts,retry_after)
     (SELECT 1 FROM mail_jobs WHERE order_id=sales.id);
 UPDATE sales SET mail='unknown' WHERE mail IN ('queued','sending') AND
   (SELECT state FROM mail_jobs WHERE order_id=sales.id ORDER BY id DESC LIMIT 1)='unknown';
+-- Only settings, never order content. Allows rollback without restoring the live database.
+CREATE TABLE IF NOT EXISTS release_settings (
+ id INTEGER PRIMARY KEY CHECK(id=1), previous TEXT NOT NULL, upgraded TEXT NOT NULL
+) STRICT;

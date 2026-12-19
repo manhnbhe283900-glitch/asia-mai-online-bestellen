@@ -154,6 +154,11 @@ const logo = readFileSync(new URL('../public/dashboard-192.png', import.meta.url
 const busy = new WeakSet()
 const delays = [60_000, 300_000]
 export function enqueueMail(db, id, event) {
+  if (event !== 'pending')
+    db.prepare(
+      `UPDATE mail_jobs SET state='failed',error='superseded'
+    WHERE order_id=? AND event='pending' AND state='queued' AND attempts>0`,
+    ).run(id)
   db.prepare("INSERT INTO mail_jobs(order_id,event,state) VALUES(?,?,'queued')").run(id, event)
   db.prepare("UPDATE sales SET mail='queued',mail_attempts=0,retry_after=0 WHERE id=?").run(id)
 }
@@ -186,6 +191,7 @@ function reserve(db, now) {
   })
 }
 function classify(err) {
+  if (err.command === 'DATA' && !err.responseCode) return 'unknown'
   if (err.responseCode >= 500 && err.responseCode <= 599) return 'failed'
   if (
     (err.responseCode >= 400 && err.responseCode <= 499) ||
@@ -213,7 +219,10 @@ export async function processMail(db, transport = smtp, now = Date.now()) {
       }
       transaction(db, () => {
         if (state === 'queued') {
-          const delay = delays[row.attempts - 1]
+          const superseded =
+            row.event === 'pending' &&
+            db.prepare('SELECT 1 FROM mail_jobs WHERE order_id=? AND id>?').get(row.order_id, row.id)
+          const delay = !superseded && delays[row.attempts - 1]
           if (delay) retry = now + delay
           else state = 'failed'
         }

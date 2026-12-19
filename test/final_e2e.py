@@ -34,7 +34,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         row.locator("input").fill("Sojabohnen")
         save(page)
         press(page,"Eintrag hinzufügen")
-        page.get_by_label("Nummer",exact=True).fill("33")
+        page.get_by_label("Nummer",exact=True).press_sequentially("19")
         page.get_by_label("Bezeichnung auf Deutsch",exact=True).fill("Probe")
         save(page)
         press(page,'Tiếng Việt')

@@ -99,7 +99,14 @@ def check(page, env, password, pw):
         assert res.ok, res.text()
         return res.json()["status"]
 
+    phone=page.context.browser.new_page(viewport={"width":390,"height":844},is_mobile=True)
+    phone.goto(e2e.ORIGIN+e2e.ADMIN_PATH+'/')
+    phone.get_by_label("Passwort",exact=True).fill(password)
+    phone.get_by_role('button',name='Anmelden',exact=True).click()
+    expect(phone.locator('h1')).to_have_text('Bestellungen')
+    page.bring_to_front()
     assert [order(n) for n in (8, 10, 7, 6)] == ["pending"]*3+["accepted"]
+    expect(phone.locator(".aQueue button")).to_have_count(3)
     expect(page.locator(".aQueue button")).to_have_count(3)
     expect(page.locator(".aDialogHead h2")).to_have_text("Đơn #1")
     assert [x.split(" · ")[0] for x in page.locator(".aQueue button").all_inner_texts()] == ["#1", "#2", "#3"]
@@ -136,11 +143,15 @@ def check(page, env, password, pw):
     expect(page.locator(".aLive")).to_be_visible()
     click("3 đơn chờ")
     click("Nhận đơn")
+    expect(phone.locator(".aQueue button")).to_have_count(2)
     expect(page.locator(".aQueue button")).to_have_count(2)
     expect(page.locator(".aDialogHead h2")).to_have_text("Đơn #2")
     verify_audio(True)
     click("Từ chối")
     click("Xác nhận")
+    expect(phone.locator(".aQueue button")).to_have_count(1)
+    phone.close()
+    print("PASS Second phone session receives pending queue, acceptance and rejection via SSE")
     expect(page.locator(".aQueue button")).to_have_count(1)
     expect(page.locator(".aDialogHead h2")).to_have_text("Đơn #3")
     verify_audio(True)

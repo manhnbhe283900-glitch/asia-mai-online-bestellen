@@ -617,6 +617,7 @@ function Dashboard({ initial, signOut, alerts }) {
               <form id="admin-settings" onSubmit={save}>
                 <fieldset disabled={busy} className="aStack">
                   <Page
+                    saved={base}
                     config={config}
                     change={change}
                     data={data}
