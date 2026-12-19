@@ -93,9 +93,31 @@ function TimePicker({ schedule, mode, timing, onChange, lunch, now }) {
         <p>Wir zeigen dir die verfügbaren Zeiten für den Mittagstisch.</p>
       ) : (
         !relative.some((o) => o.timing.type === 'now') && (
-          <p>Eine sofortige {modeName(mode)} ist gerade nicht möglich. Du kannst vorbestellen.</p>
+          <p>
+            {mode === 'delivery'
+              ? 'Unser Lieferservice ist derzeit nicht verfügbar. Eine Vorbestellung für die nächste Lieferzeit ist möglich.'
+              : 'Eine sofortige Abholung ist gerade nicht möglich. Du kannst vorbestellen.'}
+          </p>
         )
       )}
+      {mode === 'pickup' && timing?.type === 'now' && !error && (
+        <p>Die Zubereitungszeit beträgt je nach Gericht ca. 5–10 Minuten.</p>
+      )}
+      {(!timing || error) &&
+        !relative.some((o) => o.timing.type === 'now') &&
+        (dates.size > 0 || relative.length > 0) && (
+          <p>
+            Nächster Termin ·{' '}
+            {formatBerlin(
+              new Date(
+                Math.min(
+                  relative.length ? +now + relative[0].timing.minutes * 60000 : Infinity,
+                  dates.size ? Date.parse(dates.values().next().value[0].timing.at) : Infinity,
+                ),
+              ),
+            )}
+          </p>
+        )}
       {!!relative.length && (
         <label>
           Wann?
@@ -527,8 +549,8 @@ function Summary({ profile: { mode, customer, timing }, restaurant, edit, compac
 function CartLines({ lines, edit, adjust }) {
   return (
     <ul className="ck-lines">
-      {lines.map(({ item, line, price }, index) => (
-        <li key={index}>
+      {lines.map(({ item, line, price, issue }, index) => (
+        <li key={index} className={issue ? 'ck-conflict' : ''}>
           <div className="ck-between">
             <strong>
               {!edit && line.quantity + ' × '}
@@ -536,6 +558,7 @@ function CartLines({ lines, edit, adjust }) {
             </strong>
             <strong>{euro(price)}</strong>
           </div>
+          {issue && <Hint warning>{issue}</Hint>}
           {line.options.some(Boolean) && <p>{line.options.filter(Boolean).join(' · ')}</p>}
           {line.note && (
             <p>
@@ -632,6 +655,7 @@ function Review({
   shop,
   editProfile,
   setTiming,
+  backToCart,
   lunch,
   now,
   submit,
@@ -639,7 +663,7 @@ function Review({
   busy,
 }) {
   const { mode, timing } = profile
-  const invalidTime = timeError(shop.schedule, mode, timing, lunch, now)
+  const invalidTime = timeError(shop.schedule, mode, timing, lunch, now) || lines.some((l) => l.issue)
   return (
     <form
       className="ck-form"
@@ -663,6 +687,11 @@ function Review({
         <section>
           <h3>Deine Bestellung</h3>
           <CartLines lines={lines} />
+          {lines.some((l) => l.issue) && (
+            <button type="button" className="ck-link" onClick={backToCart}>
+              Warenkorb bearbeiten
+            </button>
+          )}
         </section>
         <p className="ck-fine">
           Bitte prüfe deine Angaben. Hier findest du unsere{' '}
@@ -783,6 +812,7 @@ function Sheet({ title, back, close, busy, children, stage }) {
 export default function Checkout({ shop, action, onUpdate, onBrowse, onClose }) {
   const [profile, setProfile] = useState(null)
   const [cart, setCart] = useState([])
+  const known = useRef(new Map())
   const [stage, setStage] = useState('')
   const [afterAddress, setAfterAddress] = useState('')
   const [item, setItem] = useState(null)
@@ -800,8 +830,20 @@ export default function Checkout({ shop, action, onUpdate, onBrowse, onClose }) 
     [shop.menu],
   )
   const lines = cart.map((line) => {
-    const item = catalog.get(line.id)
-    return { line, item, price: unitPrice(item, line.options, profile.mode) * line.quantity }
+    const current = catalog.get(line.id)
+    const item = current || known.current.get(line.id)
+    const issue = !current
+      ? 'Dieser Artikel ist nicht mehr verfügbar. Bitte aus dem Warenkorb entfernen.'
+      : item.groups.length !== line.options.length ||
+          item.groups.some((g, i) =>
+            !line.options[i] ? g.required : !g.options.some((o) => o.name === line.options[i]),
+          )
+        ? 'Die Auswahl hat sich geändert. Bitte den Artikel neu auswählen.'
+        : profile.mode === 'delivery' &&
+            !activeAreas(shop.zones, profile.customer.zip).some((a) => a.name === profile.customer.area)
+          ? 'Bitte das Liefergebiet und die Adresse prüfen.'
+          : timeError(shop.schedule, profile.mode, profile.timing, item.lunch, now)
+    return { line, item, issue, price: unitPrice(item, line.options, profile.mode) * line.quantity }
   })
   const total = lines.reduce((sum, line) => sum + line.price, 0)
   const count = cart.reduce((sum, line) => sum + line.quantity, 0)
@@ -811,6 +853,14 @@ export default function Checkout({ shop, action, onUpdate, onBrowse, onClose }) 
     mode === 'delivery' &&
     activeAreas(shop.zones, profile.customer.zip).find((a) => a.name === profile.customer.area)
   const minimum = area?.min || 0
+  useEffect(() => {
+    if (
+      stage === 'review' &&
+      !sending.current &&
+      (total < minimum || (mode === 'delivery' && !area) || lines.some((l) => !catalog.has(l.line.id)))
+    )
+      go('cart')
+  }, [shop.version, stage, total, minimum, mode, area])
 
   function go(stage) {
     setStage(stage)
@@ -892,6 +942,7 @@ export default function Checkout({ shop, action, onUpdate, onBrowse, onClose }) 
   }
 
   function saveDish(next, timing) {
+    known.current.set(next.id, item)
     const updated = cart.filter((_, n) => n !== index)
     const matching = updated.findIndex(
       (line) =>
@@ -918,6 +969,8 @@ export default function Checkout({ shop, action, onUpdate, onBrowse, onClose }) 
   // sends the exact same request, including its original idempotency key.
   async function send() {
     if (sending.current) return
+    if (!pendingRequest.current && (total < minimum || lines.some((l) => l.issue) || !profile?.timing))
+      return go('cart')
     sending.current = true
     setBusy(true)
     setError('')
@@ -1050,6 +1103,7 @@ export default function Checkout({ shop, action, onUpdate, onBrowse, onClose }) 
                 setError('')
                 setProfile({ ...profile, timing })
               }}
+              backToCart={() => go('cart')}
               submit={send}
             />
           )}

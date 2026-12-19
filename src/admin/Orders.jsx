@@ -245,7 +245,8 @@ export function OrderDialog({
       {planned(o) && (
         <div className={today(o.dueAt) ? 'aSuccess' : 'aWarning'}>
           <strong>
-            {today(o.dueAt) ? t('Heute') : t('Nicht heute!')} · {mode(o)} {t('am')} {date(o.dueAt)}
+            {t('Vorbestellung')} · {today(o.dueAt) ? t('Heute') : t('Nicht heute!')} · {mode(o)}{' '}
+            {t('am')} {date(o.dueAt)}
             {language === 'de' && ' Uhr'}
           </strong>
         </div>

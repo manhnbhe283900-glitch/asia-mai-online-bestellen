@@ -590,3 +590,11 @@
 .ck-dialog .ck-prices > div:last-child {
   color: #a12722;
 }
+
+.ck-lines .ck-conflict {
+  border-inline-start: 4px solid #aa252c;
+  padding-inline-start: 12px;
+}
+.ck-lines .ck-conflict .ck-warn {
+  margin: 8px 0;
+}

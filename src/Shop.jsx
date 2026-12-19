@@ -24,7 +24,7 @@ import {
   Check,
 } from 'lucide-react'
 import Checkout from './Checkout'
-import { openStatus } from './times'
+import { openStatus, isHoliday } from './times'
 import '@fontsource/barlow-condensed/latin-700.css'
 import '@fontsource-variable/fraunces'
 import './shop.css'
@@ -190,9 +190,40 @@ function Venue({ type, shop, close, start, open }) {
           <p>{periods(schedule[k]) || 'Geschlossen'}</p>
           {k === 'opening' &&
             schedule[k].map((s, i) => (s ? null : <span key={i}>{weekdays[i]} · Ruhetag </span>))}
-          {k === 'lunch' && <small>Ausgenommen Feiertage.</small>}
+          {k === 'lunch' && schedule.autoHolidays && (
+            <small>Ausgenommen gesetzliche Feiertage in Niedersachsen.</small>
+          )}
         </div>
       ))}
+      {schedule.special?.length > 0 && (
+        <div>
+          <h3>Sonderöffnungszeiten</h3>
+          {[...schedule.special]
+            .sort((a, b) => a.date.localeCompare(b.date))
+            .map((x) => (
+              <p key={x.date}>
+                <strong>{x.date.split('-').reverse().join('.')}</strong>
+                <br />
+                Abholung · {x.opening || 'Geschlossen'}
+                <br />
+                Lieferung · {x.delivery || 'Geschlossen'}
+                <br />
+                Mittagstisch ·{' '}
+                {x.lunch &&
+                !schedule.holidays.includes(x.date) &&
+                !(schedule.autoHolidays && isHoliday(x.date))
+                  ? x.lunch
+                  : 'Geschlossen'}
+              </p>
+            ))}
+        </div>
+      )}
+      {!!schedule.holidays.length && (
+        <p>
+          Kein Mittagstisch am{' '}
+          {schedule.holidays.map((d) => d.split('-').reverse().join('.')).join(', ')}
+        </p>
+      )}
       {!!schedule.closures.length && (
         <p>
           Zusätzlich geschlossen am{' '}
@@ -417,7 +448,8 @@ function MenuList({ shop, mode, active, choose, search, query, add }) {
           {c.items.some((i) => i.lunch) && (
             <p className="lunch-info">
               <Clock3 size={17} />
-              {periods(shop.schedule.lunch)} Uhr · außer an Feiertagen · inklusive 3 Frühlingsrollen
+              {periods(shop.schedule.lunch) || 'Kein regulärer Mittagstisch'}
+              {shop.schedule.autoHolidays ? ' · außer an Feiertagen' : ''} · inklusive 3 Frühlingsrollen
             </p>
           )}
           {c.items.length ? (
@@ -448,10 +480,19 @@ function MenuList({ shop, mode, active, choose, search, query, add }) {
     </section>
   )
 }
-export default function Shop({ shop }) {
+export default function Shop({ shop: initial }) {
+  const [current, updateShop] = useState(initial)
+  let shop = current
   const [availability, setAvailability] = useState(shop.availability)
   const { site } = shop
-  const schedule = { ...shop.schedule, paused: !availability.accepting }
+  const schedule = React.useMemo(
+    () => ({
+      ...current.schedule,
+      paused: !availability.preordering,
+      immediate: availability.accepting,
+    }),
+    [current.schedule, availability.preordering, availability.accepting],
+  )
   shop = { ...shop, schedule, availability }
   useEffect(() => {
     let active = true,
@@ -467,9 +508,18 @@ export default function Shop({ shop }) {
         if (!r.ok) throw Error()
         const json = await r.json()
         if (active) {
-          setAvailability(json)
-          if (legal[location.pathname] && json.version && json.version !== shop.version)
-            location.reload()
+          if (json.version && json.version !== current.version) {
+            const fresh = await fetch('/api/shop', {
+              cache: 'no-store',
+              signal: AbortSignal.timeout(8000),
+            })
+            if (!fresh.ok) throw Error()
+            const updated = await fresh.json()
+            if (active) {
+              updateShop(updated)
+              setAvailability(updated.availability)
+            }
+          } else setAvailability(json)
         }
       } catch {
         if (active) setAvailability({ accepting: false, phone: site.restaurant.phone })
@@ -486,7 +536,7 @@ export default function Shop({ shop }) {
       window.removeEventListener('focus', check)
       window.removeEventListener('online', check)
     }
-  }, [site.restaurant.phone])
+  }, [site.restaurant.phone, current.version])
   const [modal, open] = useState(null)
   const [action, act] = useState(null)
   const [state, update] = useState({ count: 0, total: 0 })
@@ -496,7 +546,8 @@ export default function Shop({ shop }) {
   const [now, tick] = useState(() => new Date(shop.now))
   useEffect(() => {
     const t = Date.now()
-    const interval = setInterval(() => tick(new Date(Date.parse(shop.now) + Date.now() - t)), 30000)
+    tick(new Date(shop.now))
+    const interval = setInterval(() => tick(new Date(Date.parse(shop.now) + Date.now() - t)), 10000)
     return () => clearInterval(interval)
   }, [shop.now])
   const service = openStatus(schedule, now)
@@ -592,7 +643,7 @@ export default function Shop({ shop }) {
               <ChevronRight size={17} />
             </button>
           )}
-          {(!service.open || schedule.paused) && (
+          {(!service.open || !schedule.immediate || schedule.paused) && (
             <div className="away">
               <Clock3 size={17} />
               {schedule.paused ? (
@@ -600,8 +651,13 @@ export default function Shop({ shop }) {
                   Online-Bestellungen sind vorübergehend nicht möglich. Bitte anrufen{' '}
                   <a href={'tel:' + availability.phone.replace(/[^+0-9]/g, '')}>{availability.phone}</a>
                 </span>
+              ) : !schedule.immediate ? (
+                <span>
+                  Ab sofort ist gerade nicht möglich. Vorbestellungen sind weiterhin möglich.{' '}
+                  <a href={'tel:' + availability.phone.replace(/[^+0-9]/g, '')}>{availability.phone}</a>
+                </span>
               ) : (
-                'Zurzeit geschlossen. Du kannst für den nächsten Öffnungstag vorbestellen.'
+                'Wir haben derzeit geschlossen. Sie können jedoch gerne eine Vorbestellung aufgeben.'
               )}
             </div>
           )}

@@ -1,3 +1,4 @@
+import { OwnerAlerts } from './Station'
 import { receiptHTML, sample } from '../receipt'
 import { t } from './i18n'
 import React from 'react'
@@ -240,6 +241,53 @@ export function Hours({ config: { schedule: s }, change }) {
           ))}
         </div>
       </section>
+      <section className="aPanel aStack">
+        <div className="aBetween">
+          <h2>{t('Sonderöffnungszeiten')}</h2>
+          <Button
+            icon={Plus}
+            onClick={() =>
+              update((a) => a.special.push({ date: '', opening: '', delivery: '', lunch: '' }))
+            }
+          >
+            {t('Sondertag hinzufügen')}
+          </Button>
+        </div>
+        <p className="aHint">
+          {t(
+            'Diese Zeiten ersetzen den Wochenplan für das Datum. Leere Felder bedeuten geschlossen. Feiertage bleiben ohne Mittagstisch.',
+          )}
+        </p>
+        {s.special.map((rule, i) => (
+          <div className="aStack aSubPanel" key={i}>
+            <div className="aBetween">
+              <Field
+                type="date"
+                label={t('Datum')}
+                required
+                value={rule.date}
+                set={(v) => update((a) => (a.special[i].date = v))}
+              />
+              <Remove
+                label={t('Datum entfernen')}
+                onRemove={() => update((a) => a.special.splice(i, 1))}
+              />
+            </div>
+            {Object.entries({
+              opening: 'Öffnungszeiten',
+              delivery: 'Lieferzeiten',
+              lunch: 'Mittagstisch',
+            }).map(([field, label]) => (
+              <Field
+                key={field}
+                label={t(label)}
+                value={rule[field]}
+                set={(v) => update((a) => (a.special[i][field] = v))}
+              />
+            ))}
+          </div>
+        ))}
+      </section>
       {['holidays', 'closures'].map((field) => (
         <section className="aPanel aStack" key={field}>
           <div className="aBetween">
@@ -357,28 +405,31 @@ export function Preferences({ config, change }) {
   )
 }
 
-export function Mail({ config, change }) {
+export function Mail({ config, change, dirty }) {
   return (
-    <section className="aPanel aStack">
-      <h2>{t('Bestellbestätigungen')}</h2>
-      <div className={config.smtpConfigured ? 'aSuccess' : 'aWarning'}>
-        {config.smtpConfigured
-          ? t('SMTP auf dem Server eingerichtet.')
-          : t(
-              'SMTP ist noch nicht eingerichtet. Die Zugangsdaten müssen auf dem Server hinterlegt werden.',
-            )}
-      </div>
-      <Toggle
-        label={t('Bestätigung per E-Mail senden')}
-        value={config.mailEnabled}
-        set={(v) => change((d) => (d.mailEnabled = v))}
-      />
-      <p className="aHint">
-        {t(
-          'Offene Bestellungen erhalten eine Eingangsbestätigung. Nach Annahme oder Ablehnung senden wir die Entscheidung. Automatische Annahmen erhalten nur die Bestätigung.',
-        )}
-      </p>
-    </section>
+    <>
+      <section className="aPanel aStack">
+        <h2>{t('Bestellbestätigungen')}</h2>
+        <div className={config.smtpConfigured ? 'aSuccess' : 'aWarning'}>
+          {config.smtpConfigured
+            ? t('SMTP auf dem Server eingerichtet.')
+            : t(
+                'SMTP ist noch nicht eingerichtet. Die Zugangsdaten müssen auf dem Server hinterlegt werden.',
+              )}
+        </div>
+        <Toggle
+          label={t('Bestätigung per E-Mail senden')}
+          value={config.mailEnabled}
+          set={(v) => change((d) => (d.mailEnabled = v))}
+        />
+        <p className="aHint">
+          {t(
+            'Offene Bestellungen erhalten eine Eingangsbestätigung. Nach Annahme oder Ablehnung senden wir die Entscheidung. Automatische Annahmen erhalten nur die Bestätigung.',
+          )}
+        </p>
+      </section>
+      <OwnerAlerts config={config} change={change} dirty={dirty} />
+    </>
   )
 }
 

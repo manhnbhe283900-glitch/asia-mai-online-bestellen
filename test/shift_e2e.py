@@ -76,7 +76,8 @@ def check(page, env, password, pw):
     print("PASS  Vietnamese login and errors, persisted language, navigation, draft survives language change")
     shop = page.context.new_page()
     shop.goto(e2e.ORIGIN)
-    expect(shop.locator(".away")).to_contain_text("Online-Bestellungen sind vorübergehend")
+    expect(shop.locator(".away")).to_contain_text("Vorbestellung")
+    assert page.request.post(e2e.ORIGIN+'/api/admin/device',data={"confirm":True,"expected":None,"name":"Kasse"}).ok
     expect(shop.locator(".away a")).to_have_attribute("href", "tel:04076759963")
     assert shop.locator("html").get_attribute("lang") == "de"
     e2e.ready(pw, env)

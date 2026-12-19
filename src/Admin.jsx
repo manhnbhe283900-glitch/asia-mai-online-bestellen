@@ -1,7 +1,9 @@
+import { Devices } from './admin/Station'
 import { InstallDashboard } from './admin/InstallDashboard'
 import { t, language, chooseLanguage, confirmAction, fieldError } from './admin/i18n'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  Monitor,
   ClipboardList,
   Landmark,
   ArrowRight,
@@ -55,6 +57,7 @@ const pages = {
   zones: ['Liefergebiete', MapPin, Zones],
   hours: ['Öffnungszeiten', Clock, Hours],
   preferences: ['Bestelleinstellungen', SlidersHorizontal, Preferences],
+  devices: ['Geräteverwaltung', Monitor, Devices],
   printer: ['Bon-Drucker', Printer, Printers],
   mail: ['E-Mail', Mail, MailPage],
 }
@@ -176,7 +179,7 @@ function Dashboard({ initial, signOut, alerts }) {
   const [terminal] = useState(() => {
     const id = crypto.randomUUID?.() || Math.random().toString(36).slice(2)
     try {
-      const current = sessionStorage.getItem('mai-terminal') || id
+      const current = id
       sessionStorage.setItem('mai-terminal', current)
       return current
     } catch {
@@ -262,8 +265,8 @@ function Dashboard({ initial, signOut, alerts }) {
       })
     }
     const interval = setInterval(() => {
-      if (!poll.current && Date.now() - lastGood.current > 12000) refresh()
-    }, 4000)
+      if (!poll.current && Date.now() - lastGood.current >= 4500) refresh()
+    }, 5000)
     const lost = () => setOffline(true)
     window.addEventListener('offline', lost)
     const events = ['focus', 'online', 'pageshow']
@@ -287,6 +290,16 @@ function Dashboard({ initial, signOut, alerts }) {
       return
     }
     if (busy) return
+    const target = /^#order-(\d+)$/.exec(location.hash)
+    if (target && data.now) {
+      const order = data.orders.find((o) => o.id === Number(target[1]))
+      history.replaceState(null, '', location.pathname)
+      if (order) {
+        show(order)
+        return
+      }
+      setError('Bestellung nicht gefunden.')
+    }
     const candidate = pending.some((o) => !announced.current.has(o.id)) && pending[0]
     if (candidate) {
       announced.current = new Set(pending.map((o) => o.id))
@@ -513,7 +526,11 @@ function Dashboard({ initial, signOut, alerts }) {
             <div className="aOperations" aria-live="polite">
               <div>
                 <b className={!offline && data.accepting ? 'aLive' : 'aStop'}>
-                  {!offline && data.accepting ? t('Bestellannahme aktiv') : t('Bestellannahme gestoppt')}
+                  {!offline && data.accepting
+                    ? t('Bestellannahme aktiv')
+                    : !offline && data.preordering
+                      ? t('Nur Vorbestellungen')
+                      : t('Bestellannahme gestoppt')}
                 </b>
                 <small>
                   {data.reason === 'locked'
@@ -521,7 +538,11 @@ function Dashboard({ initial, signOut, alerts }) {
                     : data.reason === 'printer'
                       ? t('Drucker prüfen')
                       : data.reason === 'dashboard'
-                        ? t('Klingel aktivieren')
+                        ? !data.dashboard?.id
+                          ? t('Hauptgerät registrieren')
+                          : !data.dashboard?.online
+                            ? t('Hauptgerät offline')
+                            : t('Klingel aktivieren')
                         : data.reason === 'review'
                           ? t('Rückstand prüfen')
                           : data.reason === 'paused'
@@ -533,7 +554,7 @@ function Dashboard({ initial, signOut, alerts }) {
               </div>
               <div>
                 <b>
-                  {t('Dashboard ·')} {offline || !data.dashboard?.online ? t('Offline') : t('Online')}
+                  {t('Hauptgerät ·')} {offline || !data.dashboard?.online ? t('Offline') : t('Online')}
                 </b>
                 <small>
                   {data.dashboard?.lastSeen
@@ -617,6 +638,8 @@ function Dashboard({ initial, signOut, alerts }) {
               <form id="admin-settings" onSubmit={save}>
                 <fieldset disabled={busy} className="aStack">
                   <Page
+                    refresh={refresh}
+                    offline={offline}
                     saved={base}
                     config={config}
                     change={change}

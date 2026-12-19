@@ -1733,3 +1733,40 @@ body:has(.admin dialog[open]) {
     justify-content: flex-end;
   }
 }
+
+.admin .aDevice {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px;
+  padding: 18px 0 4px;
+  border-top: 1px solid #e6e5df;
+  overflow-wrap: anywhere;
+}
+.admin .aDevice h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+.admin .aDevice p {
+  margin: 5px 0 0;
+}
+.admin .aDevice > b {
+  color: #992627;
+  background: #fff0eb;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 15px;
+}
+.admin .aDevice > b.isLive {
+  color: #23613d;
+  background: #e6f4e9;
+}
+@media (max-width: 480px) {
+  .admin .aDevice {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px;
+  }
+  .admin .aDevice svg {
+    display: none;
+  }
+}
