@@ -1,3 +1,4 @@
+import { planNotice } from './owner.js'
 import { enqueueMail } from './email.js'
 import { retired } from './history.js'
 import { late, held } from './operations.js'
@@ -82,8 +83,9 @@ export function placeOrder(db, raw, now, sendMail, reception) {
       return JSON.parse(prior.response)
     }
     const cfg = config(db)
+    const state = reception.snapshot(cfg, now)
     check(
-      reception.snapshot(cfg, now).accepting,
+      order.timing.type === 'now' ? state.accepting : state.preordering,
       'Online-Bestellungen sind vorübergehend nicht möglich. Bitte anrufen: ' +
         cfg.site.restaurant.phone,
       423,
@@ -109,7 +111,16 @@ export function placeOrder(db, raw, now, sendMail, reception) {
     }
     const status = cfg.autoAccept && total <= cfg.threshold ? 'accepted' : 'pending'
     const response = { status, total }
-    const payload = JSON.stringify({ mode, customer, timing, items, total })
+    const payload = JSON.stringify({
+      mode,
+      customer,
+      timing,
+      items,
+      total,
+      deliveryFee: 0,
+      paymentStatus: 'pending',
+      eta: null,
+    })
     const result = db
       .prepare(
         'INSERT INTO sales(created,due,status,payload,request_key,digest,response,mail) VALUES(?,?,?,?,?,?,?,?)',
@@ -124,6 +135,7 @@ export function placeOrder(db, raw, now, sendMail, reception) {
         JSON.stringify(response),
         sendMail && cfg.mailEnabled ? 'queued' : 'off',
       )
+    if (timing.type !== 'now') planNotice(db, result.lastInsertRowid, cfg, state.dashboard, +now)
     if (sendMail && cfg.mailEnabled) enqueueMail(db, result.lastInsertRowid, status)
     if (status === 'accepted') job(db, result.lastInsertRowid, now, true)
     return response
@@ -213,6 +225,9 @@ export function action(db, id, op, now, body = {}) {
     const [from, to] = transitions[op]
     const { changes } = db.prepare('UPDATE sales SET status=? WHERE id=? AND status=?').run(to, id, from)
     check(changes, 'Diese Bestellung wurde bereits bearbeitet oder ist nicht verfügbar.', 409)
+    db.prepare(
+      "UPDATE owner_mail SET state='skipped',error='decided' WHERE order_id=? AND event='reminder' AND state='queued'",
+    ).run(id)
     if (['accept', 'reject'].includes(op) && row.mail !== 'off' && config(db).mailEnabled)
       enqueueMail(db, id, to)
     if (op === 'accept') job(db, id, now, true, needsReview)
@@ -225,6 +240,9 @@ function fromRow(row) {
     createdAt: row.created,
     dueAt: row.due,
     mail: row.mail,
+    paymentStatus: 'pending',
+    deliveryFee: 0,
+    eta: null,
     ...JSON.parse(row.payload),
   }
 }

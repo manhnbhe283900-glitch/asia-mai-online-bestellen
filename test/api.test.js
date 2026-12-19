@@ -62,12 +62,25 @@ async function fixture(t, file = ':memory:', online = true, overrides = {}) {
   }
   const api = async (...args) => (await request(...args)).body
   const deny = (path, data, headers) => api(path, data, { ok: false, headers })
-  async function login() {
+  let deviceCookie = ''
+  async function login(enroll = true) {
     const { headers } = await request('/admin/login', { password })
     const session = headers.get('set-cookie')
     assert.match(session, /HttpOnly/i)
     assert.match(session, /SameSite=/i)
-    const cookie = session.split(';')[0]
+    let cookie = session.split(';')[0]
+    if (enroll) {
+      if (!deviceCookie) {
+        const { body } = await request('/admin/orders', undefined, { headers: { cookie } })
+        const d = await request(
+          '/admin/device',
+          { name: 'Kasse', confirm: true, expected: body.dashboard.id },
+          { headers: { cookie } },
+        )
+        deviceCookie = d.headers.get('set-cookie').split(';')[0]
+      }
+      cookie += '; ' + deviceCookie
+    }
     let ack
     return async (path, body, options = {}) => {
       const send = (data) =>
@@ -358,9 +371,8 @@ test('a disconnected printer retains queued jobs, ambiguous claims and failed pr
   const reprint = '/orders/' + orders[0].id + '/reprint'
   assert.equal(jobs[0].status, 'queued')
   at('2026-12-16T17:37:00.000Z')
-  assert.equal(await claim(), null)
-  await admin('/orders/' + orders[0].id + '/release', { jobId: jobs[0].id, reviewed: true })
   const job = await claim()
+  assert.match(job.html, /VORBESTELLUNG/)
   assert.equal(job.id, jobs[0].id)
   assert.match(job.html, /LIEFERUNG/)
   assert.match(job.html, /HEUTE/)
@@ -641,10 +653,15 @@ test('sound, printer, timeout, manual pause and backend order guard are independ
   await pulse(false)
   await blocked()
   await pulse()
+  at(after(14))
+  assert.equal((await api('/availability')).accepting, true)
+  at(after(15))
+  await blocked()
   at(after(119))
+  await admin('/heartbeat', { sound: true })
   assert.equal((await api('/availability')).accepting, true)
   await pulse()
-  at(after(120))
+  at(after(134))
   await blocked()
   await admin('/heartbeat', { sound: true })
   at(after(239))
@@ -679,16 +696,16 @@ for (const minutes of [5, 30, 120]) {
       await api('/orders', order(), { ok: [423] })
       await pulse()
       const state = await admin('/heartbeat', { sound: true })
-      assert.equal(state.review, 2)
+      assert.equal(state.review, minutes < 15 ? 1 : 2)
       assert.equal(state.reason, 'review')
       assert.equal(state.orders[0].minutes, minutes)
       assert.equal(state.orders[0].review, true)
-      assert.equal(state.orders[1].held, true)
-      assert.equal(await claim(), null)
+      assert.equal(state.orders[1].held, minutes >= 15)
+      if (minutes >= 15) assert.equal(await claim(), null)
       await admin('/orders/2/accept', {}, { ok: [409] })
       await admin('/orders/2/reject', { reviewed: true })
       await admin('/orders/1/release', { reviewed: true, jobId: 42 }, { ok: [409] })
-      await admin('/orders/1/release', { reviewed: true, jobId: 1 })
+      if (minutes >= 15) await admin('/orders/1/release', { reviewed: true, jobId: 1 })
       await admin('/orders/1/release', { reviewed: true, jobId: 1 }, { ok: [409] })
       const printed = await claim()
       await result(printed.id, 'printed')
@@ -773,6 +790,7 @@ test('a scheduled deadline crossed after approval needs fresh review even within
   await admin('/heartbeat', { sound: true })
   await admin('/orders/1/accept', { reviewed: true })
   at(after(900))
+  await admin('/heartbeat', { sound: true })
   assert.equal(await claim(), null)
   assert.equal((await admin('/orders')).reason, 'review')
   await admin('/orders/1/release', { jobId: 1, reviewed: true })
@@ -1022,4 +1040,192 @@ test('previous print client cannot claim or validate a job with custom margins',
       .allowed,
     false,
   )
+})
+
+import { processOwnerMail } from '../backend/owner.js'
+const ownerEnv = {
+  SMTP_FROM: 'asia@example.invalid',
+  PUBLIC_ORIGIN: 'https://example.invalid',
+  ADMIN_PATH: '/' + 'e'.repeat(48),
+}
+function alerts(db, changes = {}) {
+  const content = JSON.parse(db.prepare('SELECT content FROM settings').get().content)
+  Object.assign(content.alerts, { recipient: 'owner@example.invalid' }, changes)
+  db.prepare('UPDATE settings SET content=?').run(JSON.stringify(content))
+}
+const collect = (messages) => ({
+  sendMail: async (m) => {
+    messages.push(m)
+    return { accepted: [m.to.address] }
+  },
+})
+test('Five preorders overnight, no devices, print first, phone and terminal recover independently, no replay', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'asia-mail-'))
+  const file = join(dir, 'db')
+  const a = await fixture(t, file, false, { production: true, orderRelease: 'enabled' })
+  const night = '2026-12-14T22:15:00Z' // closed Monday
+  a.at(night)
+  alerts(a.db)
+  const cfg = JSON.parse(a.db.prepare('select content from settings').get().content)
+  const costs = [1800, 2500, 6500, 2200, 8500]
+  const menu = cfg.menu
+    .flatMap((c) => c.items)
+    .filter((i) => i.active && !i.lunch && !i.groups.length)
+    .slice(0, 5)
+  menu.forEach((v, n) => (v.pickup = costs[n]))
+  a.db.prepare('update settings set content=?').run(JSON.stringify(cfg))
+  const phone = await a.login(false)
+  assert.equal((await phone('/heartbeat', { sound: true })).dashboard.online, false)
+  assert.equal((await a.api('/availability')).preordering, true)
+  await a.api('/orders', a.order(), { ok: [423] })
+  const times = ['11:00', '11:30', '12:00', '16:30', '18:00']
+  for (const [i, dish] of menu.entries()) {
+    const data = a.order({
+      items: [item(dish.id)],
+      total: costs[i],
+      timing: fixed('2026-12-15T' + times[i] + ':00.000Z'),
+    })
+    const res = await a.api('/orders', data)
+    assert.equal(res.status, costs[i] > 3000 ? 'pending' : 'accepted')
+    assert.deepEqual(await a.api('/orders', data), res)
+  }
+  const inbox = []
+  const tick = (db, when) => processOwnerMail(db, collect(inbox), Date.parse(when), ownerEnv)
+  await tick(a.db, night)
+  assert.equal(inbox.length, 5)
+  assert.equal(new Set(inbox.map((m) => m.messageId)).size, 5)
+  for (const m of inbox) {
+    assert.equal(m.to.address, 'owner@example.invalid')
+    assert.match(m.subject, /🔔 Neue Vorbestellung von Testperson/)
+    assert.match(m.html, /Bestellung im Dashboard öffnen/)
+    assert.ok(m.text.includes(ownerEnv.ADMIN_PATH + '/#order-'))
+    assert.match(m.text, /15\.12\.2026/)
+    assert.doesNotMatch(m.text.split('\n').slice(0, 3).join(' '), /040|Straße/)
+  }
+  assert.equal(inbox.filter((m) => m.text.includes('Automatisch bestätigt.')).length, 3)
+  assert.equal(inbox.filter((m) => m.text.includes('Bestätigung erforderlich.')).length, 2)
+  await a.close()
+  const b = await fixture(t, file, false, { production: true, orderRelease: 'enabled' })
+  b.at('2026-12-15T08:00:00Z')
+  await b.pulse(true)
+  for (const id of [1, 2, 4]) {
+    const j = await b.claim()
+    assert.match(j.html, /VORBESTELLUNG/)
+    assert.match(j.html, new RegExp('#' + id + '<'))
+    await b.result(j.id, 'printed')
+  }
+  assert.equal(await b.claim(), null)
+  const admin = await b.connect()
+  const list = await admin('/orders')
+  assert.equal(list.orders.length, 5)
+  assert.deepEqual(
+    list.orders.filter((o) => o.status === 'pending').map((o) => o.id),
+    [3, 5],
+  )
+  assert.equal(list.review, 0)
+  for (const id of [3, 5]) {
+    await admin('/orders/' + id + '/accept', {})
+    const j = await b.claim()
+    assert.match(j.html, new RegExp('#' + id + '<'))
+    await b.result(j.id, 'printed')
+  }
+  await b.close()
+  const c = await fixture(t, file, false)
+  await tick(c.db, '2026-12-15T18:30:00Z')
+  assert.equal(inbox.length, 5)
+  assert.equal(await c.claim(), null)
+  assert.equal(c.db.prepare("select count(*) n from print_jobs where status='printed'").get().n, 5)
+  await c.close()
+  rmSync(dir, { recursive: true, force: true })
+})
+test('only registered station ACKs a snapshot, printer offline alone does not alert, heartbeat expires at 15s', async (t) => {
+  const a = await fixture(t, ':memory:', false)
+  const main = await a.login(),
+    phone = await a.login(false)
+  const beat = () => main('/heartbeat', { sound: true })
+  const session = await beat()
+  assert.equal(session.stationId, session.dashboard.id)
+  assert.equal(session.dashboard.online, true)
+  assert.equal(session.device.online, false)
+  alerts(a.db)
+  const post = () => a.api('/orders', a.order({ timing: fixed('2026-12-17T11:00:00Z') }))
+  const inbox = []
+  const tick = (n) => processOwnerMail(a.db, collect(inbox), start + n * 1000, ownerEnv)
+  await post()
+  await beat()
+  a.at(after(5))
+  await beat()
+  await tick(16)
+  assert.equal(inbox.length, 0)
+  await post()
+  await beat() // browser loses the response
+  a.at(after(19))
+  assert.equal((await phone('/heartbeat', { sound: true })).dashboard.online, true)
+  a.at(after(20))
+  const p = await phone('/heartbeat', { sound: true })
+  assert.equal(p.stationId, null)
+  assert.equal(p.dashboard.online, false)
+  await tick(20)
+  assert.equal(inbox.length, 1)
+  await post()
+  await beat()
+  await beat()
+  await tick(24)
+  assert.equal(inbox.length, 2)
+  await phone('/device', { expected: session.stationId, remove: true, confirm: false }, { ok: [400] })
+  await phone('/device', { expected: session.stationId, remove: true, confirm: true })
+  assert.equal((await beat()).dashboard.online, false)
+  assert.equal((await beat()).stationId, null)
+  await phone('/device', { expected: session.stationId, name: 'Mobile', confirm: true }, { ok: [409] })
+})
+test('owner alert retries, scheduled reminder once, no reminders after decision, close-together notices combined', async (t) => {
+  const a = await fixture(t, ':memory:', false)
+  alerts(a.db)
+  const admin = await a.login(false)
+  const post = (minutes) =>
+    a.api(
+      '/orders',
+      a.order({ timing: { type: 'relative', minutes }, items: [item('1', 7)], total: 3430 }),
+    )
+  await post(60)
+  await post(60)
+  await post(60)
+  await post(15)
+  const inbox = []
+  const tick = (n) => processOwnerMail(a.db, collect(inbox), start + n * 1000, ownerEnv)
+  await processOwnerMail(
+    a.db,
+    {
+      sendMail: async () => {
+        throw { responseCode: 451 }
+      },
+    },
+    start,
+    ownerEnv,
+  )
+  await tick(59)
+  assert.equal(inbox.length, 0)
+  await tick(60)
+  assert.equal(inbox.length, 4)
+  await admin('/orders/2/accept', {})
+  await admin('/orders/3/reject', {})
+  await tick(1799)
+  assert.equal(inbox.length, 4)
+  await Promise.all([tick(1800), tick(1800)])
+  assert.equal(inbox.length, 5)
+  assert.match(inbox.at(-1).subject, /wartet auf Bestätigung/)
+  assert.match(inbox.at(-1).text, /Bestellung #1 /)
+  await tick(3600)
+  assert.equal(inbox.length, 5)
+  assert.equal(a.db.prepare('select count(*) n from print_jobs').get().n, 1)
+})
+test('production lock and owner pause block future checkouts even with valid dates', async (t) => {
+  for (const flag of ['locked', 'enabled']) {
+    const a = await fixture(t, ':memory:', false, { production: true, orderRelease: flag })
+    if (flag === 'enabled')
+      a.db.exec("UPDATE settings SET content=json_set(content,'$.schedule.paused',json('true'))")
+    assert.equal((await a.api('/availability')).preordering, false)
+    await a.api('/orders', a.order({ timing: fixed('2026-12-17T11:00:00Z') }), { ok: [423] })
+    assert.equal(a.db.prepare('select count(*) n from sales').get().n, 0)
+  }
 })

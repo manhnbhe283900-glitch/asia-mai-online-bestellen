@@ -17,6 +17,7 @@ export function previewHistory(db) {
   const rows = db
     .prepare(
       `SELECT id, created, status, mail,
+    EXISTS(SELECT 1 FROM owner_mail WHERE order_id=sales.id AND state IN ('awaiting','queued','sending','unknown')) AS notifying,
     EXISTS(SELECT 1 FROM print_jobs WHERE order_id=sales.id AND status IN ('queued','claimed')) AS printing
     FROM sales WHERE ${finished} ORDER BY id`,
     )
@@ -25,8 +26,9 @@ export function previewHistory(db) {
   return {
     completed,
     rejected: rows.length - completed,
-    unfinished: rows.filter((r) => r.printing || ['queued', 'sending', 'unknown'].includes(r.mail))
-      .length,
+    unfinished: rows.filter(
+      (r) => r.printing || r.notifying || ['queued', 'sending', 'unknown'].includes(r.mail),
+    ).length,
     version: digest(JSON.stringify(rows)),
   }
 }

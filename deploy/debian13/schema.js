@@ -11,7 +11,7 @@ const db = new DatabaseSync(file)
 db.exec('PRAGMA foreign_keys=ON;PRAGMA busy_timeout=5000;PRAGMA synchronous=FULL')
 const version = db.prepare('PRAGMA user_version').get().user_version
 if (
-  ![2, 3].includes(version) ||
+  ![2, 3, 4].includes(version) ||
   db.prepare('PRAGMA quick_check').get().quick_check !== 'ok' ||
   db.prepare('PRAGMA foreign_key_check').get() ||
   !db.prepare('SELECT 1 FROM settings WHERE id=1').get()
@@ -22,8 +22,13 @@ if (operation === 'up') {
   const current = open(file)
   current.close()
 } else if (operation === 'down') {
-  if (version === 3)
+  if (version >= 3)
     transaction(db, () => {
+      if (
+        version >= 4 &&
+        db.prepare("SELECT 1 FROM owner_mail WHERE state IN ('sending','queued','awaiting')").get()
+      )
+        throw Error('Resolve outstanding owner email first.')
       if (db.prepare("SELECT 1 FROM mail_jobs WHERE state IN ('sending','queued')").get())
         throw Error('Resolve outstanding email before downgrading.')
       const saved = db.prepare('SELECT * FROM release_settings WHERE id=1').get()

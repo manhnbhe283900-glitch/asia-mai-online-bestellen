@@ -62,6 +62,12 @@ const schema = z.object({
     opening: days,
     delivery: days,
     lunch: days,
+    special: z
+      .array(
+        z.object({ date: z.string(), opening: z.string(), delivery: z.string(), lunch: z.string() }),
+      )
+      .max(365)
+      .default([]),
     holidays: dates,
     closures: dates,
     autoHolidays: flag,
@@ -107,6 +113,13 @@ const schema = z.object({
   threshold: cents,
   timeoutSeconds: z.number().int().min(30).max(900).default(120),
   mailEnabled: flag,
+  alerts: z.object({
+    recipient: z.union([z.literal(''), z.email().max(254)]),
+    offline: flag,
+    reminders: flag,
+    minutes: z.number().int().min(1).max(1440),
+  }),
+  printStation: z.string().trim().min(1).max(80),
   printer: z.object({
     name: z.string().max(300),
     width: z.union([z.literal(58), z.literal(80)]),
@@ -126,12 +139,30 @@ function unique(rows, key) {
   )
 }
 export function parseConfig(raw, previous) {
-  const result = schema.safeParse(raw)
+  const result = schema.safeParse({
+    ...raw,
+    alerts: raw?.alerts ??
+      previous?.alerts ?? {
+        recipient: process.env.SMTP_FROM || '',
+        offline: true,
+        reminders: true,
+        minutes: 30,
+      },
+    printStation: raw?.printStation ?? previous?.printStation ?? 'ASIA MAI Print',
+    schedule: { ...raw?.schedule, special: raw?.schedule?.special ?? previous?.schedule.special ?? [] },
+  })
   check(
     result.success,
     'Eingabe ungültig. Bitte prüfen Sie das Feld ' + result.error?.issues[0]?.path.join(' → ') + '.',
   )
   const data = result.data
+  if (
+    previous &&
+    (data.alerts.offline || data.alerts.reminders) &&
+    !data.alerts.recipient &&
+    (previous.alerts?.recipient || !previous.alerts?.offline || !previous.alerts?.reminders)
+  )
+    check(false, 'Bitte eine gültige Empfängeradresse für Benachrichtigungen eintragen.')
   const { left, right, width } = data.printer
   check(width - left - right >= 32, 'Mindestens 32 mm Druckbreite erforderlich.')
   unique(data.site.substances, 'code')

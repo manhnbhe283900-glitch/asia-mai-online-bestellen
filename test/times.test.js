@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  defaultSchedule as s,
   formatBerlin,
   openStatus,
   resolveTime,
@@ -10,6 +9,7 @@ import {
   validateSchedule,
 } from '../src/times.js'
 
+import s from '../seed/schedule.json' with { type: 'json' }
 const instant = { type: 'now' }
 const relative = (minutes) => ({ type: 'relative', minutes })
 const fixed = (at) => ({ type: 'fixed', at })
@@ -21,7 +21,7 @@ test('Berlin service windows include opening but exclude closing, with a split d
     ['11:00', true, false, true],
     ['12:00', true, true, true],
     ['14:29', true, true, true],
-    ['14:30', true, false, false],
+    ['14:30', true, false, true],
     ['16:59', true, false, false],
     ['17:00', true, true, false],
     ['20:59', true, true, false],
@@ -246,5 +246,48 @@ test('invalid input cannot introduce extra times, bypass minima or hang the slot
     assert.throws(() => validateSchedule({ ...s, ...bad }))
   assert.doesNotThrow(() =>
     validateSchedule({ ...s, opening: Array(7).fill('09:00 – 14:30, 18:00 - 24:00') }),
+  )
+})
+
+test('Configured hours remain independent, split shifts and final instant lunch minute', () => {
+  const duty = {
+    ...s,
+    opening: Array(7).fill('09:00-11:00'),
+    delivery: Array(7).fill('12:00-14:30,17:00-21:00'),
+    lunch: Array(7).fill('10:00-14:30'),
+  }
+  const at = berlinWinter('15:00')
+  assert.equal(
+    resolveTime(duty, 'delivery', relative(120), false, at),
+    berlinWinter('17:00').toISOString(),
+  )
+  assert.throws(() => resolveTime(duty, 'delivery', relative(60), false, at))
+  assert.throws(() => resolveTime(duty, 'pickup', relative(120), false, at))
+  const end = new Date('2026-12-16T14:30:59.999+01:00')
+  for (const mode of ['delivery', 'pickup']) {
+    const hours = { ...duty, opening: duty.delivery }
+    assert.equal(resolveTime(hours, mode, instant, true, end), end.toISOString())
+    assert.throws(() => resolveTime(hours, mode, instant, true, berlinWinter('14:31')))
+    assert.ok(timeOptions(hours, mode, true, end).some((o) => o.timing.type === 'now'))
+  }
+  assert.ok(
+    !timeOptions({ ...s, immediate: false }, 'pickup', false, berlinWinter('13:00')).some(
+      (o) => o.timing.type === 'now',
+    ),
+  )
+})
+test('Special days replace the weekly rows, empty means no service and holidays disable lunch', () => {
+  const day = '2026-12-21'
+  const special = [{ date: day, opening: '09:00-15:00', delivery: '', lunch: '09:00-10:00' }]
+  const d = { ...s, special }
+  const when = berlinWinter('09:30', day)
+  assert.deepEqual(openStatus(d, when), { open: true, lunch: true, delivery: false })
+  assert.ok(!openStatus({ ...d, holidays: [day] }, when).lunch)
+  assert.throws(() => validateSchedule({ ...s, special: special.concat(special) }))
+  assert.throws(() => validateSchedule({ ...s, special, closures: [day] }))
+  assert.ok(
+    slots(d, 'pickup', true, berlinWinter('23:30', '2026-12-20')).some(
+      (o) => o.timing.at === when.toISOString(),
+    ),
   )
 })

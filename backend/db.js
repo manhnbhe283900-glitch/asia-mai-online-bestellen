@@ -1,7 +1,6 @@
 import { DatabaseSync } from 'node:sqlite'
 import { readFileSync, mkdirSync, readdirSync } from 'node:fs'
 import path from 'node:path'
-import { defaultSchedule } from '../src/times.js'
 import { imprintKeys } from '../src/disclosures.js'
 import { parseConfig } from './validate.js'
 const read = (file) => JSON.parse(readFileSync(file, 'utf8'))
@@ -58,7 +57,7 @@ export function open(file = dbPath) {
         upgrade({
           menu: read('seed/menu.json'),
           zones: read('seed/zones.json'),
-          schedule: defaultSchedule,
+          schedule: read('seed/schedule.json'),
           site: read('seed/site.json'),
           autoAccept: true,
           threshold: 3000,
@@ -78,6 +77,20 @@ export function open(file = dbPath) {
       if (!prior) db.prepare('INSERT INTO release_settings VALUES(1,?,?)').run(existing, next)
       db.prepare('UPDATE settings SET version=version+1,content=? WHERE id=1').run(next)
     }
+    if (version < 4) {
+      const current = db.prepare('SELECT content FROM settings WHERE id=1').get()
+      const cfg = JSON.parse(current.content)
+      cfg.schedule.special ??= []
+      cfg.alerts ??= {
+        recipient: process.env.SMTP_FROM || '',
+        offline: true,
+        reminders: true,
+        minutes: 30,
+      }
+      cfg.printStation ??= 'ASIA MAI Print'
+      db.prepare('UPDATE settings SET content=? WHERE id=1').run(JSON.stringify(cfg))
+    }
+    db.exec("UPDATE owner_mail SET state='unknown',error='interrupted' WHERE state='sending'")
     // A restart while DATA was in flight cannot be distinguished from an accepted delivery.
     db.exec(`UPDATE mail_jobs SET state='unknown',error='interrupted' WHERE state='sending';
       UPDATE sales SET mail='unknown' WHERE mail='sending'`)

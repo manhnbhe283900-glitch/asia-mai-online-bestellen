@@ -13,21 +13,6 @@ const berlin = new Intl.DateTimeFormat('de-DE', {
   minute: '2-digit',
 })
 
-export const defaultSchedule = {
-  opening: ['', ...Array(6).fill('11:00-21:00')],
-  delivery: ['', ...Array(6).fill('12:00-14:30,17:00-21:00')],
-  lunch: ['', ...Array(5).fill('11:00-14:30'), ''],
-  holidays: [],
-  autoHolidays: true,
-  closures: [],
-  paused: false,
-  pickupMin: 15,
-  deliveryMin: 30,
-  pickupStep: 15,
-  deliveryStep: 30,
-  days: 7,
-}
-
 const invalid = (message) => {
   throw new Error(message)
 }
@@ -81,6 +66,23 @@ export function validateSchedule(s) {
       invalid('Bitte alle sieben Wochentage angeben.')
     for (const span of s[field]) parseRanges(span)
   }
+  const exceptions = s.special ?? []
+  if (!Array.isArray(exceptions) || exceptions.length > 365)
+    invalid('Bitte die Sonderöffnungszeiten prüfen.')
+  const days = new Set()
+  for (const rule of exceptions) {
+    if (
+      !rule ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(rule.date) ||
+      !Number.isFinite(Date.parse(rule.date)) ||
+      isoDay(rule.date) !== rule.date ||
+      days.has(rule.date) ||
+      s.closures?.includes(rule.date)
+    )
+      invalid('Datum fehlt, ist doppelt oder bereits ein Ruhetag.')
+    days.add(rule.date)
+    for (const field of ['opening', 'delivery', 'lunch']) parseRanges(rule[field])
+  }
   for (const field of ['holidays', 'closures']) {
     if (!Array.isArray(s[field]) || s[field].length > 1000)
       invalid('Bitte Feiertage und Ruhetage prüfen.')
@@ -126,6 +128,7 @@ function easterSunday(y) {
   return Date.UTC(y, Math.floor(n / 31) - 1, (n % 31) + 1)
 }
 
+export const isHoliday = (date) => publicHoliday(Date.parse(date), date)
 function publicHoliday(day, date) {
   if (['01-01', '05-01', '10-03', '10-31', '12-25', '12-26'].includes(date.slice(5))) return true
   const easter = easterSunday(new Date(day).getUTCFullYear())
@@ -142,23 +145,29 @@ function intersect(ranges, limits) {
   return overlaps
 }
 
-function windows(s, mode, lunch, day) {
+function windows(s, mode, lunch, day, instant = false) {
   const date = isoDay(day)
   if (s.paused || s.closures.includes(date)) return []
   const i = weekIndex(day)
-  let ranges = parseRanges(s.opening[i])
-  if (mode === 'delivery') ranges = intersect(ranges, parseRanges(s.delivery[i]))
+  const special = s.special?.find((d) => d.date === date)
+  // Only immediate lunch includes both closing minutes. Intersect after extending
+  // so even ranges that touch for a single valid minute are represented.
+  function read(field) {
+    const ranges = parseRanges(special ? special[field] : s[field][i])
+    return instant && lunch ? ranges.map(([a, b]) => [a, Math.min(1440, b + 1)]) : ranges
+  }
+  let ranges = read(mode === 'delivery' ? 'delivery' : 'opening')
   if (lunch) {
     if (s.holidays.includes(date) || (s.autoHolidays && publicHoliday(day, date))) return []
-    ranges = intersect(ranges, parseRanges(s.lunch[i]))
+    ranges = intersect(ranges, read('lunch'))
   }
   return ranges
 }
 
-function serviceWindow(s, mode, lunch, local) {
+function serviceWindow(s, mode, lunch, local, instant = false) {
   const day = dayOf(local)
   const minute = (local - day) / MINUTE
-  return windows(s, mode, lunch, day).find(([start, end]) => minute >= start && minute < end)
+  return windows(s, mode, lunch, day, instant).find(([start, end]) => minute >= start && minute < end)
 }
 
 export function openStatus(s, now = new Date()) {
@@ -166,7 +175,7 @@ export function openStatus(s, now = new Date()) {
   return {
     open: Boolean(serviceWindow(s, 'pickup', false, local)),
     delivery: Boolean(serviceWindow(s, 'delivery', false, local)),
-    lunch: Boolean(serviceWindow(s, 'pickup', true, local)),
+    lunch: Boolean(serviceWindow(s, 'pickup', true, local, true)),
   }
 }
 
@@ -181,12 +190,16 @@ export function resolveTime(s, mode, timing, hasLunch, now = new Date()) {
   checkMode(mode)
   validateSchedule(s)
   if (s.paused) invalid('Wir nehmen gerade keine Bestellungen an.')
+  if (timing?.type === 'now' && s.immediate === false)
+    invalid('Ab sofort ist gerade nicht möglich. Bitte wählen Sie eine Vorbestellung.')
   const submitted = now.getTime()
   let due = submitted
   if (timing?.type === 'relative') {
     if (!relativeMinutes(s, mode).includes(timing.minutes))
       invalid('Bitte einen gültigen Zeitabstand wählen.')
     due += timing.minutes * MINUTE
+    if (dayOf(localClock(due)) > dayOf(localClock(submitted)) + s.days * DAY)
+      invalid('Bitte einen gültigen Zeitabstand wählen.')
   } else if (timing?.type === 'fixed') {
     if (typeof timing.at !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:00(?:\.000)?Z$/.test(timing.at)) {
       invalid('Bitte einen gültigen Termin wählen.')
@@ -208,12 +221,14 @@ export function resolveTime(s, mode, timing, hasLunch, now = new Date()) {
   }
 
   const local = localClock(due)
-  if (!serviceWindow(s, 'pickup', false, local))
-    invalid('Wir haben zu diesem Zeitpunkt geschlossen. Bitte eine andere Zeit wählen.')
-  if (mode === 'delivery' && !serviceWindow(s, mode, false, local)) {
-    invalid('Zu diesem Zeitpunkt liefern wir nicht. Bitte eine andere Lieferzeit wählen.')
-  }
-  const span = serviceWindow(s, mode, hasLunch, local)
+  const instant = timing.type === 'now'
+  const span = serviceWindow(s, mode, hasLunch, local, instant)
+  if (!span && !serviceWindow(s, mode, false, local))
+    invalid(
+      mode === 'delivery'
+        ? 'Unser Lieferservice ist zu dieser Zeit geschlossen. Wir liefern gerne zu einem anderen Zeitpunkt.'
+        : 'Wir haben zu diesem Zeitpunkt geschlossen. Bitte eine andere Zeit wählen.',
+    )
   if (!span)
     invalid(
       'Der Mittagstisch ist zu diesem Zeitpunkt nicht verfügbar. Bitte die Zeit ändern oder die Mittagsgerichte entfernen.',
@@ -230,7 +245,9 @@ export function timeOptions(s, mode, hasLunch, now = new Date()) {
   if (s.paused) return options
   for (const minutes of [0, ...relativeMinutes(s, mode)]) {
     const local = localClock(now.getTime() + minutes * MINUTE)
-    if (!serviceWindow(s, mode, hasLunch, local)) continue
+    if (minutes === 0 && s.immediate === false) continue
+    if (dayOf(local) > dayOf(localClock(now)) + s.days * DAY) continue
+    if (!serviceWindow(s, mode, hasLunch, local, minutes === 0)) continue
     options.push(
       minutes === 0
         ? { label: mode === 'delivery' ? 'Sofort' : 'Ab sofort', timing: { type: 'now' } }

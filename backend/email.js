@@ -17,7 +17,7 @@ export const smtpConfigured = Boolean(
   address.safeParse(SMTP_FROM).success,
 )
 
-const smtp =
+export const smtp =
   smtpConfigured &&
   createTransport({
     host: SMTP_HOST.trim(),
@@ -190,7 +190,7 @@ function reserve(db, now) {
     return { row, restaurant: settings.site?.restaurant || {} }
   })
 }
-function classify(err) {
+export function classify(err) {
   if (err.command === 'DATA' && !err.responseCode) return 'unknown'
   if (err.responseCode >= 500 && err.responseCode <= 599) return 'failed'
   if (

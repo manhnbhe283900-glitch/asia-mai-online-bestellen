@@ -107,6 +107,7 @@ article,header,section,.total,footer{break-inside:avoid}
 </style></head>
 <body><main class="receipt">
 <header>
+  ${scheduled ? '<strong style="grid-column:1/-1;text-align:center;padding:1mm 0;border-bottom:1px solid white;font-size:1.04em">VORBESTELLUNG</strong>' : ''}
   <div class="person"><strong>${esc(person.name)}</strong>
     <div>#${esc(order.id)}</div><div>${esc(person.phone)}</div></div>
   <div class="kind"><b>${delivery ? 'LIEFERUNG' : 'ABHOLUNG'}</b>

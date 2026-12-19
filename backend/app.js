@@ -12,6 +12,7 @@ import { sessions, same, validHash } from './auth.js'
 import { config, mediaPath, transaction } from './db.js'
 import { parseConfig, Problem, check } from './validate.js'
 import { imageRefs, encode, storeMedia } from './media.js'
+import { testNotice, noticeLog } from './owner.js'
 import { smtpConfigured } from './email.js'
 import { placeOrder, action, list, job } from './orders.js'
 import { claim, result } from './print.js'
@@ -36,7 +37,7 @@ export function createApp({
   const session = sessions(db, adminHash, secure, now)
   // Only an explicit server-side release can lift the production commissioning lock.
   const releaseLocked = production && orderRelease !== 'enabled'
-  const monitor = reception(db, session, production || printConfigured, releaseLocked)
+  const monitor = reception(db, session, production || printConfigured, releaseLocked, secure)
   const clients = new Set()
   const notify = () => {
     for (const tick of clients) tick()
@@ -45,6 +46,7 @@ export function createApp({
     version: cfg.version,
     accepting: monitor.snapshot(cfg, now()).accepting,
     releaseLocked,
+    preordering: !releaseLocked && !cfg.schedule.paused,
     phone: cfg.site.restaurant.phone,
   })
   const adminConfig = () => ({ ...config(db), smtpConfigured, printConfigured })
@@ -173,7 +175,7 @@ export function createApp({
       if (!session.loggedIn(req)) return res.end('event: expired\ndata: 1\n\n')
       if (!res.writableNeedDrain) res.write('data: refresh\n\n')
     }
-    const timer = setInterval(tick, 10000)
+    const timer = setInterval(tick, 5000)
     clients.add(tick)
     res.on('close', () => {
       clearInterval(timer)
@@ -187,6 +189,7 @@ export function createApp({
     return {
       ...list(db, req.query.q, instant),
       historyVersion,
+      stationId: monitor.station.identify(req),
       ...monitor.snapshot(config(db), instant),
       expires: session.valid(session.key(req)),
     }
@@ -194,6 +197,15 @@ export function createApp({
   admin.post('/heartbeat', (req, res) => {
     const signal = monitor.dashboard(req, req.body, now())
     res.json({ ...snapshot(req), ...signal })
+  })
+  admin.post('/device', limit(10, 60000), (req, res) => {
+    monitor.station.change(req, res)
+    notify()
+  })
+  admin.get('/alerts', (req, res) => res.json(noticeLog(db)))
+  admin.post('/alerts/test', limit(3, 60000), (req, res) => {
+    check(smtpConfigured, 'SMTP ist noch nicht eingerichtet.', 409)
+    res.json(testNotice(db, req.body, +now()))
   })
   admin.get('/config', (req, res) => res.json(adminConfig()))
   admin.put('/config', (req, res) => {

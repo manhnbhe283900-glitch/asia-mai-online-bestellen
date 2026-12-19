@@ -1,5 +1,6 @@
 import { open, maintain } from './backend/db.js'
 import { createApp } from './backend/app.js'
+import { processOwnerMail } from './backend/owner.js'
 import { processMail } from './backend/email.js'
 process.umask(0o077)
 const {
@@ -28,6 +29,10 @@ cleanup()
 setInterval(cleanup, 60000).unref()
 setInterval(
   () => processMail(db).catch(() => console.error('E-Mail-Warteschlange nicht verfügbar')),
+  1000,
+).unref()
+setInterval(
+  () => processOwnerMail(db).catch(() => console.error('Benachrichtigungen nicht verfügbar')),
   1000,
 ).unref()
 const server = app.listen(Number(PORT), HOST, () => console.log('ASIA MAI · Port ' + PORT))

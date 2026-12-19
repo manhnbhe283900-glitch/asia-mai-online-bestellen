@@ -24,6 +24,11 @@ function requireFreshDB() {
 function recoverQueues(db, has) {
   db.exec('PRAGMA secure_delete = ON; BEGIN IMMEDIATE')
   if (has('sessions')) db.exec('DELETE FROM sessions')
+  if (has('main_device')) db.exec('DELETE FROM main_device')
+  if (has('owner_mail'))
+    db.exec(`UPDATE owner_mail SET state='unknown',error='restored' WHERE state IN ('awaiting','queued','sending');
+  INSERT OR IGNORE INTO owner_mail(order_id,event,state,created,error)
+    SELECT id,'reminder','unknown',0,'restored' FROM sales WHERE status='pending' AND due<>created`)
   if (has('mail_jobs'))
     db.exec("UPDATE mail_jobs SET state='unknown',error='restored' WHERE state IN ('queued','sending')")
   if (has('sales')) db.exec("UPDATE sales SET mail='failed' WHERE mail IN ('queued','sending')")
