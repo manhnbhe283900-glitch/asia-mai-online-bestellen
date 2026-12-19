@@ -65,7 +65,7 @@ export function maintain(db, retention, now = Date.now()) {
   transaction(db, () => {
     db.prepare('DELETE FROM sessions WHERE expires<?').run(now)
     const before = new Date(now - retention * 86400000).toISOString()
-    db.prepare('DELETE FROM sales WHERE due<?').run(before)
+    // Only orphaned test prints expire. Orders are removed manually by an authorized operator.
     db.prepare('DELETE FROM print_jobs WHERE order_id IS NULL AND created<?').run(before)
     db.prepare(
       "UPDATE print_jobs SET status='unknown',error='Rückmeldung fehlt. Druck vor einem Nachdruck prüfen.' WHERE status='claimed' AND claimed<?",

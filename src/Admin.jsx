@@ -178,6 +178,7 @@ function Dashboard({ initial, signOut, alerts }) {
     }
   })
   const lastGood = useRef(0)
+  const historyVersion = useRef(0)
   const ack = useRef(null)
   const announced = useRef(new Set())
   const poll = useRef(null)
@@ -210,6 +211,10 @@ function Dashboard({ initial, signOut, alerts }) {
         )
         if (request.signal.aborted) return
         ack.current = latest.challenge
+        if (historyVersion.current !== latest.historyVersion) {
+          historyVersion.current = latest.historyVersion
+          select((prev) => (prev && ['completed', 'rejected'].includes(prev.order.status) ? null : prev))
+        }
         setData(latest)
         setOffline(false)
         lastGood.current = Date.now()
@@ -615,7 +620,18 @@ function Dashboard({ initial, signOut, alerts }) {
                 </fieldset>
               </form>
             ) : (
-              <Orders data={data} show={show} tab={tab} setTab={setTab} />
+              <Orders
+                key={data.historyVersion}
+                data={data}
+                show={show}
+                tab={tab}
+                setTab={setTab}
+                onCleared={async () => {
+                  setTab('all')
+                  setNotice('Bestellverlauf gelöscht')
+                  await refresh()
+                }}
+              />
             )}
           </div>
         </main>

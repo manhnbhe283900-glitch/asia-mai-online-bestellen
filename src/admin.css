@@ -1655,3 +1655,20 @@ body:has(.admin dialog[open]) {
   white-space: nowrap;
   margin-left: auto;
 }
+.admin .aPurgeConsent {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 15px;
+  font-weight: 600;
+  line-height: 1.55;
+  border-radius: 12px;
+  background: #fff3ef;
+  cursor: pointer;
+}
+.admin .aPurgeConsent input[type='checkbox'] {
+  flex: 0 0 23px;
+  width: 23px;
+  height: 23px;
+  accent-color: var(--red);
+}

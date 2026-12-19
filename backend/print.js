@@ -1,3 +1,4 @@
+import { retired } from './history.js'
 import { held } from './operations.js'
 import { check } from './validate.js'
 import { transaction, config } from './db.js'
@@ -66,6 +67,7 @@ export function result(db, id, body) {
   const status = body.status
   check(['printed', 'failed', 'unknown'].includes(status), 'Druckstatus ungültig.')
   const job = db.prepare('SELECT status FROM print_jobs WHERE id=?').get(id)
+  if (!job && retired(db, 'job', id)) return
   check(job, 'Druckauftrag unbekannt.', 404)
   if (job.status === status || job.status === 'unknown') return
   check(job.status === 'claimed', 'Druckauftrag nicht aktiv.', 409)

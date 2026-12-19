@@ -1,3 +1,4 @@
+import { retired } from './history.js'
 import { late, held } from './operations.js'
 import { config, transaction } from './db.js'
 import { parseOrder, check, Problem } from './validate.js'
@@ -60,6 +61,11 @@ export function placeOrder(db, raw, now, sendMail, reception) {
   const order = parseOrder(raw)
   const hash = digest(JSON.stringify(order))
   return transaction(db, () => {
+    check(
+      !retired(db, 'sale', order.idempotencyKey),
+      'Diese Anfrage wurde bereits verarbeitet. Bitte im Restaurant nachfragen.',
+      409,
+    )
     const prior = db
       .prepare('SELECT digest,response FROM sales WHERE request_key=?')
       .get(order.idempotencyKey)

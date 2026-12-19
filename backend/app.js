@@ -1,3 +1,4 @@
+import { previewHistory, clearHistory } from './history.js'
 import { reception } from './operations.js'
 import express from 'express'
 import helmet from 'helmet'
@@ -161,10 +162,12 @@ export function createApp({
     })
     tick()
   })
+  let historyVersion = 0
   function snapshot(req) {
     const instant = now()
     return {
       ...list(db, req.query.q, instant),
+      historyVersion,
       ...monitor.snapshot(config(db), instant),
       expires: session.valid(session.key(req)),
     }
@@ -210,6 +213,13 @@ export function createApp({
     res.status(201).json(storeMedia(db, photo))
   })
   admin.get('/orders', (req, res) => res.json(snapshot(req)))
+  admin.get('/history', (req, res) => res.json(previewHistory(db)))
+  admin.post('/history/clear', limit(12), (req, res) => {
+    const result = clearHistory(db, req.body)
+    historyVersion++
+    notify()
+    res.json(result)
+  })
   admin.post('/orders/:id/:action', (req, res) => {
     action(db, Number(req.params.id), req.params.action, now(), req.body)
     notify()

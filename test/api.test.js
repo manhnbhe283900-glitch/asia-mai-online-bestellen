@@ -468,20 +468,68 @@ test('a print queue failure rolls back the sale and the staff decision atomicall
   assert.equal((await admin('/orders')).jobs.length, 2)
 })
 
-test('retention is measured from the service date and removes linked jobs', async (t) => {
-  const { db, order, api } = await fixture(t)
+test('maintenance never removes sales or their receipts, including old preorders', async (t) => {
+  const { db, order, api, login } = await fixture(t)
   await api('/orders', order())
   await api('/orders', order({ timing: fixed('2026-12-17T11:30:00.000Z') }))
-  const count = (table) => db.prepare('SELECT count(*) n FROM ' + table).get().n
-  assert.equal(count('sales'), 2)
-  maintain(db, 30, Date.parse('2027-01-16T08:30:00.000Z'))
-  assert.equal(count('sales'), 1)
-  assert.equal(count('print_jobs'), 1)
-  assert.equal(db.prepare('SELECT id FROM sales').get().id, 2)
+  const admin = await login()
+  await admin('/orders/1/complete', {})
+  await admin('/testprint', {})
   maintain(db, 30, Date.parse('2027-01-17T08:30:00.000Z'))
-  assert.equal(count('sales'), 0)
-  assert.equal(count('print_jobs'), 0)
-  assert.equal(count('settings'), 1)
+  assert.equal(db.prepare('SELECT count(*) n FROM sales').get().n, 2)
+  assert.equal(db.prepare('SELECT count(*) n FROM print_jobs').get().n, 2)
+})
+
+test('manual purge is authorized, atomic, permanent and cannot reprint or replay deleted checkouts', async (t) => {
+  const { db, order, api, login, deny, claim, result } = await fixture(t)
+  const admin = await login()
+  const costly = () => order({ items: [item('1', 7)], total: 3430 })
+  const first = order()
+  const second = costly()
+  for (const request of [
+    first,
+    second,
+    costly(),
+    order({ timing: fixed('2026-12-17T11:30:00.000Z') }),
+    order(),
+  ])
+    await api('/orders', request)
+  const job = await claim()
+  await admin('/orders/1/complete', {})
+  const prior = await admin('/history')
+  await admin('/orders/2/reject', {})
+  const preview = await admin('/history')
+  assert.deepEqual([preview.completed, preview.rejected, preview.unfinished], [1, 1, 1])
+  const request = { version: preview.version, confirm: true, permitted: true }
+  await deny('/admin/history')
+  await deny('/admin/history/clear', request)
+  await admin('/history/clear', { ...request, permitted: false }, { ok: [400] })
+  await admin('/history/clear', { ...request, confirm: false }, { ok: [400] })
+  await admin('/history/clear', { ...request, version: prior.version }, { ok: [409] })
+  assert.equal(db.prepare('SELECT count(*) n FROM sales').get().n, 5)
+  assert.equal((await admin('/history/clear', request)).count, 2)
+  assert.deepEqual(
+    db
+      .prepare('SELECT id FROM sales ORDER BY id')
+      .all()
+      .map((r) => r.id),
+    [3, 4, 5],
+  )
+  assert.deepEqual(
+    db
+      .prepare('SELECT order_id FROM print_jobs ORDER BY id')
+      .all()
+      .map((r) => r.order_id),
+    [4, 5],
+  )
+  await admin('/history/clear', request, { ok: [409] })
+  await admin('/orders/1/reprint', {}, { ok: [404] })
+  await result(job.id, 'printed')
+  await api('/orders', first, { ok: [409] })
+  await api('/orders', second, { ok: [409] })
+  assert.equal(db.prepare('SELECT count(*) n FROM print_jobs').get().n, 2)
+  await api('/orders', order())
+  assert.equal(db.prepare('SELECT max(id) n FROM sales').get().n, 6)
 })
 
 test('a paused shop rejects submissions and unknown images cannot enter saved settings', async (t) => {

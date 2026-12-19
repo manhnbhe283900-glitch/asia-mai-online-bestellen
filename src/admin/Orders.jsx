@@ -1,3 +1,4 @@
+import { ClearHistory } from './ClearHistory'
 import { t, language, confirmAction } from './i18n'
 import React, { useEffect, useRef, useState } from 'react'
 import {
@@ -329,7 +330,7 @@ export function OrderDialog({
   )
 }
 
-export function Orders({ data, show, tab, setTab }) {
+export function Orders({ data, show, tab, setTab, onCleared }) {
   const [query, search] = useState('')
   const [history, setHistory] = useState(null)
   const [error, setError] = useState('')
@@ -392,6 +393,7 @@ export function Orders({ data, show, tab, setTab }) {
       <div className="aPanel aOrderPanel">
         <div className="aOrderTools">
           <h2>{t('Bestellverlauf')}</h2>
+          <ClearHistory onCleared={onCleared} />
           <SearchBox value={query} set={search} placeholder={t('Bestellnummer oder Name')} />
         </div>
         <div className="aTabs">
