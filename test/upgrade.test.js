@@ -101,3 +101,64 @@ test('v2 custom installation, upgrade, restart, rollback and re-upgrade keep set
   assert.equal(db.prepare('SELECT count(*) n FROM sales').get().n, 1)
   db.close()
 })
+
+test('locked v3 to v4 migration and rollback preserve service hours, device, menu, and order history', (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'station-upgrade-'))
+  t.after(() => rmSync(folder, { recursive: true, force: true }))
+  const file = join(folder, 'live.sqlite')
+  const seed = open(':memory:')
+  const cfg = config(seed)
+  seed.close()
+  delete cfg.version
+  delete cfg.schedule.special
+  delete cfg.printStation
+  delete cfg.alerts
+  cfg.schedule.delivery[0] = '08:15-10:00'
+  cfg.menu[0].items[0].pickup = 1480
+  let db = new DatabaseSync(file)
+  for (const id of ['001', '002', '003']) db.exec(readFileSync('migrations/' + id + '.sql', 'utf8'))
+  db.exec(`PRAGMA user_version=3;
+  INSERT INTO sales(created,due,status,payload,request_key,digest,response,mail) VALUES ('n','n','completed','{}','test','hash','{}','sent');
+  INSERT INTO print_jobs(id,order_id,status,created,original) VALUES(7,1,'printed','now',1);`)
+  db.prepare('INSERT INTO settings VALUES(1,42,?)').run(JSON.stringify(cfg))
+  db.close()
+  const run = (action, ok = true, lock = 'locked') => {
+    const outcome = spawnSync(process.execPath, ['deploy/debian13/station-schema.js', action], {
+      env: { DB_PATH: file, PRODUCTION_ORDERS: lock, SMTP_FROM: 'orders@example.invalid' },
+      encoding: 'utf8',
+    })
+    assert.equal(outcome.status, ok ? 0 : 1, outcome.stderr)
+  }
+  run('up', false, 'enabled')
+  run('check')
+  run('up')
+  db = open(file)
+  assert.equal(config(db).alerts.recipient, 'orders@example.invalid')
+  assert.deepEqual(config(db).schedule, { ...cfg.schedule, special: [] })
+  db.exec(`INSERT INTO main_device VALUES(1,'id','Theke','digest',123);
+    UPDATE settings SET content=json_set(content,'$.alerts.minutes',52);
+    UPDATE print_jobs SET status='claimed';`)
+  db.close()
+  run('down', false)
+  db = open(file)
+  db.exec("UPDATE print_jobs SET status='printed'")
+  db.close()
+  run('down')
+  db = new DatabaseSync(file)
+  assert.equal(db.prepare('PRAGMA user_version').get().user_version, 3)
+  assert.deepEqual(JSON.parse(db.prepare('SELECT content FROM settings').get().content), cfg)
+  db.close()
+  run('up')
+  db = open(file)
+  assert.equal(config(db).alerts.minutes, 52)
+  assert.equal(db.prepare('SELECT name FROM main_device').get().name, 'Theke')
+  assert.equal(db.prepare('SELECT status FROM print_jobs').get().status, 'printed')
+  assert.equal(db.prepare('SELECT status FROM sales').get().status, 'completed')
+  assert.equal(db.prepare('SELECT count(*) n FROM owner_mail').get().n, 0)
+  db.close()
+  run('down')
+  db = new DatabaseSync(file)
+  db.exec("UPDATE settings SET content=json_set(content,'$.schedule.days',2)")
+  db.close()
+  run('up', false)
+})
