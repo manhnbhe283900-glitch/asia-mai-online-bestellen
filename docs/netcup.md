@@ -62,6 +62,20 @@ Kiểm tra HTTP chuyển HTTPS, www chuyển về tên gốc, trạng thái `rel
 - [Netcup Mail Block](https://www.netcup.com/en/helpcenter/documentation/server/firewall) có thể chặn cả hai chiều. Đối chiếu trong SCP. Trước khi thay chính sách, chuẩn bị quy tắc giữ chặn SMTP vào và cổng 25 ra, chỉ cho kết nối gửi cần thiết qua 465 hoặc 587. Không mở SMTP vào VPS. Bảo toàn SSH và truy cập web. Bộ cài không sửa firewall.
 - Sau khi xác minh máy chủ gửi trong [WCP](https://www.netcup.com/en/helpcenter/documentation/web-hosting/external-mailclients), chạy `bash /srv/asia-mai/current/deploy/debian13/smtp.sh` ở terminal riêng của root. Nhập mật khẩu hộp thư tại lời nhắc ẩn. Script dùng TLS, xác minh chứng chỉ và đăng nhập mà không gửi thư. Khi thành công, lưu vào `/etc/asia-mai/smtp.env` và khởi động lại backend. Cần được phép trước khi gửi thư thử. Xem [hướng dẫn email](smtp.md).
 
+### Thử gửi và nhận thư nội bộ khi đơn vẫn khóa
+
+Sau khi chủ quán đồng ý gửi một thư, chạy lệnh sau bằng quyền root trên VPS có bản triển khai chứa tiện ích [mail-check.sh](../deploy/debian13/mail-check.sh).
+
+```bash
+bash /srv/asia-mai/current/deploy/debian13/mail-check.sh --send-once
+```
+
+Tiện ích kiểm tra backend và khóa đơn trước khi gửi, dùng tài khoản ứng dụng và cấu hình SMTP của systemd. Yêu cầu máy chủ Netcup dạng `mxNNNN.netcup.net`, TLS 465 và cùng hộp thư `info@` của tên miền chính cho tài khoản, người gửi và người nhận. Mỗi lần chạy chỉ gửi một thư nội bộ. Tiện ích không tạo đơn, không gọi máy in, không sửa dữ liệu và không kiểm tra chuyển phát đến nhà cung cấp khác.
+
+- `SMTP ACCEPTED` cho biết máy chủ gửi đã nhận thư. `IMAP INBOX VERIFIED` xác nhận tìm thấy đúng Message-ID trong Inbox qua IMAPS 993. Chỉ tìm mã thư, không tải nội dung hay đánh dấu đã đọc.
+- Nếu chưa có xác nhận, tìm tiêu đề `ASIA MAI - SMTP-Test` kèm mã in trên màn hình trong Inbox và Spam trước khi cân nhắc gửi lại. Lỗi IMAP không chứng minh gửi SMTP thất bại.
+- Kiểm tra dòng cuối `orders LOCKED`. Không gửi mật khẩu, nội dung cấu hình hoặc nhật ký chứa bí mật cho người khác.
+
 ## 5. Backup và phục hồi
 
 Lịch chạy mỗi ngày lúc 03:15 giờ Berlin, có thể lệch tối đa 5 phút và có chạy bù. Bản sao SQLite nhất quán, ảnh tải lên và manifest được đóng gói và mã hóa bằng age. Lịch tự dọn bản do chính dịch vụ tạo sau 14 ngày khi đã có bản mới thành công. Kiểm tra dung lượng `/run` cho dữ liệu tạm. Dữ liệu lớn cần chuyển vùng tạm sang nơi riêng đủ dung lượng.
