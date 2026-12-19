@@ -17,6 +17,7 @@ import {
   ShoppingBag,
   Truck,
   X,
+  Zap,
 } from 'lucide-react'
 import { receiptHTML } from '../receipt'
 import { api } from './api'
@@ -38,19 +39,32 @@ const sent = {
   sent: 'Gesendet',
   queued: 'Versand geplant',
 }
-const timeShort = new Intl.DateTimeFormat('de-DE', {
-  timeZone: 'Europe/Berlin',
-  hour: '2-digit',
-  minute: '2-digit',
-})
+// The stored choice determines the badge, including after the appointment has passed.
 const planned = (o) => o.timing.type !== 'now'
 const mode = (o) => (o.mode === 'delivery' ? t('Lieferung') : t('Abholung'))
-const hour = (o) =>
-  planned(o)
-    ? today(o.dueAt)
-      ? t('Heute, ') + timeShort.format(new Date(o.dueAt))
-      : date(o.dueAt)
-    : t('Sofort')
+
+function OrderTiming({ order }) {
+  const scheduled = planned(order)
+  const Type = scheduled ? CalendarClock : Zap
+  const Mode = order.mode === 'delivery' ? Truck : ShoppingBag
+  return (
+    <span className="aOrderTiming">
+      <strong>
+        <Mode size={15} aria-hidden="true" />
+        {mode(order)}
+      </strong>
+      <span className={'aTimingBadge ' + (scheduled ? 'scheduled' : 'immediate')}>
+        <Type size={15} aria-hidden="true" />
+        {t(scheduled ? 'Vorbestellung' : 'Ab sofort')}
+      </span>
+      <time dateTime={order.dueAt}>
+        {date(order.dueAt)}
+        {language === 'de' && ' Uhr'}
+      </time>
+    </span>
+  )
+}
+
 const getJob = (jobs, id) =>
   jobs.reduce((result, j) => (j.orderId === id && (!result || j.id > result.id) ? j : result), null)
 const tabs = {
@@ -197,7 +211,6 @@ export function OrderDialog({
   return (
     <Dialog
       title={t('Bestellung #') + o.id}
-      subtitle={mode(o) + ' · ' + hour(o)}
       onClose={close}
       actions={
         <>
@@ -277,16 +290,19 @@ export function OrderDialog({
           {t('Bestellt am')} {date(o.createdAt)}
         </span>
       </div>
-      {['pending', 'accepted'].includes(o.status) && (
-        <div className="aBetween">
-          <strong>
-            {mode(o)} · {hour(o)}
+      <div className="aBetween aTimingDetail">
+        <OrderTiming order={o} />
+        {planned(o) && (
+          <strong className={today(o.dueAt) ? 'aSuccess' : 'aWarning'}>
+            {today(o.dueAt) ? t('Heute') : t('Nicht heute!')}
           </strong>
+        )}
+        {['pending', 'accepted'].includes(o.status) && (
           <strong>
             {t('Wartezeit ·')} {o.minutes} {t('Min.')}
           </strong>
-        </div>
-      )}
+        )}
+      </div>
       {o.review && (
         <section className="aWarning aStack" role="alert">
           <strong>
@@ -312,15 +328,6 @@ export function OrderDialog({
           )}
           {job?.status === 'claimed' && <p>{t('Rückmeldung vom Druckdienst abwarten.')}</p>}
         </section>
-      )}
-      {planned(o) && (
-        <div className={today(o.dueAt) ? 'aSuccess' : 'aWarning'}>
-          <strong>
-            {t('Vorbestellung')} · {today(o.dueAt) ? t('Heute') : t('Nicht heute!')} · {mode(o)}{' '}
-            {t('am')} {date(o.dueAt)}
-            {language === 'de' && ' Uhr'}
-          </strong>
-        </div>
       )}
       {o.mode === 'pickup' &&
         o.status === 'pending' &&
@@ -598,7 +605,6 @@ export function Orders({ data, show, tab, setTab, onCleared }) {
               <span>{t('Betrag')}</span>
             </div>
             {visible.slice(0, limit).map((o) => {
-              const Icon = o.mode === 'delivery' ? Truck : ShoppingBag
               const job = getJob(jobs, o.id)
               return (
                 <button
@@ -619,13 +625,7 @@ export function Orders({ data, show, tab, setTab, onCleared }) {
                       </small>
                     )}
                   </span>
-                  <span>
-                    <strong>
-                      <Icon size={15} />
-                      {mode(o)}
-                    </strong>
-                    <small>{hour(o)}</small>
-                  </span>
+                  <OrderTiming order={o} />
                   <Status status={o.status} />
                   <PrintState job={job} />
                   <b>{euro(o.total)}</b>

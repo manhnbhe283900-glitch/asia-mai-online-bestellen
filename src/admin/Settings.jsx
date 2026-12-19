@@ -1,3 +1,4 @@
+import { PrintHistory } from './PrintHistory'
 import { OwnerAlerts } from './Station'
 import { receiptHTML, sample } from '../receipt'
 import { t } from './i18n'
@@ -574,27 +575,7 @@ export function Printers({
           {dirty && <p className="aHint">{t('Bitte zuerst speichern.')}</p>}
         </div>
       </section>
-      <section className="aPanel aStack">
-        <h2>{t('Druckverlauf')}</h2>
-        <p className="aHint">
-          {t(
-            '„Gedruckt“ bestätigt die Übergabe an die Windows-Druckwarteschlange. Bitte den tatsächlichen Ausdruck am Gerät prüfen.',
-          )}
-        </p>
-        {!jobs.length && <p className="aHint">{t('Keine Druckaufträge vorhanden.')}</p>}
-        {jobs.map((j) => (
-          <div className="aBetween aBorderTop" key={j.id}>
-            <div>
-              <strong>{j.orderId ? t('Bestellung #') + j.orderId : t('Testdruck')}</strong>
-              <p className="aHint">
-                {t('Auftrag')} {j.id} · {date(j.createdAt)}
-              </p>
-              {j.error && <p className="aError">{t(j.error)}</p>}
-            </div>
-            <span className={'aTag ' + j.status}>{t(printStates[j.status])}</span>
-          </div>
-        ))}
-      </section>
+      <PrintHistory jobs={jobs} states={printStates} />
     </>
   )
 }
