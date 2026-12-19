@@ -580,3 +580,13 @@
     animation: none;
   }
 }
+.ck-dialog .ck-prices > div:first-child {
+  color: #216044;
+}
+.ck-dialog .ck-prices > div:first-child[aria-current='true'] {
+  border-color: #7ba590;
+  background: #f1f8f2;
+}
+.ck-dialog .ck-prices > div:last-child {
+  color: #a12722;
+}

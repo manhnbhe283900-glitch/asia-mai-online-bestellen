@@ -1,3 +1,4 @@
+import { codes, unknownCode } from '../disclosures'
 import { t, confirmAction } from './i18n'
 import React, { useRef, useState } from 'react'
 import { Check, ChevronDown, ChevronRight, GripVertical, Pencil, Plus, Search } from 'lucide-react'
@@ -86,7 +87,7 @@ function Groups({ groups, update }) {
   )
 }
 
-function EditItem({ menu, location, change, close }) {
+function EditItem({ substances, menu, location, change, close }) {
   const { category, index } = location
   const existing = menu[category].items[index]
   const [item, setItem] = useState(existing || blankItem)
@@ -113,7 +114,11 @@ function EditItem({ menu, location, change, close }) {
       if (!g.name.trim() || names.includes('') || new Set(names).size !== names.length)
         return setError('Bitte jede Gruppe benennen und unterschiedliche Optionen angeben.')
     }
-    const next = { ...item, id, name: item.name.trim() }
+    const invalid = unknownCode(item.allergens, substances)
+    if (invalid)
+      return setError(t('Unbekannte Nummer. Bitte die Liste prüfen.') + ' · ' + invalid.slice(0, 20))
+    const next = { ...item, id, name: item.name.trim(), allergens: codes(item.allergens).join(' ') }
+    if (next.allergens) delete next.legacyAllergens
     change((d) => {
       if (existing && existing.id !== id)
         d.site.picks = d.site.picks.map((p) => (p === existing.id ? id : p))
@@ -183,7 +188,22 @@ function EditItem({ menu, location, change, close }) {
         value={item.description}
         set={set('description')}
       />
-      <Field label={t('Allergene und Zusatzstoffe')} value={item.allergens} set={set('allergens')} />
+      <Field
+        label={t('Allergene und Zusatzstoffe')}
+        placeholder="1 11 12"
+        maxLength={2000}
+        value={item.allergens}
+        set={set('allergens')}
+      />
+      <p className="aHint">
+        {t('Nummern mit Leerzeichen trennen. Leere Felder bedeuten nicht allergenfrei.')}
+      </p>
+      {item.legacyAllergens && (
+        <p className="aWarning">
+          {t('Bisherige Angabe bleibt bis zur Eingabe von Nummern erhalten. Bitte vorher prüfen.')}{' '}
+          {item.legacyAllergens}
+        </p>
+      )}
       <Groups groups={item.groups} update={update} />
     </Dialog>
   )
@@ -237,7 +257,7 @@ function EditCategory({ menu, index, change, close }) {
   )
 }
 
-export function Catalog({ config: { menu }, change }) {
+export function Catalog({ config: { menu, site }, change }) {
   const [query, search] = useState('')
   const [hidden, hide] = useState({})
   const [category, editCategory] = useState(null)
@@ -423,7 +443,15 @@ export function Catalog({ config: { menu }, change }) {
           }}
         />
       )}
-      {item && <EditItem location={item} menu={menu} change={change} close={() => editItem(null)} />}
+      {item && (
+        <EditItem
+          substances={site.substances}
+          location={item}
+          menu={menu}
+          change={change}
+          close={() => editItem(null)}
+        />
+      )}
     </>
   )
 }

@@ -2,6 +2,8 @@ import { InstallDashboard } from './admin/InstallDashboard'
 import { t, language, chooseLanguage, confirmAction, fieldError } from './admin/i18n'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  ClipboardList,
+  Landmark,
   ArrowRight,
   Bell,
   BellOff,
@@ -27,6 +29,7 @@ import {
 import { api } from './admin/api'
 import { useAlerts } from './admin/alerts'
 import { Button, date } from './admin/ui'
+import { Substances, Imprint } from './admin/Legal'
 import { Catalog } from './admin/Catalog'
 import { Library, MediaProvider } from './admin/Media'
 import { OrderDialog, Orders } from './admin/Orders'
@@ -45,6 +48,8 @@ import './admin.css'
 const pages = {
   orders: ['Bestellungen', ReceiptText, Orders],
   catalog: ['Speisekarte', BookOpen, Catalog],
+  substances: ['Allergene & Zusatzstoffe', ClipboardList, Substances],
+  imprint: ['Impressum', Landmark, Imprint],
   images: ['Mediathek', Image, Library],
   website: ['Website', Globe, Website],
   zones: ['Liefergebiete', MapPin, Zones],

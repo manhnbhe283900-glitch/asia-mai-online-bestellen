@@ -1,3 +1,5 @@
+import { defaults, priceName, unitPrice } from './prices'
+import { Disclosure } from './Disclosure'
 import React, { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -272,7 +274,7 @@ function Hero({ shop, start, lunch, areas }) {
   )
 }
 function FoodCard({ item, mode, add }) {
-  const extra = item.groups.some((g) => g.required && g.options.some((o) => o.pickup || o.delivery))
+  const options = defaults(item)
   return (
     <article className={'food-card ' + (item.image ? 'pictured' : 'plain')} data-code={item.id}>
       <div className="dish-body">
@@ -301,6 +303,9 @@ function FoodCard({ item, mode, add }) {
         )}
         <h3>{item.name}</h3>
         <p>{item.description}</p>
+        {options.some(Boolean) && (
+          <p className="default-variant">Vorauswahl · {options.filter(Boolean).join(' · ')}</p>
+        )}
       </div>
       {item.allergens && (
         <details>
@@ -312,11 +317,8 @@ function FoodCard({ item, mode, add }) {
         <div className="prices">
           {['pickup', 'delivery'].map((k) => (
             <div key={k} className={mode === k ? 'focus-price' : ''}>
-              <span>{k === 'pickup' ? 'Abholung' : 'Lieferung'}</span>
-              <strong>
-                {extra ? 'ab ' : ''}
-                {price(item[k])}
-              </strong>
+              <span>{priceName(k)}</span>
+              <strong>{price(unitPrice(item, options, k))}</strong>
             </div>
           ))}
         </div>
@@ -464,7 +466,11 @@ export default function Shop({ shop }) {
         })
         if (!r.ok) throw Error()
         const json = await r.json()
-        if (active) setAvailability(json)
+        if (active) {
+          setAvailability(json)
+          if (legal[location.pathname] && json.version && json.version !== shop.version)
+            location.reload()
+        }
       } catch {
         if (active) setAvailability({ accepting: false, phone: site.restaurant.phone })
       } finally {
@@ -575,20 +581,7 @@ export default function Shop({ shop }) {
       {policy ? (
         <main className="frame policy">
           <h1>{policy[0]}</h1>
-          <p>{site.legal[policy[1]]}</p>
-          {policy[1] === 'allergens' &&
-            shop.menu
-              .flatMap((c) => c.items)
-              .filter((i) => i.allergens)
-              .map((i) => (
-                <p key={i.id}>
-                  <b>
-                    {i.id} · {i.name}
-                  </b>
-                  <br />
-                  {i.allergens}
-                </p>
-              ))}
+          <Disclosure site={site} page={policy[1]} />
         </main>
       ) : (
         <main className="frame">

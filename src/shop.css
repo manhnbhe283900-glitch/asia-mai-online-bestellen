@@ -1240,3 +1240,70 @@ body:has(.shop) {
     gap: 4px;
   }
 }
+.shop .prices > div:first-child,
+.shop .prices > div:first-child strong {
+  color: #216044;
+}
+.shop .prices > div:last-child,
+.shop .prices > div:last-child strong {
+  color: #a12722;
+}
+.shop .prices span {
+  font-weight: 650;
+}
+.shop .prices .focus-price strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+}
+.food-card .default-variant {
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.shop .card-bottom {
+  flex-wrap: wrap;
+}
+.shop .substanceList {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 24px;
+  margin-top: 28px;
+}
+.shop .substanceList li {
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.shop .substanceList b {
+  min-width: 36px;
+  padding: 7px;
+  border-radius: 12px;
+  color: #8f201e;
+  background: #fbe9e4;
+  text-align: center;
+}
+.shop .imprint {
+  line-height: 1.75;
+  white-space: pre-line;
+}
+.shop .imprint h2 {
+  font-size: 19px;
+  color: var(--green);
+  margin: 26px 0 6px;
+}
+.shop .imprint a {
+  color: var(--red);
+  text-decoration: underline;
+}
+@media (max-width: 660px) {
+  .shop .substanceList {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,3 +1,4 @@
+import { receiptHTML, sample } from '../receipt'
 import { t } from './i18n'
 import React from 'react'
 import { Plus, Printer } from 'lucide-react'
@@ -6,9 +7,7 @@ import { ImageChoice } from './Media'
 
 const weekdays = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
 const legal = {
-  impressum: 'Impressum',
   privacy: 'Datenschutzerklärung',
-  allergens: 'Allergene und Zusatzstoffe',
   terms: 'Preise und Bestellbedingungen',
 }
 
@@ -376,7 +375,7 @@ export function Mail({ config, change }) {
       />
       <p className="aHint">
         {t(
-          'Bei ausstehenden Bestellungen bestätigen wir nur den Eingang. Bei automatisch angenommenen Bestellungen bestätigen wir die Annahme. Der Versand setzt eine SMTP-Verbindung voraus.',
+          'Offene Bestellungen erhalten eine Eingangsbestätigung. Nach Annahme oder Ablehnung senden wir die Entscheidung. Automatische Annahmen erhalten nur die Bestätigung.',
         )}
       </p>
     </section>
@@ -393,14 +392,30 @@ export const printStates = {
 export const connected = (device) => device?.online
 
 export function Printers({
-  config: { printer, printConfigured },
+  config: { printer, printConfigured, site },
   change,
   data: { device, jobs },
   testPrint,
   busy,
   dirty,
 }) {
-  const set = (name) => (value) => change((d) => (d.printer[name] = value))
+  const set = (name) => (value) =>
+    change((d) => {
+      d.printer[name] = value
+      if (name === 'width')
+        Object.assign(d.printer, value === 80 ? { left: 23, right: 4 } : { left: 5, right: 5 })
+    })
+  const content = Math.round((printer.width - printer.left - printer.right) * 10) / 10
+  const valid =
+    printer.left != null &&
+    printer.right != null &&
+    content >= 32 &&
+    printer.left >= 0 &&
+    printer.right >= 0
+  const preview = React.useMemo(() => {
+    const now = new Date()
+    return valid ? receiptHTML(sample(now), printer, now, site.restaurant) : ''
+  }, [printer, site.restaurant, valid])
   function select(key, label, values) {
     return (
       <label className="aLabel">
@@ -460,7 +475,47 @@ export function Printers({
           {select('font', t('Schriftart'), ['Arial', 'Verdana', 'Tahoma', 'Courier New'])}
           {select('size', t('Schriftgröße in pt'), [8, 9, 10, 11, 12])}
         </div>
+        <div className="aBoth">
+          {['left', 'right'].map((key) => (
+            <Field
+              key={key}
+              type="number"
+              step="0.1"
+              min="0"
+              max="48"
+              required
+              label={t(key === 'left' ? 'Linker Rand (mm)' : 'Rechter Rand (mm)')}
+              value={printer[key]}
+              set={(v) => set(key)(v === '' ? null : Number(v))}
+            />
+          ))}
+        </div>
+        <p className={valid ? 'aHint' : 'aWarning'}>
+          {valid ? (
+            <>
+              <strong>
+                {t('Inhaltsbreite')} · {content} mm
+              </strong>{' '}
+              · {t('Ab Papierkante gemessen. Der Treiberrand wird nicht addiert.')}
+            </>
+          ) : (
+            t('Mindestens 32 mm Druckbreite erforderlich.')
+          )}
+        </p>
+        {device?.ready && device.geometry && !dirty && (
+          <p className="aHint">
+            {t('Treiber · Papier / Start / Druckbreite')} · {device.geometry.join(' / ')} mm
+          </p>
+        )}
         <Toggle label={t('Kompaktes Layout')} value={printer.compact} set={set('compact')} />
+        {valid && (
+          <details className="aPaperPreview">
+            <summary>
+              {t('Bonvorschau')} · {printer.width} mm
+            </summary>
+            <iframe title={t('Bon')} className="aReceipt" sandbox="" srcDoc={preview} />
+          </details>
+        )}
         <div className="aInline">
           <Button icon={Printer} disabled={busy || dirty || !printConfigured} onClick={testPrint}>
             {t('Testdruck')}

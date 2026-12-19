@@ -1,0 +1,97 @@
+"""New settings and prices on a local server with disposable credentials."""
+import os, shutil, secrets, tempfile
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+from admin_e2e import login, navigate, press, save, fits
+import e2e
+
+e2e.PORT=3152
+e2e.ORIGIN=f'http://127.0.0.1:{e2e.PORT}'
+with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
+    password=secrets.token_urlsafe(24)
+    env=e2e.test_environment(Path(tmp),password)
+    with e2e.local_server(env):
+        browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or shutil.which("chromium"))
+        page=browser.new_page(viewport={"width":1366,"height":864})
+        errors=[]
+        page.on("pageerror",lambda e: errors.append(str(e)))
+        page.set_default_timeout(7000)
+        login(page,password)
+        navigate(page,"Speisekarte")
+        press(page,"Artikel 1 bearbeiten")
+        field=page.get_by_label("Allergene und Zusatzstoffe",exact=True)
+        field.fill("999")
+        press(page,"Übernehmen")
+        expect(page.locator("dialog .aError").last).to_contain_text('999')
+        field.fill("1   11  12 11")
+        press(page,"Übernehmen")
+        save(page)
+        navigate(page,"Allergene & Zusatzstoffe")
+        row=page.locator('.aCodeRow').nth(11)
+        expect(row).to_contain_text('In Verwendung')
+        expect(row.get_by_role('button',name='Eintrag löschen')).to_have_count(0)
+        row.get_by_role('button',name='Bearbeiten').click()
+        row.locator("input").fill("Sojabohnen")
+        save(page)
+        press(page,"Eintrag hinzufügen")
+        page.get_by_label("Nummer",exact=True).fill("33")
+        page.get_by_label("Bezeichnung auf Deutsch",exact=True).fill("Probe")
+        save(page)
+        press(page,'Tiếng Việt')
+        expect(page.locator('h1')).to_have_text('Dị ứng và phụ gia')
+        for w in [390,320,1366]:
+            page.set_viewport_size({"width":w,"height":844})
+            fits(page)
+        press(page,'Deutsch')
+        navigate(page,"Impressum")
+        page.get_by_label("Vor- und Nachname des Inhabers").fill("Tester & Testerin")
+        save(page)
+        navigate(page,"Bon-Drucker")
+        expect(page.get_by_label("Linker Rand (mm)")).to_have_value('23')
+        expect(page.get_by_label("Rechter Rand (mm)")).to_have_value('4')
+        page.locator('.aPaperPreview summary').click()
+        bon=page.frame_locator('.aPaperPreview iframe').locator('.receipt')
+        expect(bon).to_contain_text('Testdruck')
+        dims=bon.evaluate('e=>[e.offsetLeft,e.offsetWidth,e.scrollWidth]')
+        assert abs(dims[0]-87)<2 and abs(dims[1]-200)<2 and dims[1]==dims[2],dims
+        page.get_by_label("Linker Rand (mm)").fill('21')
+        expect(page.locator('.aHint strong')).to_contain_text('55 mm')
+        page.get_by_label("Linker Rand (mm)").fill('23')
+        save(page)
+        navigate(page,"Bestelleinstellungen")
+        page.get_by_label("Automatisch annehmen bis einschließlich").fill("33,21")
+        save(page)
+        assert page.request.get(e2e.ORIGIN+"/api/admin/config").json()["threshold"]==3321
+        e2e.ready(pw,env,password)
+        print('PASS German/Vietnamese, code editor, protected code, imprint, threshold, 23+53+4 preview')
+        shop=e2e.customer_page(browser,390,844,errors)
+        shop.goto(e2e.ORIGIN+'/impressum')
+        expect(shop.locator('.imprint')).to_contain_text('Tester & Testerin')
+        shop.goto(e2e.ORIGIN+'/allergene')
+        expect(shop.locator('.substanceList li')).to_have_count(19)
+        fits(shop)
+        shop.goto(e2e.ORIGIN)
+        shop.locator('.menu-search input').fill('1')
+        card=shop.locator('.food-card[data-code="1"]')
+        card.locator('summary').click()
+        expect(card.locator('details p')).to_have_text('Mit Farbstoff, Sojabohnen, Erdnüsse')
+        shop.locator(".choose-pickup:visible").first.click()
+        e2e.contact(shop)
+        e2e.appointment(shop)
+        e2e.press(shop,'Zur Speisekarte')
+        shop.locator('.menu-search input').fill('75')
+        card=shop.locator('.food-card[data-code="75"]')
+        expect(card.locator('.prices span')).to_have_text(['Abholpreis','Lieferpreis'])
+        expect(card.locator('.prices strong')).to_have_text(['8,80 €','10,30 €'])
+        assert len(set(card.locator('.prices strong').evaluate_all('els=>els.map(e=>getComputedStyle(e).color)')))==2
+        for w in (1366,390,320):
+            shop.set_viewport_size({"width":w,"height":824})
+            fits(shop)
+        card.locator('button').first.click()
+        expect(shop.locator('.ck-prices strong')).to_have_text(['8,80 €','10,30 €'])
+        shop.locator('dialog').get_by_label('Mit Garnelen und Gemüse').check()
+        expect(shop.locator('.ck-prices strong')).to_have_text(['13,50 €','15,00 €'])
+        e2e.check_dialog(shop)
+        assert not errors,errors
+        print('PASS public German pages, resolved names, two price colors, default and switched variants, 320 to 1366 px')
+        browser.close()

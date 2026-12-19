@@ -1672,3 +1672,64 @@ body:has(.admin dialog[open]) {
   height: 23px;
   accent-color: var(--red);
 }
+.admin .aPaperPreview summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 12px 0;
+}
+.admin .aPaperPreview iframe {
+  display: block;
+  max-width: 322px;
+  margin: 6px auto;
+  background: #f3f0e9;
+}
+.admin .aCodeRow {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) 215px;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+.admin .aCodeHead {
+  border: none;
+  color: var(--muted);
+  font-size: 14px;
+}
+.admin .aCodeBtns {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.admin .aCodeRow small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 3px;
+}
+.admin .aCodeRow input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 16px;
+}
+.admin .aCodeBtns button {
+  min-width: 44px;
+  min-height: 44px;
+}
+@media (max-width: 730px) {
+  .admin .aCodeRow {
+    grid-template-columns: 62px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .admin .aCodeHead b:last-child {
+    display: none;
+  }
+  .admin .aCodeBtns {
+    grid-column: 1/-1;
+    justify-content: flex-end;
+  }
+}

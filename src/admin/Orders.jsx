@@ -28,7 +28,14 @@ const statuses = {
   rejected: 'Abgelehnt',
   completed: 'Erledigt',
 }
-const sent = { off: 'Versand aus', failed: 'E-Mail-Fehler', sent: 'Gesendet', queued: 'Versand geplant' }
+const sent = {
+  sending: 'Versand läuft',
+  unknown: 'Versand unklar. Postfach prüfen.',
+  off: 'Versand aus',
+  failed: 'E-Mail-Fehler',
+  sent: 'Gesendet',
+  queued: 'Versand geplant',
+}
 const timeShort = new Intl.DateTimeFormat('de-DE', {
   timeZone: 'Europe/Berlin',
   hour: '2-digit',

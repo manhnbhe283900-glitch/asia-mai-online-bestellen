@@ -1,3 +1,4 @@
+import { priceName, defaults, unitPrice } from './prices'
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -371,19 +372,12 @@ function Address({ shop, profile, initialZip, initialMode, lunch, now, submit, h
   )
 }
 
-function unitPrice(item, options, mode) {
-  return item.groups.reduce(
-    (sum, group, index) => sum + (group.options.find((o) => o.name === options[index])?.[mode] || 0),
-    item[mode],
-  )
-}
-
 function Prices({ item, options, mode }) {
   return (
     <div className="ck-prices">
       {['pickup', 'delivery'].map((kind) => (
         <div key={kind} aria-current={mode === kind}>
-          <span>{modeName(kind)}</span>
+          <span>{priceName(kind)}</span>
           <strong>{euro(unitPrice(item, options, kind))}</strong>
         </div>
       ))}
@@ -394,7 +388,7 @@ function Prices({ item, options, mode }) {
 function Dish({ item, existing, profile, schedule, now, submit, changeMode, error }) {
   const { mode } = profile
   const [quantity, setQuantity] = useState(existing?.quantity || 1)
-  const [choices, setChoices] = useState(existing?.options || item.groups.map(() => ''))
+  const [choices, setChoices] = useState(existing?.options || defaults(item))
   const [note, setNote] = useState(existing?.note || '')
   const [timing, setTiming] = useState(profile.timing)
   const mustSelectTime =
@@ -453,7 +447,9 @@ function Dish({ item, existing, profile, schedule, now, submit, changeMode, erro
                     required={group.required}
                     onChange={() =>
                       setChoices(
-                        choices.map((choice, j) => (i === j ? (selected ? '' : option.name) : choice)),
+                        choices.map((choice, j) =>
+                          i === j ? (selected && !group.required ? '' : option.name) : choice,
+                        ),
                       )
                     }
                   />
