@@ -63,7 +63,43 @@ def exercise(browser, options, env, password, label):
     page = browser.new_page(**options, timezone_id='America/Los_Angeles')
     page.set_default_timeout(12000)
     errors, writes = [], []
-    page.on('pageerror', lambda e: errors.append(str(e)))
+    unloading = False
+    stream_cancelled = False
+    heartbeat = e2e.ORIGIN + '/api/admin/heartbeat'
+    heartbeats = []
+
+    def response(r):
+        if r.url == heartbeat:
+            heartbeats.append(r.status)
+            if r.status != 200:
+                errors.append('heartbeat HTTP ' + str(r.status))
+
+    def failed(r):
+        nonlocal stream_cancelled
+        if unloading and r.url == e2e.ORIGIN + '/api/admin/events' and r.failure == 'Load request cancelled':
+            stream_cancelled = True
+        if r.url == heartbeat:
+            errors.append('heartbeat ' + str(r.failure))
+
+    def page_error(error):
+        # Mobile WebKit fires visibilitychange while destroying the old document.
+        # It can reject that document's final fetch before sending any HTTP request.
+        # Accept only this diagnostic between SSE cancellation and navigation commit.
+        if (label == 'iphone-webkit' and unloading and stream_cancelled and
+                str(error).endswith(heartbeat.split('://')[1] + ' due to access control checks.')):
+            print('WebKit cancelled the old document heartbeat during reload')
+            return
+        errors.append(str(error))
+
+    def navigated(frame):
+        nonlocal unloading
+        if frame == page.main_frame:
+            unloading = False
+
+    page.on('pageerror', page_error)
+    page.on('requestfailed', failed)
+    page.on('response', response)
+    page.on('framenavigated', navigated)
     page.on('request', lambda r: writes.append(r.url) if r.method != 'GET' and
             not r.url.endswith(('/heartbeat', '/login')) else None)
 
@@ -145,7 +181,11 @@ def exercise(browser, options, env, password, label):
             expect(entries.locator('.' + state)).to_have_count(1)
         assert snapshot(db) == after_result
         capture(log, 'after-vi')
+        assert heartbeats and set(heartbeats) == {200}
+        heartbeats.clear()
+        unloading = True
         page.reload()
+        assert not unloading
         expect(page.locator('.aLanguage button[lang="vi"]')).to_have_attribute('aria-pressed','true')
         page.locator('.aLanguage button[lang="de"]').click()
         expect(rows).to_have_count(4)
@@ -167,6 +207,7 @@ def exercise(browser, options, env, password, label):
             return response.json()['job']
         assert claim()['id'] == 4 and claim() is None
         expect(entries.locator('.claimed')).to_have_count(1)
+        assert len(heartbeats) >= 2 and set(heartbeats) == {200}, heartbeats
         assert not errors and not writes, (errors, writes)
         print('PASS', label, 'DE/VI, stored timing, status, cancel, concurrent completion, refresh, claim, no replay')
     page.close()
