@@ -11,8 +11,8 @@ Dùng [checklist nâng cấp](final-update.md) và [phiếu hỏi chủ quán](o
 - [ ] Đối chiếu công thức, từng lựa chọn và nhãn nguyên liệu để điền đủ **Allergene und Zusatzstoffe**. Tên thành phần rõ ràng trên giấy chỉ hỗ trợ đối chiếu một phần. Không suy diễn dị ứng hay thuần chay từ ô trống. Xóa thông báo chưa hoàn chỉnh sau khi xác nhận xong.
 - [ ] Duyệt sáu ảnh mẫu gồm 6, 13, 41a, 65, 66, M4 và ba banner. Chủ quán có thể thay qua **Mediathek**. Bốn vị trí gợi ý chọn tại **Website**.
 - [ ] Duyệt chín khu vực đang giao. Xác định PLZ của Maschenhorst, mức trên giấy 27 €. Không mặc định nó là Horst. Xác nhận từng khu vực ngoài bảng in trước khi bật. [Danh sách đủ bốn PLZ](zones.md)
-- [ ] Chốt giờ địa phương, các ngày nghỉ riêng và lịch lễ. Mặc định từ thứ Ba đến Chủ nhật mở 11–21 giờ. Giao từ 12–14 giờ 30 và 17–21 giờ. M1–M6 kèm ba cuốn, dùng thứ Ba đến thứ Bảy từ 11 đến trước 14 giờ 30, trừ ngày lễ Niedersachsen. Ngày lễ tự động chỉ loại trừ suất trưa. Thêm ngày đóng hoàn toàn trong **Betriebsferien & Ruhetage**.
-- [ ] Xác nhận quy ước giờ kết thúc. 14:30 và 21:00 là thời điểm ngừng nhận trong khung tương ứng. SOFORT áp dụng khi đang mở đúng loại dịch vụ. Đơn hẹn có thời gian tối thiểu và bước chọn 15 phút khi lấy, 30 phút khi giao. Mặc định cho đặt trước hết ngày thứ bảy tính từ ngày gửi. Lựa chọn tương đối có tám mức, tính từ chính lúc server nhận đơn cuối cùng, không làm tròn.
+- [ ] Đối chiếu giờ thực tế ở ba cột lấy món, giao hàng và suất trưa. Thử ngày đặc biệt thay lịch tuần, ô trống và ngày lễ Niedersachsen. Ngày lễ tự động chỉ loại trừ suất trưa. Thêm ngày đóng hoàn toàn trong **Betriebsferien & Ruhetage**.
+- [ ] Thử đúng phút cuối của suất trưa Ab sofort và một phút sau. Giỏ hỗn hợp phải hợp lệ cho cả món thường và món trưa. Món thường và đơn hẹn lấy trước mốc kết thúc ca. Đối chiếu bước chọn, thời gian tối thiểu và số ngày đặt trước với cấu hình hiện tại. Thời gian tương đối tính từ chính lúc server nhận đơn cuối cùng.
 
 ## 2. Thông tin pháp lý và dữ liệu
 
@@ -29,7 +29,7 @@ Thực hiện trên môi trường thử, với dữ liệu giả. Ghi giờ, m�
 - [ ] Đăng nhập mới, bật chuông. Chuyển Deutsch và Tiếng Việt, đóng mở lại trang. Xác nhận ngôn ngữ được nhớ và món, tùy chọn, Bon vẫn bằng tiếng Đức.
 - [ ] Đặt lần lượt 40, 50, 35 và 30 €. Kiểm tra 3 đơn chờ, 1 lệnh tự in. Đóng popup, sang cài đặt, thu nhỏ trình duyệt và tắt màn hình. Kiểm tra nghe được chuông từ bếp. Nhận A, từ chối B, nhận C. Badge về 0, chuông dừng, tổng 3 Bon gốc khi chọn một bản.
 - [ ] Thử một ca thật 10–12 giờ không thao tác, khóa màn hình, tắt màn hình và chuyển tab. Kiểm tra trạm vẫn báo tín hiệu, phiên còn hạn, âm thanh và dịch vụ Windows vẫn hoạt động. Mô phỏng trình duyệt ngừng phản hồi để thử chuông Windows dự phòng.
-- [ ] Ngắt Internet máy quầy, giữ mạng riêng trên điện thoại khách. Tại mốc 120 giây, kiểm tra khách thấy số quán, gửi từ trang cũ cũng bị chặn. Thử nối lại sau 5 phút, 30 phút và 2 giờ. Xác minh đơn cũ còn nguyên, Bon trễ cần duyệt riêng, không in lại Bon đã ra giấy.
+- [ ] Đăng ký laptop trong **Quản lý thiết bị**, bật chuông, rồi ngắt mạng tại quầy. Giữ 4G trên điện thoại. Sau 15 giây kiểm tra Dashboard chính offline, Ab sofort bị chặn, đặt trước hợp lệ vẫn được gửi khi đã mở môi trường thử. Kiểm tra 5 thư, 3 Bon và 2 đơn chờ theo [kịch bản nghiệm thu](preorders.md). Nối lại sau 5, 30 và 120 phút. Xác minh đơn cũ còn nguyên, Bon trễ cần duyệt riêng và không phát lại Bon đã ra giấy.
 - [ ] Thử tắt máy in và hết giấy, khởi động lại máy quầy, khởi động lại máy chủ, hết hạn phiên và dừng thủ công. Xác minh các đầu mối báo lại trước khi mở, dừng thủ công vẫn được giữ. Kiểm tra hàng đợi Windows nếu thiết bị không trả tình trạng chính xác.
 - [ ] Xác nhận hosting có ổ bền vững và gói 24/7 không tự ngủ. Kiểm tra sau một đêm ít truy cập và sau reboot máy chủ. Xác nhận có người nhận cảnh báo khi hệ thống mất kết nối.
 

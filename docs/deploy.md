@@ -1,5 +1,7 @@
 # Triển khai ASIA MAI trên máy chủ EU
 
+**VPS đã có bản 003** · Dùng [quy trình nâng cấp tại chỗ lên 004](preorders.md). Khóa máy in và tình trạng thiết bị là điều kiện cho Ab sofort. Đặt trước ngoài giờ vẫn cần backend, SQLite, lịch nhận hợp lệ, tắt khóa production và tắt tạm dừng. Không mở bán trước nghiệm thu.
+
 Máy Debian 13 mới có thể dùng [bộ cài VPS và hướng dẫn Netcup](netcup.md). Với máy đã có dữ liệu, sao lưu và nâng cấp theo quy trình riêng. Bản này khóa nhận đơn ở production cho đến khi cấu hình máy chủ cho phép. Đăng nhập và bật chuông vẫn giữ nguyên khóa.
 
 ## Hạ tầng
@@ -43,7 +45,7 @@ Mẫu gốc trong [`.env.example`](../.env.example). Bảng này áp dụng cho 
 | DB_PATH | `/var/lib/asia-mai/orders.sqlite` |
 | MEDIA_DIR | `/var/lib/asia-mai/media`, mặc định thư mục media cạnh DB_PATH |
 | ADMIN_HASH | Kết quả scrypt từ công cụ tạo mật khẩu. Cookie Admin HttpOnly, SameSite Strict, hết hạn cố định sau 16 giờ |
-| PRINT_TOKEN | Khóa ngẫu nhiên độc lập tối thiểu 32 ký tự. Thiếu khóa hợp lệ sẽ khóa API máy in và tạm dừng nhận đơn production |
+| PRINT_TOKEN | Khóa ngẫu nhiên độc lập tối thiểu 32 ký tự. Thiếu khóa hợp lệ sẽ khóa API máy in và tạm dừng nhận đơn tức thì trên production |
 | ADMIN_PATH | Dấu / và 48 ký tự hex thường ngẫu nhiên, tạo riêng trên máy chủ. /admin trả 404. |
 | RETENTION_DAYS | Chỉ dọn lệnh in thử không gắn đơn. Xóa đơn thủ công. |
 | SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM | Cần cả năm trường cho xác nhận qua email, xem [SMTP](smtp.md) |

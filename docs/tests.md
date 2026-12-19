@@ -1,5 +1,7 @@
 # ASIA MAI · Báo cáo kiểm thử ngày 19.12.2026
 
+> Báo cáo cũ của bản 003. Xem [bản 004, hướng dẫn nâng cấp và kết quả kiểm thử mới](preorders.md). Các trạng thái production bên dưới chỉ phản ánh lần bàn giao cũ.
+
 **Ứng dụng 45d569d · Print Service 2.2.0 x64 · Chưa triển khai lên máy quán.** Tải gói ứng dụng ghim trên GitHub, cài thư viện theo tệp khóa và dựng lại trên Linux với Node 24, SQLite, Python và Chromium. Dùng database riêng, dữ liệu tổng hợp và máy chủ thư thử trên chính máy kiểm thử. Không lấy bản sao dữ liệu thật, không gửi đơn hoặc email ra ngoài, không tác động máy in quán.
 
 ## Đã kiểm thử tự động

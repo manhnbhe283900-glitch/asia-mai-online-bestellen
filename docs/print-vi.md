@@ -1,5 +1,7 @@
 # ASIA MAI · Cài máy in Bon trên Windows
 
+**Đặt trước · SQLite 004** — Máy đã dùng Print Service 2.2.0 tiếp tục dùng bản đó. Khi máy sẵn sàng, các đơn đặt trước còn hạn đã được nhận sẽ in ngay từ hàng đợi, kể cả khi Dashboard đóng. Kiểm tra dòng **VORBESTELLUNG**, ngày, giờ và hình thức nhận. Tách Bon theo ca. Khi quá hạn hoặc chưa rõ đã ra giấy, kiểm tra từng lệnh theo mục 4. [Kịch bản thử tại quán](preorders.md)
+
 Dành cho người cài máy tại quán và nhân viên trực quầy. [Bản tiếng Đức](print.md) · [Đầu ca và xử lý đơn trễ](shift.md) · [Nghiệm thu trên thiết bị thật](launch.md)
 
 ## Nâng cấp tại quán · 2.2.0

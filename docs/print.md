@@ -1,5 +1,7 @@
 # ASIA MAI Bon-Drucker für Windows
 
+**Vorbestellung** · Print Service 2.2.0 bleibt kompatibel. Bereits bestätigte Vorbestellungen werden bei betriebsbereitem Drucker sofort abgeholt, auch bei geschlossenem Dashboard. Datum, Uhrzeit und Abholung oder Lieferung prüfen. Überfällige Aufträge und unklare Druckergebnisse einzeln kontrollieren.
+
 [Hướng dẫn tiếng Việt](print-vi.md)
 
 Die Anwendung in `print-service/` läuft unter dem angemeldeten Windows-Benutzer. Sie benötigt keine offene Bestellseite und keinen Druckdialog. Ein im Hintergrund gestarteter Microsoft Edge setzt die Bonvorlage in eine Schwarz-Weiß-Grafik um. Die Ausgabe erfolgt über die Windows-Druckwarteschlange. Testen Sie das konkrete Gerät und den Treiber vor dem ersten Einsatz.

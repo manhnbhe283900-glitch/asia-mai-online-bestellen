@@ -1,10 +1,12 @@
 # ASIA MAI · Online bestellen
 
+**Cập nhật đặt trước và thiết bị chính · SQLite 004** — [Nâng cấp v3 → v4, cấu hình email, kiểm thử và nghiệm thu tại quán](docs/preorders.md). Gói chạy ứng dụng được ghim ở `246c324`. Trên VPS hiện có, dùng `preorder-update.sh` sau khi khóa nhận đơn. Kiểm tra `releaseLocked` riêng với `accepting` và `preordering`.
+
 Hệ thống đặt món cho ASIA MAI, Glüsinger Str. 22b, 21217 Seevetal. Trang khách và Bon dùng tiếng Đức. Bảng quản trị hỗ trợ Deutsch và Tiếng Việt, ghi nhớ lựa chọn trên thiết bị. Giờ hoạt động tính theo Europe/Berlin. Giá và phụ phí món lưu bằng cent. Khách trả tiền tại quầy hoặc trả tiền mặt khi nhận hàng. Hệ thống không thu phí giao hàng hay phí dịch vụ.
 
 **Tình trạng bàn giao** — Đã kiểm thử trên máy Cloud với cơ sở dữ liệu tách biệt. Cần duyệt dữ liệu, nội dung pháp lý và thử máy in Windows trước khi nhận đơn thật. [Danh sách kiểm tra tại quán](docs/launch.md) · [Kết quả kiểm thử](docs/tests.md)
 
-## Cập nhật tháng 12.2026
+## Bản trước · SQLite 003
 
 [Hướng dẫn nâng cấp tại chỗ và quay lại](docs/final-update.md) · [Phiếu xác nhận Impressum và 18 mã](docs/owner-review.md) · [Kiểm thử và giới hạn](docs/tests.md)
 
@@ -23,8 +25,8 @@ Bản production mặc định khóa nhận đơn cho đến khi chủ quán duy
 Mở **đường dẫn Dashboard riêng** trong cửa sổ riêng, đăng nhập, chọn ngôn ngữ ở góc trên bên phải và bật chuông nếu được yêu cầu. Kiểm tra loa và bốn ô trạng thái. Sau đó mở trang khách. Nếu đã mở sẵn, chờ khoảng 12 giây hoặc tải lại. Khi chưa có trạm nhận đơn, trang vẫn cho xem thực đơn và hiển thị số điện thoại quán.
 
 - Đơn chờ xếp theo thứ tự đến. Chuông lặp trong suốt thời gian còn đơn chờ. Mặc định đơn tới 30 € được tự nhận. Mỗi đơn chỉ có một lệnh in gốc sau khi được nhận.
-- Mất tín hiệu quá 120 giây sẽ dừng nhận đơn mới. Có thể chỉnh trong khoảng 30–900 giây. Khi đã phát hiện lỗi thiết bị hoặc hết phiên, hệ thống có thể dừng ngay. Lệnh cũ và đơn quá giờ phải kiểm tra riêng. [Sổ tay trực ca, Windows và xử lý đơn trễ](docs/shift.md)
-- **Khi nâng cấp**, sao lưu database, đóng bản Print Service cũ và nâng cấp cả hai đầu. Giữ nguyên thư mục dữ liệu và nhật ký Windows. Migration 003 được kiểm tra và áp dụng trong trình cập nhật VPS. Chỉ mở bán khi Admin, dịch vụ in và máy in đều sẵn sàng.
+- Vào **Quản lý thiết bị** trên laptop quầy để đăng ký thiết bị chính. Dashboard gửi tín hiệu 5 giây một lần. Quá 15 giây mất phản hồi, hệ thống ngừng nhận đơn tức thì và dùng email cho đơn đặt trước. PrintService có ngưỡng riêng 30–900 giây, mặc định 120. [Sổ tay trực ca, Windows và xử lý đơn trễ](docs/shift.md)
+- **Khi nâng cấp từ SQLite 003**, giữ Print Service 2.2.0, dữ liệu và nhật ký Windows. Trình cập nhật kiểm tra sao lưu, áp dụng migration 004 rồi xác minh cả hai chế độ đặt hàng vẫn khóa. Sau khi chủ quán cho phép mở bán, đặt trước tiếp tục hoạt động khi thiết bị tắt nếu lịch hợp lệ và không tạm dừng thủ công.
 
 ## 1. Chạy trên máy cá nhân
 
@@ -47,7 +49,7 @@ Lệnh khởi tạo tạo riêng tệp `.env` với giá trị băm scrypt cho A
 
 Khi quên hoặc muốn đổi mật khẩu, chạy `npm run password`, nhập 12–256 ký tự, thay riêng dòng `ADMIN_HASH` trong cấu hình bảo mật rồi khởi động lại. Thay đổi này vô hiệu hóa phiên cũ. Không đặt khóa máy in trùng mật khẩu Admin.
 
-Sau khi sửa frontend chạy lại `npm run build`. Thay đổi qua Admin có hiệu lực sau **Speichern** và tải lại trang khách. Khi cấu hình thay đổi trong lúc khách đang đặt, máy chủ sẽ yêu cầu kiểm tra lại đơn nếu phiên bản dữ liệu không còn khớp.
+Sau khi sửa frontend chạy lại `npm run build`. Sau **Speichern**, backend áp dụng ngay. Trang khách đồng bộ khoảng 12 giây một lần hoặc khi lấy lại tiêu điểm. Khi cấu hình thay đổi trong lúc khách đang đặt, máy chủ sẽ yêu cầu kiểm tra lại đơn nếu phiên bản dữ liệu không còn khớp.
 
 ## 2. Bản đồ dự án
 

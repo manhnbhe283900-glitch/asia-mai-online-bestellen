@@ -1,5 +1,7 @@
 # ASIA MAI · Bàn giao ngày 19.12.2026
 
+> Báo cáo cũ của bản 003. Xem [bản 004, hướng dẫn nâng cấp và kết quả kiểm thử mới](preorders.md). Các trạng thái production bên dưới chỉ phản ánh lần bàn giao cũ.
+
 **Chưa cập nhật production. Chưa mở nhận đơn.** Bản ứng dụng `45d569d42ea91a3452ccc165dbc0689add8990e7`, Print Service Windows x64 2.2.0. Các bước dưới đây do chủ quán thực hiện khi đã đồng ý cập nhật. Không cần cài mới VPS, chỉnh DNS hay nhập lại mật khẩu, đường dẫn và khóa in.
 
 ## 1. Trước khi cập nhật

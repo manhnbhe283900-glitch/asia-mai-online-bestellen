@@ -1,5 +1,7 @@
 # ASIA MAI · Bestellbestätigungen per E-Mail
 
+**Benachrichtigungen an das Restaurant** · Unter E-Mail die Empfangsadresse prüfen. Bei der Aktualisierung wird die Absenderadresse als Vorgabe verwendet. Nur das registrierte Hauptgerät kann den Empfang einer neuen Vorbestellung bestätigen. Ohne Empfangsbestätigung erfolgt der Versand spätestens nach Ablauf des 15-Sekunden-Fensters, sofern SMTP verfügbar und die Benachrichtigung aktiviert ist. Die Erinnerung für offene Entscheidungen ist separat einstellbar. Der Standard beträgt 30 Minuten. Bei unklarem Versandstatus zuerst das Postfach prüfen.
+
 Der Shop speichert eine Bestellung vor dem Versand in SQLite. Der Hintergrunddienst arbeitet die Warteschlange unabhängig vom Checkout ab. Ein Fehler beim Versand verändert weder die Bestellung noch den Druckauftrag. Bei einem Versandfehler die Bestellung deshalb **kein zweites Mal erfassen**.
 
 ## SMTP einrichten

@@ -1,5 +1,7 @@
 # Sicherung und Wiederherstellung
 
+**Ab Schema 004** werden bei einer Wiederherstellung Sitzungen und die Registrierung des Hauptgeräts verworfen. Offene Abholzeitvorschläge werden ungültig. Offene E-Mails und Druckaufträge werden zur Kontrolle zurückgehalten. Vor der Freigabe den tatsächlichen Stand prüfen, das Hauptgerät erneut registrieren und offene Vorbestellungen abgleichen. Ein normaler Neustart ist keine Wiederherstellung.
+
 Die Befehle im Projektverzeichnis mit Node.js 24 unter dem lokalen Dienstkonto ausführen. `npm run` liest die Datei `.env`. `DB_PATH` bestimmt die Datenbank (Standard `data/orders.sqlite`). `MEDIA_DIR` bestimmt den Upload-Ordner (Standard `media` neben der Datenbank). Die folgenden Beispiele verwenden eine Linux-Shell.
 
 ## Laufende Sicherung

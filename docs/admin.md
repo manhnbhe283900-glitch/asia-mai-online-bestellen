@@ -1,5 +1,7 @@
 # ASIA MAI · Sổ tay quản lý cửa hàng
 
+**Đơn đặt trước** · [Đăng ký thiết bị quầy, cấu hình email, đổi giờ lấy món, thanh toán và hủy đơn](preorders.md). Khi Dashboard kết nối lại, danh sách và chuông tự đồng bộ.
+
 ## Đầu ca
 
 Đọc [quy trình trực ca, bật chuông, xử lý mất mạng và đơn trễ](shift.md). Các nhãn tiếng Đức bên dưới vẫn có trong chế độ Deutsch. Chọn Tiếng Việt ở góc phải để thao tác bằng tiếng Việt. Đổi ngôn ngữ trong lúc nhập giữ nguyên bản nháp. Nội dung thực đơn, giá, tùy chọn món, ghi chú khách và Bon không bị dịch.
@@ -63,7 +65,7 @@ Khi thấy **Verbindung unterbrochen**, kiểm tra mạng, đợi kết nối l�
 
 - **Bestelleinstellungen → Online-Bestellungen pausieren → Speichern** dừng nhận cả đơn mới lẫn đặt trước. Đơn đã nhận vẫn cần xử lý. Tắt công tắc rồi lưu để mở lại.
 - Mặc định đơn đến **30,00 €** được tự nhận. Sửa ngưỡng tại **Automatisch annehmen bis einschließlich**. Tắt **Kleine Bestellungen automatisch annehmen** để duyệt tất cả. **Vorbestellungen** cho chỉnh thời gian tối thiểu, bước thời gian và số ngày đặt trước.
-- **Öffnungszeiten → Wochenplan** dùng giờ Đức. Nhập hai ca như `12:00-14:30,17:00-21:00` hoặc để trống nếu nghỉ. **Feiertage** tắt suất trưa. Muốn đóng cả ngày, thêm ngày vào **Betriebsferien & Ruhetage**.
+- **Öffnungszeiten → Wochenplan** dùng giờ Đức. Nhập hai ca như `12:00-14:30,17:00-21:00` hoặc để trống nếu nghỉ. **Feiertage** tắt suất trưa. **Sondertag hinzufügen** thêm ngày đặc biệt ưu tiên trên lịch tuần. Điền cả ba cột muốn áp dụng ngày đó. Ô trống nghĩa là nghỉ dịch vụ đó. Muốn đóng cả ngày, thêm ngày vào **Betriebsferien & Ruhetage**.
 - **Liefergebiete** → mở PLZ hoặc chọn **Neue PLZ**. Thêm khu vực, nhập **Mindestbestellwert** [đã xác minh](zones.md), bật **Gebiet aktiv** và **PLZ aktiv** rồi lưu. Đây là mức đơn tối thiểu. Không cộng phí giao hàng.
 
 ## In Bon và xử lý sự cố
