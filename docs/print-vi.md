@@ -2,12 +2,25 @@
 
 Dành cho người cài máy tại quán và nhân viên trực quầy. [Bản tiếng Đức](print.md) · [Đầu ca và xử lý đơn trễ](shift.md) · [Nghiệm thu trên thiết bị thật](launch.md)
 
-**Chưa nghiệm thu máy in vật lý.** Phần mềm đã được thử với máy in mô phỏng. Trước khi mở bán, cần thấy Bon thật ra giấy đúng khổ, đúng số bản, đủ chữ và không in lại sau khi khởi động lại.
+## Nâng cấp tại quán · 2.2.0
+
+Chủ quán đã in được với phiên bản trước qua Bluetooth. Bản mới phải đo lại trên Epson TM-m30III. Không chạy cài đặt mới từ đầu.
+
+1. Khi vẫn khóa đơn, kiểm tra Dashboard, Lịch sử in và hàng đợi Windows. Chờ hết lệnh đang chạy. Gặp lệnh chưa rõ kết quả thì đối chiếu Bon trên bàn trước. Không xóa hay phát lại cả hàng đợi.
+2. Trong ASIA MAI Print bấm **Dừng**, đợi báo đã dừng rồi **Đóng**. Giữ nguyên driver APD 6, giấy cuộn **80 mm** và một bản. Dùng đúng tài khoản Windows đã cài bản cũ.
+3. Nhấn Win+R, mở `%LOCALAPPDATA%\AsiaMaiPrint`. Khi dịch vụ đã dừng, sao chép cả thư mục sang chỗ riêng có bảo vệ. Giữ cả config.dat, các tệp queue và journal. Ghi lại trạng thái tự chạy. Không gửi hay lưu dữ liệu này trên USB công cộng.
+4. Chủ quán duyệt nâng cấp VPS trước. Sau khi xác minh phiên bản mới và khóa đơn, chạy **ASIA-MAI-Print-Setup-x64.exe** ngay trên bản hiện có. Không gỡ bản cũ, không đổi máy in hay nhập khóa. Bấm **Chạy**. Nếu không thấy cấu hình cũ, dừng lại kiểm tra tài khoản. Bản mới yêu cầu giao thức 3 để tránh in sai lề. Dịch vụ chỉ tự chạy sau đăng nhập nếu trước đó đã bật.
+5. Tải lại Dashboard, vào Máy in Bon. Kiểm tra trái **23**, phải **4**, rộng dự kiến **53 mm**. Lưu nếu sửa, xem trước và bấm **In thử** đúng một lần. Đo từ mép trái giấy tới mực đầu tiên, phải vượt vùng lỗi 20 mm. Kiểm tra bên phải, tổng tiền và đường cắt. Không giảm lề để bù driver khi chưa đo. Nếu máy mới hoạt động tốt, thay lề và in thử ngay trong Dashboard.
+6. Driver có thể báo vùng in hẹp hơn giấy. Vùng thực tế là giao của khoảng đã đặt và vùng driver, làm tròn vào trong từng điểm in. Nếu APD chỉ báo khổ ảo, cần đo giấy thật. Đối chiếu 3 giá trị trong Dashboard. Nếu máy chưa sẵn sàng hãy kiểm tra tên máy, hàng đợi, Work Offline, nắp, kẹt giấy, Bluetooth, giấy 80 mm và Windows Testseite. Trạng thái driver không đảm bảo giấy thực sự ra. Đừng bấm in lại khi chưa kiểm tra.
+7. Mở `%LOCALAPPDATA%\AsiaMaiPrint\timing.log` để xem thời gian tính bằng mili giây. pollMs là khoảng cách hai vòng, queueMs từ lúc tạo tới lúc máy chủ nhận yêu cầu lấy Bon, composeMs dựng HTML, claimMs thời gian nhận lệnh qua mạng, edgeMs khởi động trình duyệt khi cần, renderMs dựng ảnh, windowsMs từ StartDoc đến EndDoc, cycleMs cả vòng máy trạm. Các số có phần trùng nhau. Dùng đồng hồ bấm giờ đo từ nhấn In thử đến lúc giấy bắt đầu chạy. Mục tiêu 2–5 giây cần đo trực tiếp.
+8. Nếu cần quay lại, dừng và đóng bản mới, xác minh không còn lệnh đang chạy. Dùng bộ cài cũ đã lưu với cùng tài khoản sau khi chủ quán khôi phục đúng backend. Không chép đè journal mới bằng journal cũ. Bản cũ không tránh vùng đầu in hỏng, không mở bán.
+
+
 
 ## 1. Cài từ USB trên Windows 10 hoặc 11 x64
 
 1. **Chỉ cần chép tệp** `windows\ASIA-MAI-Print-Setup-x64.exe` từ gói bàn giao ra USB. Bộ cài đã kèm Python và các thư viện. Máy quầy cần có Microsoft Edge, driver của máy in và Internet để kết nối với quán. Không mang khóa bí mật trong USB.
-2. Đăng nhập Windows bằng tài khoản nhân viên sẽ dùng mỗi ngày. Cài driver và **in một trang thử từ Windows**. Với máy LAN hoặc Wi-Fi, thêm máy in theo địa chỉ TCP/IP trong Windows. Chọn driver đồ họa của nhà sản xuất, giấy cuộn 58 hoặc 80 mm, chiều dọc, một bản và cắt giấy cuối tài liệu nếu có. Tránh chọn PDF, Fax hoặc Generic/Text Only. Máy chỉ hỗ trợ ESC/POS thô cần bộ chuyển đổi riêng.
+2. Đăng nhập Windows bằng tài khoản nhân viên sẽ dùng mỗi ngày. Cài driver và **in một trang thử từ Windows**. Với máy LAN hoặc Wi-Fi, thêm máy in theo địa chỉ TCP/IP trong Windows. Chọn driver đồ họa của nhà sản xuất, giấy cuộn 80 mm tại quán, chiều dọc, một bản và cắt giấy cuối tài liệu nếu có. Tránh chọn PDF, Fax hoặc Generic/Text Only. Máy chỉ hỗ trợ ESC/POS thô cần bộ chuyển đổi riêng.
 3. Nhấp đúp bộ cài. Giữ chọn **Mở cài đặt máy in** ở trang cuối. Cũng có thể mở **ASIA MAI Print** từ Desktop hay Start sau khi rút USB. Chọn máy in đúng tên. Nếu chưa thấy, bấm **Tải lại** sau khi cài driver.
 4. Nhập địa chỉ HTTPS gốc của quán, không thêm `/admin` hoặc đường dẫn. Dán khóa `PRINT_TOKEN` của đúng máy chủ vào ô thứ ba. Người quản trị lấy khóa từ nơi lưu cấu hình bảo mật. Khóa này khác mật khẩu Admin. Không nối máy in thật với link Cloud preview.
 5. Giữ dấu chọn **Tự chạy khi đăng nhập Windows**, bấm **Lưu và chạy**. Chờ báo đã lưu. Vào **Admin → Máy in Bon**, để tên máy trống để dùng máy vừa chọn hoặc chọn đúng tên. Đặt cùng khổ giấy với driver, chọn một bản, **Lưu → In thử**. Kiểm tra đầu Bon đen chữ trắng, tiếng Đức, dấu €, lề, số bản và cắt giấy. Xác nhận với bếp trước khi mở nhận đơn.
@@ -26,7 +39,7 @@ Bỏ qua toàn bộ mục này nếu đã cài từ USB. Hai cách cài dùng ch
 - Dùng máy Windows 10 hoặc 11 có Microsoft Edge, Python 3.12 hoặc 3.13 bản 64 bit, trình khởi chạy `py` và pip. Kiểm tra bằng `py -3 --version`. Máy cần Internet khi cài và kết nối HTTPS đến website khi hoạt động.
 - Đăng nhập bằng tài khoản Windows nhân viên sẽ dùng mỗi ngày. Chép nguyên thư mục `print-service` từ ZIP vào vị trí cố định mà chỉ nhân viên được phép sửa. Giải nén trước khi chạy. Không xóa hay đổi tên thư mục sau khi bật tự khởi động.
 - Cài driver máy in của nhà sản xuất. Máy USB, LAN hoặc Wi-Fi cần hiện trong **Printers & scanners** và in được trang thử Windows. Chọn máy in đồ họa Windows. Máy chỉ hỗ trợ lệnh ESC/POS thô sẽ cần bộ chuyển đổi riêng. Tránh chọn PDF, Fax hoặc Generic/Text Only.
-- Chọn khổ 58 mm hoặc 80 mm, chiều dọc, giấy cuộn đủ dài và cắt giấy cuối tài liệu nếu máy hỗ trợ. Khổ in hữu dụng tương ứng khoảng 48 mm và 72 mm. Để một bản trong driver để số bản không bị nhân đôi.
+- Tại quán chọn 80 mm, chiều dọc, giấy cuộn đủ dài và cắt giấy cuối tài liệu nếu máy hỗ trợ. Vùng in dự kiến tại quán rộng 53 mm. Để một bản trong driver để số bản không bị nhân đôi.
 - Với máy mạng, thêm máy bằng địa chỉ TCP/IP trong Windows. Nếu cần, sau khi cài thư viện bằng `Einrichten.cmd`, dùng `Netzwerk.cmd` với quyền quản lý máy in, nhập IPv4 nội bộ của máy, chọn driver đã cài, kiểm tra lại rồi nhập `JA`. Chạy lại bước thiết lập sau khi máy in xuất hiện.
 - Lấy địa chỉ HTTPS gốc của hệ thống thử hoặc chính thức và khóa `PRINT_TOKEN` của đúng máy chủ. Người quản trị lấy khóa từ nơi lưu cấu hình bảo mật. Khóa này khác mật khẩu Admin. Không dùng link Cloud preview để nối máy in thật.
 

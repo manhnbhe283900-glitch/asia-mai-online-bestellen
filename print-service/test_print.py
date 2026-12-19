@@ -198,6 +198,32 @@ class SafetyTest(unittest.TestCase):
 
 
 class WindowsAdapterTest(unittest.TestCase):
+    def test_edges_are_absolute_and_driver_status_recovers(self):
+        printer = MagicMock()
+        with patch.dict(sys.modules, {"win32print": printer, "win32crypt": MagicMock()}):
+            import windows_adapter as adapter
+        profile = dict(width=80, left=23, right=4)
+        for offset, available in ((0, 640), (32, 576), (41, 545), (56, 530)):
+            caps = (available, 2000, 203, 203, 640, offset)
+            x, width = adapter.geometry(profile, caps)
+            self.assertEqual(x+offset, 184)
+            self.assertLessEqual((x+width+offset)*25.4/203, 76)
+            self.assertLessEqual(x+width, available)
+            if available >= 576:
+                self.assertEqual(width,423)
+        with self.assertRaises(ValueError):
+            adapter.geometry(profile,(384,2000,203,203,464,40))
+        dc = MagicMock()
+        dc.GetDeviceCaps.side_effect = {8:576,10:3000,88:203,90:203,110:640,112:32}.__getitem__
+        with patch.object(adapter, "win32print",printer), patch.object(adapter,"PrinterDC",return_value=dc):
+            driver = adapter.WindowsPrinter("Test")
+            for flags, problem in [(0x80,"offline"), (0x10,"paper"), (0x400000,"cover"),
+                                   (1,"paused"),(0x200,""),(0x400,""),(0,"")]:
+                printer.GetPrinter.return_value = {"Status":flags, "Attributes":0}
+                self.assertEqual(driver.health(profile)[1],not problem)
+                self.assertEqual(driver.issue,problem)
+            self.assertEqual(driver.geometry,[80.08,23.02,52.93])
+
     def test_driver_preflight_and_copies(self):
         # Use the actual GDI submission path with an in-memory printer DC.
         from PIL import Image
@@ -205,7 +231,7 @@ class WindowsAdapterTest(unittest.TestCase):
         printer.EnumPrinters.return_value = [{"pPrinterName": "Test"}]
         printer.GetPrinter.return_value = {"Status": 0x80, "Attributes": 0}
         dc = MagicMock()
-        dc.GetDeviceCaps.side_effect = {8: 384, 10: 2000, 88: 203, 90: 203}.__getitem__
+        dc.GetDeviceCaps.side_effect = {8: 384, 10: 2000, 88: 203, 90: 203, 110:464, 112:40}.__getitem__
         with patch.dict(sys.modules, {"win32print": printer, "win32crypt": MagicMock()}):
             import windows_adapter as adapter
             context = patch.object(adapter, "PrinterDC", return_value=dc)
@@ -254,6 +280,24 @@ def sample_html(width):
                      importlib.util.find_spec("playwright") and importlib.util.find_spec("PIL")
                      and shutil.which("node"), "Chromium, Playwright, Pillow und Node erforderlich")
 class RasterTest(unittest.TestCase):
+    def test_warm_renderer_and_long_lines(self):
+        from render import render, shutdown
+        html = sample_html(80).replace("Beispiel Test", "ExtremLangerName"*7).replace(
+            "Ohne Zwiebeln, bitte.", "Viel Gemüse! " * 22).replace("Gebratene Nudeln", "LangeNudeln"*12)
+        chromium = os.getenv("CHROMIUM_PATH") or shutil.which("chromium")
+        shutdown()
+        elapsed = []
+        for n in range(4):
+            metrics = {}
+            bitmap = render(html,203,chromium,53,metrics)
+            self.assertLessEqual(abs(bitmap.width - 424), 5)
+            self.assertGreater(bitmap.height, 1600)
+            if n:
+                self.assertEqual(metrics["edgeMs"],0)
+            elapsed.append(metrics)
+        print("Chromium ms",elapsed)
+        shutdown()
+
     def test_render_rolls_and_split_without_loss(self):
         from render import render, sheets
         for width, requested in [(58, 384), (80, 576)]:

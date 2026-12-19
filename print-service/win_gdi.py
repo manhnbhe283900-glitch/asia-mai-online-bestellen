@@ -37,7 +37,8 @@ class PrinterDC:
 
     def GetDeviceCaps(self, index):
         result = self._caps(self.handle, index)
-        self._check(result)
+        if index != 112:  # PHYSICALOFFSETX may legitimately be zero
+            self._check(result)
         return result
 
     def StartDoc(self, title):

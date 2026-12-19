@@ -1,5 +1,8 @@
 """Small durable print consumer. The Windows-specific adapter is injected at startup."""
 import json
+import time
+import http.client
+from urllib.error import HTTPError
 import sqlite3
 import urllib.parse
 import urllib.request
@@ -25,18 +28,37 @@ class Server:
             raise ValueError("Druckschlüssel fehlt oder enthält Leerzeichen.")
         self.url = base_url.rstrip("/") + "/api/print/"
         self.token = token
-        self.opener = urllib.request.build_opener(NoRedirect)
+        self.opener = None
+        self.connection = http.client.HTTPSConnection(parsed.hostname, parsed.port, timeout=12)
+        self.issue = ""
+        self.geometry = None
+        self.metrics = {}
 
     def post(self, path, data):
         request = urllib.request.Request(
             self.url + path, json.dumps(data).encode(), method="POST",
             headers={"Authorization": "Bearer " + self.token, "Content-Type": "application/json"},
         )
-        with self.opener.open(request, timeout=12) as res:
-            return json.loads(res.read(8 * 1024 * 1024))
+        # Keep a TLS session across polls. Never replay a POST automatically.
+        if self.opener is not None:
+            with self.opener.open(request, timeout=12) as res:
+                return json.loads(res.read(8 * 1024 * 1024))
+        try:
+            self.connection.request("POST", request.selector, request.data, request.headers)
+            with self.connection.getresponse() as res:
+                if res.status != 200:
+                    raise HTTPError(self.url + path, res.status, "HTTP error", res.headers, None)
+                raw = res.read(8 * 1024 * 1024 + 1)
+                if len(raw) > 8 * 1024 * 1024:
+                    raise ValueError("Antwort zu groß")
+                return json.loads(raw)
+        except Exception:
+            self.connection.close()
+            raise
 
     def heartbeat(self, printers, selected="", width=None, ready=False):
-        state = self.post("heartbeat", {"printers": printers, "selected": selected,
+        state = self.post("heartbeat", {"protocol": 3, "issue": self.issue, "geometry": self.geometry,
+                                        "printers": printers, "selected": selected,
                                         "width": width, "ready": ready})
         alarm = state.pop("alarm", None)
         if self.alarm and isinstance(alarm, bool):
@@ -44,10 +66,10 @@ class Server:
         return state
 
     def claim(self, printers, status, ready):
-        return self.post("claim", {"printers": printers, "status": status, "ready": ready})["job"]
+        return self.post("claim", {"protocol": 3, "printers": printers, "status": status, "ready": ready})["job"]
 
     def allowed(self, number, printers, status):
-        response = self.post("claim", {"printers": printers, "status": status, "ready": False,
+        response = self.post("claim", {"protocol": 3, "printers": printers, "status": status, "ready": False,
                                        "waitingId": number})
         return response["allowed"] is True
 
@@ -126,6 +148,8 @@ class Worker:
     def __init__(self, journal, server, adapter):
         self.journal, self.server, self.adapter = journal, server, adapter
         self.profile = None
+        self.last_metrics = None
+        self.issue = ""
         self.journal.resume()
 
     def still_held(self, number, status):
@@ -143,13 +167,22 @@ class Worker:
             self.profile = self.server.heartbeat(printers)
         selected, ok = self.adapter.health(self.profile)
         ready = bool(ok and selected in printers)
+        self.issue = getattr(self.adapter, "issue", "") if selected in printers else "missing"
+        self.server.issue = self.issue
+        self.server.geometry = getattr(self.adapter, "geometry", None)
         profile = self.server.heartbeat(printers, selected, self.profile["width"], ready)
+        if isinstance(self.server, Server) and profile.get("protocol") != 3:
+            self.issue = "update"
+            return False
         if profile != self.profile:
+            self.issue = "profile"
             self.profile = profile
             return False
         return ready
 
     def tick(self):
+        started = time.monotonic()
+        self.last_metrics = None
         try:
             printers = self.adapter.printers()
         except Exception:
@@ -160,10 +193,16 @@ class Worker:
         deferred = row is not None
         if row is None:
             if not ready:
-                return "Drucker oder Papier prüfen."
+                return {"format": "Papierformat oder Ränder prüfen.", "offline": "Drucker offline.",
+                        "paused": "Drucker angehalten.", "paper": "Papier fehlt oder Papierstau.",
+                        "cover": "Abdeckung offen.", "missing": "Drucker nicht gefunden.",
+                        "driver": "Druckertreiber prüfen.", "update": "Server aktualisieren.",
+                        "profile": "Druckprofil wird aktualisiert."}.get(self.issue, "Drucker oder Papier prüfen.")
+            claim_start = time.monotonic()
             job = self.server.claim(printers, "Bereit", ready=True)
             if job is None:
                 return "Bereit"
+            claim_ms = round((time.monotonic()-claim_start)*1000)
             self.journal.receive(job)
             row = self.journal.next()
 
@@ -181,7 +220,11 @@ class Worker:
                 return state
             try:
                 # The adapter must not send anything to the printer here.
-                submission = self.adapter.prepare(self.journal.payload(row))
+                payload = self.journal.payload(row)
+                # Revalidate a queued legacy job against today's physical margins.
+                if deferred and self.profile.get("protocol") == 3:
+                    payload["printer"].update(self.profile)
+                submission = self.adapter.prepare(payload)
             except PrinterUnavailable:
                 self.server.heartbeat(printers)
                 if not deferred and not self.still_held(number, state):
@@ -203,6 +246,11 @@ class Worker:
                         self.journal.finish(number, "unknown", "Spoolerfehler. Ausgabe prüfen.")
                     else:
                         self.journal.finish(number, "printed")
+                        self.last_metrics = {
+                            "id": number, "queueMs": payload.get("queueMs"), "composeMs": payload.get("composeMs"),
+                            "claimMs": claim_ms if not deferred else None, "resumed": deferred,
+                            "cycleMs": round((time.monotonic()-started)*1000),
+                            **getattr(self.adapter, "metrics", {})}
             row = self.journal.next()
         self.server.result(number, row["status"], row["message"])
         self.journal.confirm(number)

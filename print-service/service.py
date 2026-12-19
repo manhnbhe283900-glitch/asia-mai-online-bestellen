@@ -7,6 +7,9 @@ import os
 from pathlib import Path
 import sys
 import time
+import logging
+from logging.handlers import RotatingFileHandler
+from render import warm, shutdown
 from urllib.error import HTTPError
 
 import pythoncom
@@ -126,20 +129,38 @@ def run():
         worker = Worker(journal, server, WindowsPrinter(config["printer"]))
         delay = 0
         STOP.unlink(missing_ok=True)
+        log = logging.getLogger("timing")
+        log.setLevel(logging.INFO)
+        log.addHandler(RotatingFileHandler(HOME / "timing.log", maxBytes=256*1024, backupCount=2))
+        try:
+            log.info("Edge startupMs=%d", warm())
+        except Exception:
+            state("Edge-Start fehlgeschlagen. Neuer Versuch vor dem Druck.")
+        last_status, last_write, last_tick = None, 0, time.monotonic()
         while not STOP.exists():
             try:
-                state(worker.tick())
-                delay = 3
+                tick = time.monotonic()
+                poll = round((tick-last_tick)*1000)
+                last_tick = tick
+                message = worker.tick()
+                if message != last_status or tick-last_write >= 15:
+                    state(message)
+                    last_status, last_write = message, tick
+                if worker.last_metrics:
+                    log.info("%s %s", time.strftime("%Y-%m-%dT%H:%M:%S"),
+                             json.dumps(dict(worker.last_metrics, pollMs=poll)))
+                delay = 0.9 if worker.last_metrics else 1.0
             except HTTPError as exc:
                 state(f"Serverfehler {exc.code}. Zugang und Dashboard prüfen.")
                 delay = min(max(delay * 2, 5), 60)
             except Exception as exc:
                 state(f"Verbindung oder Druckdienst prüfen ({type(exc).__name__}).")
                 delay = min(max(delay * 2, 5), 60)
-            for _ in range(delay):
+            for _ in range(round(delay * 10)):
                 if STOP.exists():
                     break
-                time.sleep(1)
+                time.sleep(0.1)
+        shutdown()
         state("Beendet.")
 
 

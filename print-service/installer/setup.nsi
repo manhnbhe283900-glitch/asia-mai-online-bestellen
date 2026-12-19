@@ -8,17 +8,17 @@ Name "ASIA MAI Print Service"
 OutFile "${TARGET_FILE}"
 InstallDir "$LOCALAPPDATA\Programs\AsiaMaiPrint"
 BrandingText "ASIA MAI  ·  Print Service  ·  Windows x64"
-VIProductVersion "2.1.0.0"
+VIProductVersion "2.2.0.0"
 VIAddVersionKey "ProductName" "ASIA MAI Print Service"
 VIAddVersionKey "FileDescription" "ASIA MAI Print Service Setup x64"
-VIAddVersionKey "FileVersion" "2.1.0"
+VIAddVersionKey "FileVersion" "2.2.0"
 VIAddVersionKey "LegalCopyright" "ASIA MAI"
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 !define APPKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\AsiaMaiPrint"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "ASIA MAI  ·  Máy in Bon"
-!define MUI_WELCOMEPAGE_TEXT "Cài Print Service cho tài khoản Windows này. Máy cần có Microsoft Edge và driver máy in.$\r$\n$\r$\nSau khi cài, chọn máy in, nhập website HTTPS và khóa PRINT_TOKEN của quán. Giữ khóa này ở nơi an toàn.$\r$\n$\r$\nBei einem Update zuerst den Druckdienst stoppen. Nach der Installation können Sie im Fenster auf Deutsch wechseln."
+!define MUI_WELCOMEPAGE_TEXT "Cài Print Service cho tài khoản Windows này. Máy cần có Microsoft Edge và driver máy in.$\r$\n$\r$\nNâng cấp tại chỗ: dừng Print Service và đóng cửa sổ cũ trước. Không gỡ bản cũ. Giữ nguyên máy in, khóa, tự khởi động và hàng đợi. Sau khi cài, bấm Chạy.$\r$\n$\r$\nBei einem Update zuerst den Druckdienst stoppen. Nach der Installation können Sie im Fenster auf Deutsch wechseln."
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_RUN
@@ -64,7 +64,7 @@ Section
   CreateShortcut "$SMPROGRAMS\ASIA MAI\Hướng dẫn.lnk" "$INSTDIR\Huong-dan.txt"
   CreateShortcut "$SMPROGRAMS\ASIA MAI\Anleitung.lnk" "$INSTDIR\Anleitung.txt"
   WriteRegStr HKCU "${APPKEY}" "DisplayName" "ASIA MAI Print Service"
-  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "2.1.0"
+  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "2.2.0"
   WriteRegStr HKCU "${APPKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "${APPKEY}" "NoModify" 1
   WriteRegDWORD HKCU "${APPKEY}" "NoRepair" 1

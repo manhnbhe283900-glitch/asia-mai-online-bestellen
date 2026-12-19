@@ -1,5 +1,7 @@
 """Windows-only dependencies. Supports installed GDI printer drivers."""
 import ipaddress
+import math
+import time
 import os
 import subprocess
 from contextlib import contextmanager
@@ -58,25 +60,57 @@ def printer_dc(name):
         dc.DeleteDC()
 
 
+def capabilities(dc):
+    # HORZRES, VERTRES, LOGPIXELSX/Y, PHYSICALWIDTH and PHYSICALOFFSETX.
+    return tuple(dc.GetDeviceCaps(cap) for cap in (8, 10, 88, 90, 110, 112))
+
+
 def preflight(name):
     handle = win32print.OpenPrinter(name)
     try:
         info = win32print.GetPrinter(handle, 2)
-        # Winspool.h: pause, error, deletion, paper, offline, unavailable,
-        # no toner, user intervention, out of memory, door open, server unknown.
-        blocked = 0xff | 0x1000 | 0x40000 | 0xf00000
-        if info["Status"] & blocked or info["Attributes"] & 0x400:  # WORK_OFFLINE
-            raise PrinterUnavailable()
+        flags = info["Status"]
+        if info["Attributes"] & 0x400:
+            raise PrinterUnavailable("offline")
+        # Do not treat printing, warming up, I/O, busy or power save as faults.
+        for mask, reason in ((0x78, "paper"), (0x400000, "cover"), (1, "paused"),
+                             (0x1080, "offline"), (0xb40046, "error")):
+            if flags & mask:
+                raise PrinterUnavailable(reason)
     finally:
         win32print.ClosePrinter(handle)
     with printer_dc(name) as dc:
-        # HORZRES, VERTRES, LOGPIXELSX, LOGPIXELSY
-        return tuple(dc.GetDeviceCaps(cap) for cap in (8, 10, 88, 90))
+        return capabilities(dc)
+
+
+def geometry(profile, caps):
+    available, height, dx, dy, physical, offset = caps
+    roll = profile["width"]
+    unit = dx / 25.4
+    if (roll not in (58, 80) or height < dy or offset < 0 or available <= 0
+            or not roll - 12 <= physical / unit <= roll + 2
+            or offset + available > physical + 1):
+        raise ValueError("format")
+    margin = 5 if roll == 58 else 4
+    left, right = profile.get("left", margin), profile.get("right", margin)
+    if min(left, right) < 0 or roll-left-right < 32:
+        raise ValueError("format")
+    # Never assume that the DC origin is the edge, never scale back to HORZRES.
+    # Some drivers advertise only a virtual printable roll. Keep the requested
+    # clearance on both edges even in that narrower coordinate system.
+    start = max(offset, math.ceil(left * unit))
+    end = min(offset+available, physical-math.ceil(right*unit), math.floor((roll-right)*unit))
+    if end-start < math.floor(32*unit)-1:
+        raise ValueError("format")
+    return start-offset, end-start
 
 
 class WindowsPrinter:
     def __init__(self, fallback):
         self.fallback = fallback
+        self.issue = ""
+        self.geometry = None
+        self.metrics = {}
 
     def printers(self):
         flags = win32print.PRINTER_ENUM_LOCAL | win32print.PRINTER_ENUM_CONNECTIONS
@@ -84,39 +118,45 @@ class WindowsPrinter:
 
     def health(self, profile):
         name = profile.get("name") or self.fallback
+        self.issue, self.geometry = "", None
         try:
-            available, height, dpi_x, dpi_y = preflight(name)
-            width = profile["width"]
-            nominal = 48 if width == 58 else 72
-            ready = nominal - 5 <= available * 25.4 / dpi_x <= width + 2 and height >= dpi_y
-            return name, ready
+            caps = preflight(name)
+            x, width = geometry(profile, caps)
+            self.geometry = [round(v*25.4/caps[2], 2) for v in (caps[4], caps[5]+x, width)]
+            return name, True
+        except PrinterUnavailable as exc:
+            self.issue = str(exc)
+        except ValueError:
+            self.issue = "format"
         except Exception:
-            return name, False
+            self.issue = "driver"
+        return name, False
 
     def prepare(self, job):
         config = job["printer"]
         name = config.get("name") or self.fallback
         if not name or name not in self.printers():
-            raise PrinterUnavailable()
+            raise PrinterUnavailable("missing")
         try:
-            available, height, dpi_x, dpi_y = preflight(name)
+            caps = preflight(name)
+        except PrinterUnavailable:
+            raise
         except Exception as exc:
-            raise PrinterUnavailable() from exc
-        mm = int(config["width"])
+            raise PrinterUnavailable("driver") from exc
+        left, width = geometry(config, caps)
+        _, height, dpi_x, dpi_y, _, _ = caps
         copies = int(config.get("copies", 1))
-        if mm not in (58, 80) or not 1 <= copies <= 3:
+        if not 1 <= copies <= 3:
             raise ValueError("Ungültiges Druckprofil.")
-        # Refuse mismatched paper or PDF drivers before entering the spooler.
-        nominal = 48 if mm == 58 else 72
-        if not nominal - 5 <= available * 25.4 / dpi_x <= mm + 2 or height < dpi_y:
-            raise ValueError("Papierformat im Windows-Treiber prüfen.")
-        width = min(round(nominal * dpi_x / 25.4), available)
-        left = (available - width) // 2
-        image = render(job["html"], dpi_x)
+        self.metrics = {}
+        image = render(job["html"], dpi_x, width_mm=width*25.4/dpi_x, metrics=self.metrics)
         pages = list(sheets(image, width, height, dpi_x, dpi_y))
 
         def submit():
             with printer_dc(name) as dc:
+                if capabilities(dc) != caps:
+                    raise PrinterUnavailable("format")
+                started = time.monotonic()
                 try:
                     dc.StartDoc(f'ASIA MAI #{job["id"]}')
                     for _ in range(copies):
@@ -126,6 +166,7 @@ class WindowsPrinter:
                                                     (left, 0, left + width, page.height))
                             dc.EndPage()
                     dc.EndDoc()
+                    self.metrics["windowsMs"] = round((time.monotonic()-started)*1000)
                 except Exception:
                     try:
                         dc.AbortDoc()
