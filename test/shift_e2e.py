@@ -31,7 +31,7 @@ window.setInterval=()=>0
 def check(page, env, password, pw):
     page.add_init_script(PROBE)
     page.set_default_timeout(9000)
-    page.goto(e2e.ORIGIN + "/admin")
+    page.goto(e2e.ORIGIN + e2e.ADMIN_PATH + "/")
 
     def click(label):
         page.get_by_role("button", name=label, exact=True).first.click()

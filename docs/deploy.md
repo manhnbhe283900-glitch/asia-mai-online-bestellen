@@ -22,7 +22,7 @@ Chọn dịch vụ hỗ trợ Node.js 24, HTTPS, một tiến trình chạy liê
 4. Tạo khóa mới cho từng môi trường bằng `npm run password -- --init` trong một bản giải nén riêng được bảo vệ. Cất mật khẩu Admin vào kho mật khẩu của quán, chuyển hai dòng cấu hình sang secret manager của hosting hoặc `/etc/asia-mai.env` do root quản lý với quyền 0600. Cấu hình vận hành như bên dưới. Giữ tệp chứa bí mật ngoài Git, ZIP, thư mục web và bản sao lưu mã. Tránh lưu giá trị thật trong lệnh shell, log hoặc ticket hỗ trợ.
 5. Trên Linux có systemd, dùng [mẫu service](../deploy/asia-mai.service), điều chỉnh vị trí Node theo `command -v node`. Chép service vào `/etc/systemd/system/`. Chạy `systemctl daemon-reload` và `systemctl enable --now asia-mai` với quyền quản trị máy chủ. Hạ tầng có sẵn trình quản lý tiến trình có thể dùng trực tiếp `npm start` từ thư mục dự án. Cấu hình health check `/api/health`.
 6. Nếu đã có tên miền, tạo bản ghi A đến IPv4 của máy chủ. Chỉ tạo AAAA khi IPv6 hoạt động. Với hosting quản lý, dùng CNAME theo hướng dẫn của nhà cung cấp. Trên VPS, cài Caddy, thay hostname trong [mẫu Caddyfile](../deploy/Caddyfile.example), chạy `caddy validate --config /etc/caddy/Caddyfile` trước khi nạp lại. Chỉ mở cổng web 80 và 443 ra Internet, giữ cổng 3000 nội bộ. Caddy cấp và gia hạn TLS nếu DNS, cổng và quyền cấp chứng chỉ hợp lệ.
-7. Chờ DNS và HTTPS hoạt động. Xác minh `https://<ten-mien>/api/health`, đăng nhập tại `/admin`, kiểm tra cookie Secure, tải ảnh, đơn thử, in và email trên môi trường thử. Không ghi đầy đủ nội dung yêu cầu, cookie, Authorization hay chuỗi tìm kiếm đơn của nhân viên vào log reverse proxy. Sau khi xác minh, dùng database sạch cho quán, không chép lịch sử đơn từ môi trường thử.
+7. Chờ DNS và HTTPS hoạt động. Xác minh `https://<ten-mien>/api/health`, đăng nhập qua [đường dẫn riêng](dashboard.md), kiểm tra cookie Secure, tải ảnh, đơn thử, in và email trên môi trường thử. Không ghi đầy đủ nội dung yêu cầu, cookie, Authorization hay chuỗi tìm kiếm đơn của nhân viên vào log reverse proxy. Sau khi xác minh, dùng database sạch cho quán, không chép lịch sử đơn từ môi trường thử.
 8. Khi nâng cấp, tạm ngừng nhận đơn và xử lý xong lệnh in. Tạo bản sao lưu có kiểm chứng, dừng ứng dụng, đổi phiên bản mã và khởi động lại. Kiểm tra thay đổi lược đồ trước khi quay về mã cũ. Với schema không tương thích, dùng [quy trình khôi phục](backup.md) sang đích mới. Đối chiếu đơn được tạo từ sau bản sao lưu trước khi mở lại.
 
 ## Nối máy quầy sau khi có HTTPS
@@ -44,7 +44,8 @@ Mẫu gốc trong [`.env.example`](../.env.example). Bảng này áp dụng cho 
 | MEDIA_DIR | `/var/lib/asia-mai/media`, mặc định thư mục media cạnh DB_PATH |
 | ADMIN_HASH | Kết quả scrypt từ công cụ tạo mật khẩu. Cookie Admin HttpOnly, SameSite Strict, hết hạn cố định sau 16 giờ |
 | PRINT_TOKEN | Khóa ngẫu nhiên độc lập tối thiểu 32 ký tự. Thiếu khóa hợp lệ sẽ khóa API máy in và tạm dừng nhận đơn production |
-| RETENTION_DAYS | Từ 1 đến 3650, mặc định 30 ngày kể từ ngày giờ nhận món. Chủ quán cần chốt chính sách trước khi bán |
+| ADMIN_PATH | Dấu / và 48 ký tự hex thường ngẫu nhiên, tạo riêng trên máy chủ. /admin trả 404. |
+| RETENTION_DAYS | Chỉ dọn lệnh in thử không gắn đơn. Xóa đơn thủ công. |
 | SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM | Cần cả năm trường cho xác nhận qua email, xem [SMTP](smtp.md) |
 | BACKUP_SHA256 | Chỉ dùng khi khôi phục, so khớp manifest với mã SHA-256 lưu độc lập |
 

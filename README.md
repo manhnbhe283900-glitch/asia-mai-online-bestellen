@@ -14,7 +14,7 @@ Bản production mặc định khóa nhận đơn cho đến khi chủ quán duy
 
 ## Bắt đầu ca và thử bản cập nhật
 
-Mở **/admin** trong cửa sổ riêng, đăng nhập, chọn ngôn ngữ ở góc trên bên phải và bật chuông nếu được yêu cầu. Kiểm tra loa và bốn ô trạng thái. Sau đó mở trang khách. Nếu đã mở sẵn, chờ khoảng 12 giây hoặc tải lại. Khi chưa có trạm nhận đơn, trang vẫn cho xem thực đơn và hiển thị số điện thoại quán.
+Mở **đường dẫn Dashboard riêng** trong cửa sổ riêng, đăng nhập, chọn ngôn ngữ ở góc trên bên phải và bật chuông nếu được yêu cầu. Kiểm tra loa và bốn ô trạng thái. Sau đó mở trang khách. Nếu đã mở sẵn, chờ khoảng 12 giây hoặc tải lại. Khi chưa có trạm nhận đơn, trang vẫn cho xem thực đơn và hiển thị số điện thoại quán.
 
 - Đơn chờ xếp theo thứ tự đến. Chuông lặp trong suốt thời gian còn đơn chờ. Mặc định đơn tới 30 € được tự nhận. Mỗi đơn chỉ có một lệnh in gốc sau khi được nhận.
 - Mất tín hiệu quá 120 giây sẽ dừng nhận đơn mới. Có thể chỉnh trong khoảng 30–900 giây. Khi đã phát hiện lỗi thiết bị hoặc hết phiên, hệ thống có thể dừng ngay. Lệnh cũ và đơn quá giờ phải kiểm tra riêng. [Sổ tay trực ca, Windows và xử lý đơn trễ](docs/shift.md)
@@ -36,7 +36,7 @@ Lệnh khởi tạo tạo riêng tệp `.env` với giá trị băm scrypt cho A
 **Máy thử không có máy in** — Chỉ trên localhost với dữ liệu thử, khi dịch vụ dừng, để trống giá trị `PRINT_TOKEN=` trong tệp cấu hình riêng và chạy với `NODE_ENV=development`. Mở lại Admin và bật chuông. Chế độ này cho phép thử giao diện với Bon xem trước. Không đưa dữ liệu thử sang hệ thống thật. Khi có khóa máy in, máy chủ sẽ chờ Print Service và máy in xác nhận sẵn sàng. Với `NODE_ENV=production` luôn bắt buộc máy in kể cả khi thiếu khóa.
 
 - [Trang đặt món](http://localhost:3000/) hiển thị giá lấy tại quán và giao hàng. Khách có thể xem menu trước khi chọn hình thức nhận món.
-- [Admin](http://localhost:3000/admin) có đường dẫn riêng. Có thể cài thành cửa sổ độc lập qua menu cài ứng dụng của Chrome hoặc Edge trên localhost hoặc HTTPS.
+- [Admin](docs/dashboard.md) có đường dẫn riêng. Với máy phát triển, lấy giá trị `ADMIN_PATH` trong `.env` và ghép vào địa chỉ local, cuối cùng thêm dấu `/`. Có thể cài thành cửa sổ độc lập qua menu cài ứng dụng của Chrome hoặc Edge trên localhost hoặc HTTPS.
 - [Kiểm tra dịch vụ](http://localhost:3000/api/health) trả về `{"ok":true}` khi truy vấn SQLite thành công.
 
 Khi quên hoặc muốn đổi mật khẩu, chạy `npm run password`, nhập 12–256 ký tự, thay riêng dòng `ADMIN_HASH` trong cấu hình bảo mật rồi khởi động lại. Thay đổi này vô hiệu hóa phiên cũ. Không đặt khóa máy in trùng mật khẩu Admin.
@@ -48,7 +48,7 @@ Sau khi sửa frontend chạy lại `npm run build`. Thay đổi qua Admin có h
 | Đường dẫn | Chức năng |
 |---|---|
 | `src/Shop.jsx`, `src/Checkout.jsx` | Trang chủ ba banner, danh mục và tìm kiếm, chọn thời gian, cấu hình món, giỏ hàng và thanh toán |
-| `src/Admin.jsx`, `src/admin/`, `public/admin.webmanifest` | Quản lý đơn, thực đơn, thư viện ảnh, khu vực giao hàng, lịch, email và in |
+| `src/Admin.jsx`, `src/admin/`, `backend/dashboard.js` | Quản lý đơn, thực đơn, thư viện ảnh, khu vực giao hàng, lịch, email và in |
 | `src/times.js`, `src/receipt.js` | Quy tắc giờ Berlin và mẫu Bon nhiệt dùng chung |
 | `server.js`, `backend/` | Express, phân quyền, kiểm tra dữ liệu, tính tiền, hàng đợi email và in |
 | `migrations/`, `seed/` | Lược đồ SQLite, menu, khu vực, nội dung trang, 20 ảnh WebP và 20 ảnh thu nhỏ |

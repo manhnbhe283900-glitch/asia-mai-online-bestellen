@@ -4,7 +4,16 @@ import '@fontsource-variable/dm-sans'
 import './base.css'
 
 const root = createRoot(document.getElementById('root'))
-const admin = /^\/admin\/?$/.test(location.pathname)
+const admin = document.documentElement.dataset.dashboard === 'true'
+if (admin) {
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault()
+    window.maiInstallPrompt = event
+  })
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./worker.js', { scope: './' }).catch(() => {})
+  }
+}
 async function start() {
   try {
     if (admin) {

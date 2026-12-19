@@ -44,7 +44,7 @@ def save(page):
 
 
 def login(page, password):
-    assert page.goto(e2e.ORIGIN + "/admin").ok
+    assert page.goto(e2e.ORIGIN + e2e.ADMIN_PATH + "/").ok
     page.get_by_label("Passwort", exact=True).fill(password)
     press(page, "Anmelden")
     expect(page.get_by_role("heading", name="Bestellungen", exact=True)).to_be_visible()
@@ -160,6 +160,18 @@ def acceptance(page):
     press(page, "Als erledigt markieren")
     expect(page.locator(".aOrder")).to_contain_text("Erledigt")
     print("PASS  Orders · incoming request opens automatically, acceptance, styled manual Bon, completion")
+    press(page, "Verlauf löschen")
+    expect(page.get_by_role("button", name="Endgültig löschen")).to_be_disabled()
+    fits(page)
+    press(page, "Abbrechen")
+    expect(page.locator(".aOrder")).to_have_count(1)
+    press(page, "Verlauf löschen")
+    page.locator(".aPurgeConsent input").check()
+    press(page, "Endgültig löschen")
+    expect(page.locator(".aOrder")).to_have_count(0)
+    assert not page.request.get(e2e.ORIGIN + "/api/admin/orders?q=Testbestellung").json()["orders"]
+    print("PASS  Manual deletion · permission, cancel, confirm, history and search")
+
 
 
 def main():

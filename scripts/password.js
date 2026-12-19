@@ -7,7 +7,13 @@ if (process.argv.includes('--init')) {
   const password = randomBytes(18).toString('base64url')
   writeFileSync(
     '.env',
-    'ADMIN_HASH=' + hashPassword(password) + '\nPRINT_TOKEN=' + randomBytes(32).toString('hex') + '\n',
+    'ADMIN_HASH=' +
+      hashPassword(password) +
+      '\nPRINT_TOKEN=' +
+      randomBytes(32).toString('hex') +
+      '\nADMIN_PATH=/' +
+      randomBytes(24).toString('hex') +
+      '\n',
     { mode: 0o600, flag: 'wx' },
   )
   console.log('Einmalige Anzeige des Admin-Passworts. Bitte sicher ablegen.\n' + password)

@@ -16,7 +16,7 @@
 | Bon-Drucker | Máy in Bon |
 | E-Mail | Email |
 
-Mở `/admin` trên tên miền HTTPS của nhà hàng, nhập mật khẩu và chọn **Anmelden**. Giữ cửa sổ mở, bật chuông **Ton einschalten**, kiểm tra **Zu prüfen** và **Geplant** rồi in thử ở **Bon-Drucker**. Khóa màn hình khi rời quầy và chọn **Abmelden** cuối ca.
+Mở [địa chỉ quản trị riêng](dashboard.md) trên tên miền HTTPS của nhà hàng, nhập mật khẩu và chọn **Anmelden**. Giữ cửa sổ mở, bật chuông **Ton einschalten**, kiểm tra **Zu prüfen** và **Geplant** rồi in thử ở **Bon-Drucker**. Khóa màn hình khi rời quầy và chọn **Abmelden** cuối ca.
 
 **Cách lưu** — Khi sửa món hoặc danh mục, bấm **Übernehmen** để áp dụng vào bản nháp, sau đó **Speichern** ở góc trên bên phải để lưu lên máy chủ. Các thiết lập khác chỉ cần **Speichern**. Đợi **Änderungen gespeichert** trước khi chuyển trang. **Verwerfen** bỏ thay đổi chưa lưu. Thao tác nhận hoặc từ chối đơn có hiệu lực ngay.
 
@@ -73,3 +73,7 @@ Xem [hướng dẫn máy in](print-vi.md) để hủy lệnh còn chờ trên m�
 ## Trang chủ và email
 
 Trong **Website**, đổi logo và liên hệ tại **Restaurant**, sửa ba banner ở **Startseite**, hoàn thiện **Rechtliche Angaben** rồi lưu. Bật **E-Mail → Bestätigung per E-Mail senden** sau khi kỹ thuật viên [cấu hình SMTP](smtp.md) trên máy chủ. Đơn chờ duyệt chỉ có email báo đã nhận yêu cầu. Khi từ chối, hãy liên hệ trực tiếp với khách. **E-Mail-Fehler** là lỗi gửi thư. Kiểm tra đơn trong **Bestellungen** trước khi liên hệ khách để tránh tạo đơn trùng.
+
+## Cài ứng dụng và xóa đơn
+
+Xem [hướng dẫn Windows, iPhone, Android và xóa lịch sử](dashboard.md). Không xóa nếu còn nghĩa vụ lưu chứng từ. Nút xóa áp dụng cho toàn bộ đơn hoàn thành và từ chối, kể cả đơn ngoài bộ lọc.

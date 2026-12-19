@@ -1,3 +1,4 @@
+import { InstallDashboard } from './admin/InstallDashboard'
 import { t, language, chooseLanguage, confirmAction, fieldError } from './admin/i18n'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
@@ -443,6 +444,7 @@ function Dashboard({ initial, signOut, alerts }) {
               <i className={!offline && connected(data.device) ? 'ok' : 'warn'} />
               {!offline && connected(data.device) ? t('Druckdienst online') : t('Druckdienst offline')}
             </div>
+            <InstallDashboard />
             <button type="button" onClick={logout}>
               <LogOut size={18} />
               {t('Abmelden')}
@@ -715,7 +717,6 @@ export default function Admin() {
       onInvalidCapture={fieldError}
       onInputCapture={(e) => e.target.setCustomValidity?.('')}
     >
-      <link rel="manifest" href="/admin.webmanifest" />
       {initial === undefined ? (
         <div className="aLogin">{t('Anmeldung wird geprüft …')}</div>
       ) : initial ? (

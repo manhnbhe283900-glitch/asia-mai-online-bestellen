@@ -19,7 +19,7 @@ Phiên bản này dùng để chủ quán nghiệm thu. Chỉ đưa tên miền 
 - [ ] Bổ sung tên đầy đủ, tư cách pháp nhân, đại diện, email, đăng ký kinh doanh, mã số thuế GTGT, giám sát, giải quyết tranh chấp nếu áp dụng. Kiểm tra Impressum tại `/impressum` và thay văn bản chờ xác nhận.
 - [ ] Rà soát thông tin giá, giao kết, ngoại lệ rút lại đơn, chính sách đổi hoặc hủy, nghĩa vụ thông tin và yêu cầu tiếp cận số áp dụng cho quán. Các nội dung mẫu tại `/bestellbedingungen` cần được đơn vị có chuyên môn kiểm tra.
 - [ ] Xác nhận đơn vị chịu trách nhiệm dữ liệu, cơ sở pháp lý, bên xử lý dữ liệu, vị trí lưu trữ, thời hạn xóa, quyền khách hàng và quy trình tiếp nhận yêu cầu. Hoàn thiện `/datenschutz` và `/allergene`. Thiết lập hợp đồng với hosting và nhà cung cấp thư nếu cần.
-- [ ] Chốt RETENTION_DAYS, quyền truy cập, mã hóa ổ đĩa và bản sao lưu, lịch hủy Bon và xóa dữ liệu cũ. Database mới mặc định xóa đơn sau 30 ngày tính từ giờ nhận món. Đây là cấu hình kỹ thuật, không phải kết luận pháp lý về lưu trữ chứng từ.
+- [ ] Chốt RETENTION_DAYS, quyền truy cập, mã hóa ổ đĩa và bản sao lưu, lịch hủy Bon và xóa dữ liệu cũ. Chỉ xóa đơn thủ công sau khi xác nhận được phép xóa. RETENTION_DAYS chỉ dọn lệnh in thử. Đây là cấu hình kỹ thuật, không phải kết luận pháp lý về lưu trữ chứng từ.
 
 ## 3. Nghiệm thu tại quầy
 

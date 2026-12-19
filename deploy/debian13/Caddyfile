@@ -1,6 +1,12 @@
 # Both host names must point at this host for automatic ACME issuance.
 www.DOMAIN {
-	redir https://DOMAIN{uri} 308
+	@oldAdmin path /admin /admin/ /admin.webmanifest
+	handle @oldAdmin {
+		respond 404
+	}
+	handle {
+		redir https://DOMAIN{uri} 308
+	}
 }
 
 DOMAIN {

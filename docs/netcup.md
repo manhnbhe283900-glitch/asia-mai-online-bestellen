@@ -49,11 +49,11 @@ Kiểm tra bản ghi AAAA trước khi chuyển. Chỉ công bố IPv6 của VPS
 
 ```sh
 bash /srv/asia-mai/current/deploy/debian13/verify.sh https://ten-quan.de
-curl -sSI https://www.ten-quan.de/admin
+curl -sSI https://ten-quan.de/admin  # 404
 systemctl list-timers asia-mai-backup.timer
 ```
 
-Kiểm tra HTTP chuyển HTTPS, www chuyển về tên gốc, trạng thái `releaseLocked=true` và `accepting=false`, cổng Admin, cookie Secure, SSE, chuông và In thử. Kiểm tra lại sau khi reboot có kế hoạch. Không hiển thị trang đăng nhập quản trị qua HTTP. Thiết lập giám sát ngoài VPS cho HTTPS, dung lượng đĩa và lần sao lưu thành công gần nhất.
+Kiểm tra HTTP chuyển HTTPS, www chuyển về tên gốc, đường dẫn /admin cũ trả 404, trạng thái `releaseLocked=true` và `accepting=false`, cổng Admin, cookie Secure, SSE, chuông và In thử. Kiểm tra lại sau khi reboot có kế hoạch. Không hiển thị trang đăng nhập quản trị qua HTTP. Thiết lập giám sát ngoài VPS cho HTTPS, dung lượng đĩa và lần sao lưu thành công gần nhất.
 
 ## 4. Webhosting và SMTP
 
@@ -75,6 +75,12 @@ Tiện ích kiểm tra backend và khóa đơn trước khi gửi, dùng tài kh
 - `SMTP ACCEPTED` cho biết máy chủ gửi đã nhận thư. `IMAP INBOX VERIFIED` xác nhận tìm thấy đúng Message-ID trong Inbox qua IMAPS 993. Chỉ tìm mã thư, không tải nội dung hay đánh dấu đã đọc.
 - Nếu chưa có xác nhận, tìm tiêu đề `ASIA MAI - SMTP-Test` kèm mã in trên màn hình trong Inbox và Spam trước khi cân nhắc gửi lại. Lỗi IMAP không chứng minh gửi SMTP thất bại.
 - Kiểm tra dòng cuối `orders LOCKED`. Không gửi mật khẩu, nội dung cấu hình hoặc nhật ký chứa bí mật cho người khác.
+
+Nếu cần kiểm tra lại một thư đã gửi, dùng `bash /srv/asia-mai/current/deploy/debian13/mail-find.sh XXXXXXXX` với 8 ký tự đầu của mã thư. Công cụ chỉ tra IMAP trong Inbox, thư rác và thùng rác, không gửi lại email.
+
+## Đường dẫn Dashboard riêng
+
+Chạy `bash /srv/asia-mai/current/deploy/debian13/dashboard-url.sh` trong Termius bằng root để xem đường dẫn kín. Không dán đường dẫn, ảnh màn hình chứa đường dẫn hoặc mật khẩu lên GitHub hay chat. Xem [hướng dẫn cài Windows, iPhone và Android](dashboard.md).
 
 ## 5. Backup và phục hồi
 

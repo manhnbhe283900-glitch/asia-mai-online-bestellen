@@ -16,6 +16,7 @@ from playwright.sync_api import expect, sync_playwright
 
 
 ROOT = Path(__file__).resolve().parents[1]
+ADMIN_PATH = "/" + secrets.token_hex(24)
 HOST = "127.0.0.1"
 PORT = 3146
 ORIGIN = f"http://{HOST}:{PORT}"
@@ -32,7 +33,7 @@ def test_environment(directory, password):
         input=password, cwd=ROOT, env=env, text=True,
     ).strip()
     env.update({
-        "NODE_ENV": "test", "HOST": HOST, "PORT": str(PORT),
+        "NODE_ENV": "test", "ADMIN_PATH": ADMIN_PATH, "HOST": HOST, "PORT": str(PORT),
         "PUBLIC_ORIGIN": ORIGIN, "ADMIN_HASH": password_hash, "PRINT_TOKEN": secrets.token_hex(32),
         "DB_PATH": str(directory / "testorders.sqlite"), "MEDIA_DIR": str(directory / "testmedia"),
     })

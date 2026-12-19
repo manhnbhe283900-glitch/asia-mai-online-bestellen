@@ -1,3 +1,4 @@
+import { dashboard } from './dashboard.js'
 import { previewHistory, clearHistory } from './history.js'
 import { reception } from './operations.js'
 import express from 'express'
@@ -17,6 +18,7 @@ import { claim, result } from './print.js'
 export function createApp({
   db,
   adminHash,
+  adminPath = process.env.ADMIN_PATH,
   printToken = '',
   now = () => new Date(),
   limits = true,
@@ -243,6 +245,7 @@ export function createApp({
     res.set('Cache-Control', isPublic ? 'public, max-age=86400' : 'private, no-store')
     res.sendFile(existsSync(seed) ? seed : path.resolve(mediaDir, name))
   })
+  dashboard(app, adminPath)
   app.use(
     express.static('dist', {
       index: false,
@@ -252,9 +255,8 @@ export function createApp({
       },
     }),
   )
-  app.get(
-    ['/', '/admin', '/admin/', '/impressum', '/datenschutz', '/allergene', '/bestellbedingungen'],
-    (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.resolve('dist/index.html')),
+  app.get(['/', '/impressum', '/datenschutz', '/allergene', '/bestellbedingungen'], (req, res) =>
+    res.set('Cache-Control', 'no-cache').sendFile(path.resolve('dist/index.html')),
   )
   app.use((req, res) => res.status(404).json({ error: 'Nicht gefunden.' }))
   app.use((err, req, res, next) => {
