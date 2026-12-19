@@ -93,3 +93,11 @@ Lịch chạy mỗi ngày lúc 03:15 giờ Berlin, có thể lệch tối đa 5 
 ## 6. Duyệt mở bán
 
 Giữ `PRODUCTION_ORDERS=locked` trong `/etc/asia-mai.env`. Đơn từ trình duyệt cũ cũng bị chặn. Thử đơn hoàn chỉnh trên môi trường tách biệt bằng dữ liệu giả. Chỉ sau khi hoàn tất [nghiệm thu tại quán](launch.md) và có xác nhận chủ quán, người quản trị mới được đổi thành `enabled`, khởi động lại backend và gỡ chỉ thị noindex trong Caddy. Vẫn phải đủ điều kiện chuông, máy in, hàng đợi, lịch phục vụ và công tắc của quán. Giữ khóa nếu còn thiếu điều kiện. Khi có sự cố, tạm dừng trong Dashboard hoặc đặt lại khóa trên máy chủ, khởi động lại và xác minh bằng verify.sh.
+
+## Nâng cấp Dashboard riêng trên VPS đang khóa
+
+Tiện ích `deploy/debian13/upgrade-dashboard.sh` chỉ dùng cho bản Netcup 26e31f5 đã cài của nhà hàng. Bản đích 0698c38 chứa Dashboard và tiện ích kiểm tra thư. Không chạy lại install.sh. Không chạy mail-check.sh khi chỉ muốn tìm lại thư.
+
+- Chạy bằng root sau khi kiểm tra mã SHA-256 của tiện ích. Quá trình tải và build chạy tách biệt với dịch vụ đang hoạt động. Chỉ đổi bản chạy sau khi tác vụ sao lưu thành công, giải mã kiểm tra được bản sao và khóa đơn vẫn bật. Giữ nguyên chứng chỉ, Caddy, cơ sở dữ liệu, thư viện ảnh, SMTP, mật khẩu và khóa máy in. Backend khởi động lại trong ít giây.
+- Khi lỗi sau chuyển phiên bản, tiện ích cố gắng quay lại bản ứng dụng và cấu hình trước đó. Không tự phục hồi đè database. Nếu có lỗi, xem tình trạng dịch vụ ngay. Nếu chạy qua systemd-run, kiểm tra `journalctl -u asia-mai-dashboard-upgrade --no-pager -n 25` tại máy. Không gửi log có chứa dữ liệu nhạy cảm.
+- Sau khi thấy `DASHBOARD OK` hoặc `ALREADY UPDATED`, mở riêng link quản trị bằng `bash /srv/asia-mai/current/deploy/debian13/dashboard-url.sh`. Lưu link riêng, không đưa vào chat hay ảnh chụp công khai. Đăng nhập lại và kiểm tra chuông, quyền thông báo, thiết bị in và khóa đơn.
