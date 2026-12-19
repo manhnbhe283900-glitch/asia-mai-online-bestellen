@@ -8,6 +8,8 @@
 |---|---|
 | Bestellungen | Đơn hàng |
 | Speisekarte | Thực đơn |
+| Allergene & Zusatzstoffe | Dị ứng và phụ gia |
+| Impressum | Thông tin pháp lý |
 | Mediathek | Kho ảnh |
 | Website | Trang web |
 | Liefergebiete | Khu vực giao hàng |
@@ -40,6 +42,12 @@ Trong **Website → Startseite → Empfehlungen**, chọn tối đa bốn món t
 - Dùng **+ Kategorie** để thêm nhóm món, **+ Artikel** để thêm món vào nhóm. Xóa nội dung tìm kiếm trước khi kéo thả hoặc dùng mũi tên đổi thứ tự. Xóa danh mục sẽ xóa cả các món trong đó.
 - Trước khi mở bán, đối chiếu [bảng giá và các mục cần xác nhận](menu-check.md), điền **Allergene und Zusatzstoffe**. Chỉ bật **Vegan** khi bếp đã xác nhận cả sốt và các nguyên liệu.
 
+## Mã dị ứng và Impressum
+
+Trong **Dị ứng và phụ gia**, xem bảng 1–18, kiểm tra nhãn với bếp rồi sửa tên, thêm mã hoặc đổi thứ tự. Sửa tên có hiệu lực với tất cả món dùng mã đó. Không đổi nghĩa của mã đã dùng. Vào **Thực đơn**, mở món, nhập các số cách nhau bằng dấu cách, bấm **Xong** rồi **Lưu**. Mã lạ bị chặn, mã lặp tự gộp. Ghi chú dị ứng cũ được giữ tới khi nhập mã thay thế. Không hiểu ô trống là món an toàn cho người dị ứng.
+
+Trong **Thông tin pháp lý**, điền các trường bằng tiếng Đức và kiểm tra trên trang khách sau khi lưu. Xem [phiếu xác nhận của chủ quán và bếp](owner-review.md). Nội dung liên hệ dùng chung với thông tin quán. Sửa email hiển thị không thay đổi đăng nhập SMTP.
+
 ## Xử lý đơn trong Bestellungen
 
 | Trạng thái | Thao tác tại quầy |
@@ -60,7 +68,7 @@ Khi thấy **Verbindung unterbrochen**, kiểm tra mạng, đợi kết nối l�
 
 ## In Bon và xử lý sự cố
 
-Ở **Bon-Drucker**, chọn **Windows-Drucker** hoặc để trống để dùng máy đã chọn tại quầy. Chọn khổ 58 hoặc 80 mm, cỡ chữ, số bản, **Speichern → Testdruck**. Kiểm tra giấy ra thực tế.
+Ở **Bon-Drucker**, chọn **Windows-Drucker** hoặc để trống để dùng máy đã chọn tại quầy. Giữ giấy **80 mm**, lề trái **23 mm**, lề phải **4 mm**, nội dung dự kiến **53 mm**. Chọn cỡ chữ, một bản và **Speichern → Testdruck**. Kiểm tra giấy ra thực tế.
 
 | Druckverlauf | Cách xử lý |
 |---|---|
@@ -72,7 +80,7 @@ Xem [hướng dẫn máy in](print-vi.md) để hủy lệnh còn chờ trên m�
 
 ## Trang chủ và email
 
-Trong **Website**, đổi logo và liên hệ tại **Restaurant**, sửa ba banner ở **Startseite**, hoàn thiện **Rechtliche Angaben** rồi lưu. Bật **E-Mail → Bestätigung per E-Mail senden** sau khi kỹ thuật viên [cấu hình SMTP](smtp.md) trên máy chủ. Đơn chờ duyệt chỉ có email báo đã nhận yêu cầu. Khi từ chối, hãy liên hệ trực tiếp với khách. **E-Mail-Fehler** là lỗi gửi thư. Kiểm tra đơn trong **Bestellungen** trước khi liên hệ khách để tránh tạo đơn trùng.
+Trong **Website**, đổi logo và liên hệ tại **Restaurant**, sửa ba banner ở **Startseite**, hoàn thiện **Rechtliche Angaben** rồi lưu. Bật **E-Mail → Bestätigung per E-Mail senden** sau khi kỹ thuật viên [cấu hình SMTP](smtp.md) trên máy chủ. Đơn tự nhận có một thư xác nhận. Đơn chờ có thư báo tiếp nhận rồi có thư quyết định khi nhân viên nhận hoặc từ chối. Khi kết quả gửi chưa rõ, kiểm tra hộp thư và báo cáo nhà cung cấp trước khi liên hệ khách. **E-Mail-Fehler** là lỗi gửi thư. Kiểm tra đơn trong **Bestellungen** trước khi liên hệ khách để tránh tạo đơn trùng.
 
 ## Cài ứng dụng và xóa đơn
 

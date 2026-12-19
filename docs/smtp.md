@@ -20,21 +20,24 @@ Alle fünf Variablen werden benötigt. Außer auf Port 465 verlangt der Dienst S
 
 ## Versand vor der Freigabe prüfen
 
-`node --test test/email.test.js` testet die Zustände und das Nachrichtenformat lokal mit einer eigenen SQLite-Datenbank im Arbeitsspeicher und simuliertem Mailversand. Dabei gelangen keine Nachrichten an ein externes Postfach.
+Die vorhandene SMTP-Konfiguration bleibt beim Update unverändert. „ASIA MAI“ verwendet die konfigurierte Absenderadresse auch für Antworten. Die Kontaktadresse im Impressum ändert das SMTP-Konto nicht. Die Bestellung, der Druckauftrag bei Annahme und die jeweilige Mailaufgabe werden in einer Transaktion gespeichert. Druck und Versand laufen danach unabhängig voneinander.
 
-Vor dem Livebetrieb mit einer isolierten Testdatenbank, abgetrenntem Produktionsdrucker und einem autorisierten Testpostfach beide Abläufe prüfen.
+| Vorgang | Betreff | Bon |
+|---|---|---|
+| Eingang zur Prüfung | Ihre Bestellung ist eingegangen – ASIA MAI | Nein |
+| Automatische oder manuelle Annahme | Ihre Bestellung wurde bestätigt – ASIA MAI | Sofort nach der Annahme, auch bei Vorbestellung |
+| Ablehnung | Ihre Bestellung konnte leider nicht angenommen werden – ASIA MAI | Nein |
 
-- Bei automatischer Annahme lautet der Betreff „ASIA MAI – Bestellung bestätigt“.
-- Bei ausstehender Prüfung lautet der Betreff „ASIA MAI – Bestellanfrage eingegangen“. Die Nachricht bestätigt ausschließlich den Eingang. Eine spätere Entscheidung in der Verwaltung löst keine weitere E-Mail aus.
+Für eine Bestellung mit Prüfung gibt es erst eine Eingangsbestätigung, dann die Entscheidung. Automatische Annahme erzeugt nur die Bestätigung. Jede Nachricht enthält eine Text- und HTML-Version mit eingebettetem Logo im HTML-Teil. Bei Eingang und Annahme Namen, Gerichte, Varianten, Anmerkungen, Mengen, Preise, Zahlung, Kontakt und die passende Adresse prüfen. Bei Vorbestellungen das gewählte Datum und die Uhrzeit in Berlin prüfen. „Sofort“ enthält keine geschätzte Uhrzeit.
 
-Beide Nachrichten verwenden den beim Absenden gespeicherten Stand. Gericht, Auswahl, Menge, Gesamtbetrag und Zahlungsart prüfen. Interne Bestellnummer, Tracking, Zeitangaben, persönliche Anmerkungen und Adresse gehören nicht in die Nachricht. Auch den Spamordner und die Zustellberichte des Anbieters kontrollieren. Vor Freigabe die Auftragsverarbeitung und die Speicherung von E-Mail-Adressen mit dem Anbieter klären.
+`node --test test/email.test.js` und `python -B test/smtp_e2e.py` verwenden ausschließlich Testdaten. Für die spätere Abnahme eine isolierte Installation, eine getrennte Druckwarteschlange und ein autorisiertes Postfach verwenden. Posteingang, Spam, Antworten und Zustellberichte prüfen. Keine echten Kundendaten benutzen. Die Verarbeitung und Speicherung der Kundendaten mit dem Betreiber klären.
 
 ## Fehler und Wiederholungen
 
-Der Dienst verarbeitet pro Durchlauf bis zu fünf Nachrichten. Nach dem ersten Fehlschlag ist der nächste Versuch nach einer Minute möglich, nach dem zweiten nach fünf Minuten. Nach insgesamt drei Fehlversuchen bleibt der Status `failed`. Ein unterbrochener Versuch bleibt höchstens 15 Minuten reserviert, bevor ein weiterer Durchlauf ihn erneut prüfen kann. `sent` bezeichnet die Annahme durch den SMTP-Server. Eine spätere Zurückweisung am Empfängerpostfach bleibt möglich.
+Der Dienst prüft die Warteschlange jede Sekunde und verarbeitet bis zu zehn Nachrichten pro Durchlauf. Jeder Auftrag ist pro Bestellung und Ereignis eindeutig. Bei einer eindeutig vorübergehenden Ablehnung oder einem bekannten Verbindungsfehler vor der Übergabe folgen höchstens zwei Wiederholungen nach einer bzw. fünf Minuten. Eine bereits fehlgeschlagene Eingangsmeldung wird nach der Entscheidung nicht erneut verschickt. Dauerhafte Fehler wie 5xx führen zu `failed`. Bei einem Abbruch nach DATA ohne Antwort oder bei einem Neustart während des Versands bleibt der Status `unknown`. In diesem Fall gibt es keine automatische Wiederholung.
 
-Bei einem Verbindungsabbruch unmittelbar nach Annahme durch den Mailserver kann eine Wiederholung zu einer zweiten E-Mail führen. Bei fehlender Bestätigung zuerst den Bestellstatus im Dashboard und dann die Zustellberichte beim Anbieter prüfen. Vor einer manuellen Nachricht die Empfängeradresse kontrollieren. Für die technische Diagnose zeigt diese schreibgeschützte Abfrage ausschließlich die Anzahl pro Versandstatus.
+`sent` bestätigt die Annahme durch den SMTP-Server. Die Zustellung im Posteingang muss separat geprüft werden. Bei unklarem Status zuerst die Bestellung, den Zustellbericht und gegebenenfalls das Empfängerpostfach prüfen. Keine neue Bestellung anlegen. Diese Abfrage zeigt nur die Anzahl der Mailaufträge pro Status.
 
 ```sql
-SELECT mail, COUNT(*) AS anzahl FROM sales GROUP BY mail;
+SELECT event, state, COUNT(*) AS anzahl FROM mail_jobs GROUP BY event, state;
 ```

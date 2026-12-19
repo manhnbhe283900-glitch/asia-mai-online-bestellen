@@ -1,5 +1,7 @@
 # ASIA MAI · Trực quầy và phục hồi kết nối
 
+Khi cập nhật lên 2.2.0, dùng [hướng dẫn nâng cấp](final-update.md). Chưa mở bán khi khóa production còn bật. Nhân viên không thể bỏ khóa này bằng công tắc tạm dừng.
+
 ## Đầu ca
 
 1. Bật máy quầy, đăng nhập đúng tài khoản Windows đã cài dịch vụ in. Mở **ASIA MAI Print → Lịch sử in** (hoặc `Status.cmd`), kiểm tra đồng hồ hệ thống, nguồn máy in và giấy. Nếu dịch vụ chưa chạy, bấm **Chạy** (bản mã nguồn dùng `Starten.cmd`). Chỉ chạy một bản cho nhà hàng.
@@ -16,6 +18,8 @@ Phiên quản trị có hạn cố định **16 giờ từ lúc đăng nhập**.
 - **Nhận đơn / Annehmen** tạo đúng một lệnh in gốc. **Từ chối / Ablehnen** yêu cầu xác nhận và không tạo Bon. Đóng cửa sổ, chuyển mục, đổi ngôn ngữ hoặc xử lý một phần không dừng chuông. Nhấn huy hiệu đỏ để quay về đơn đầu.
 - Mặc định đơn **từ 30 € trở xuống** được tự nhận ngay khi lưu. Ngưỡng tính theo tổng tiền backend tính lại, gồm đúng 30 €. Nếu đổi ngưỡng hoặc tắt tự nhận, cấu hình mới chỉ áp dụng cho đơn mới. Đơn đã lưu giữ nguyên trạng thái.
 - Khi chuông dự phòng phát từ Windows, kiểm tra ngay cửa sổ Admin, trạng thái mạng, quyền phát âm và phiên đăng nhập. Chuông cần biết trạng thái từ máy chủ để dừng. Khi mất mạng, khôi phục kết nối và kiểm tra đơn, tránh tự cho rằng đã hết đơn.
+
+Khi đã bật email, đơn tự nhận có thư xác nhận ngay. Đơn cần duyệt có thư báo tiếp nhận và sau đó là thư quyết định khi nhân viên xử lý. Nếu báo lỗi thư, kiểm tra trạng thái đơn trước. Không nhập lại đơn hoặc in lại chỉ vì khách chưa thấy thư.
 
 ## Dấu hiệu mất kết nối
 

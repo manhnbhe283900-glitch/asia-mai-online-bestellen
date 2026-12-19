@@ -4,9 +4,15 @@ Hệ thống đặt món cho ASIA MAI, Glüsinger Str. 22b, 21217 Seevetal. Tran
 
 **Tình trạng bàn giao** — Đã kiểm thử trên máy Cloud với cơ sở dữ liệu tách biệt. Cần duyệt dữ liệu, nội dung pháp lý và thử máy in Windows trước khi nhận đơn thật. [Danh sách kiểm tra tại quán](docs/launch.md) · [Kết quả kiểm thử](docs/tests.md)
 
+## Cập nhật tháng 12.2026
+
+[Hướng dẫn nâng cấp tại chỗ và quay lại](docs/final-update.md) · [Phiếu xác nhận Impressum và 18 mã](docs/owner-review.md) · [Kiểm thử và giới hạn](docs/tests.md)
+
+Dùng bản Print Service 2.2.0 cùng backend mới. Không chạy cài mới trên VPS của quán. Cả hai bước nâng cấp giữ nguyên khóa nhận đơn. Khi bật email, đơn tự nhận có thư xác nhận, đơn phải duyệt có thư tiếp nhận và thư quyết định. Chỉ in Bon khi đã nhận.
+
 ## Máy in tại quầy
 
-Chép riêng [ASIA-MAI-Print-Setup-x64.exe](windows/ASIA-MAI-Print-Setup-x64.exe) ra USB. Kiểm tra [SHA-256](windows/SHA256SUMS.txt) trước khi chạy. Bộ cài chưa ký số. Máy Windows 10/11 x64 cần Microsoft Edge và driver đồ họa của nhà sản xuất. Chọn máy in, điền địa chỉ HTTPS cùng khóa in của quán, bấm **Lưu và chạy**. Chọn **In thử** trong Admin và kiểm tra Bon trên giấy. [Hướng dẫn chi tiết](docs/print-vi.md)
+Chép riêng [ASIA-MAI-Print-Setup-x64.exe](windows/ASIA-MAI-Print-Setup-x64.exe) ra USB. Kiểm tra [SHA-256](windows/SHA256SUMS.txt) trước khi chạy. Bộ cài chưa ký số. Máy Windows 10/11 x64 cần Microsoft Edge và driver đồ họa của nhà sản xuất. Nâng cấp từ 2.1 trên cùng tài khoản bằng cách dừng và đóng chương trình, sao lưu dữ liệu rồi cài đè sau khi cập nhật VPS. Bấm **Chạy** để dùng cấu hình cũ. Chỉ khi cài lần đầu mới chọn máy in, điền địa chỉ HTTPS cùng khóa in của quán và bấm **Lưu và chạy**. Chọn **In thử** trong Admin và kiểm tra Bon trên giấy. [Hướng dẫn chi tiết](docs/print-vi.md)
 
 ## Triển khai trên VPS
 
@@ -18,7 +24,7 @@ Mở **đường dẫn Dashboard riêng** trong cửa sổ riêng, đăng nhập
 
 - Đơn chờ xếp theo thứ tự đến. Chuông lặp trong suốt thời gian còn đơn chờ. Mặc định đơn tới 30 € được tự nhận. Mỗi đơn chỉ có một lệnh in gốc sau khi được nhận.
 - Mất tín hiệu quá 120 giây sẽ dừng nhận đơn mới. Có thể chỉnh trong khoảng 30–900 giây. Khi đã phát hiện lỗi thiết bị hoặc hết phiên, hệ thống có thể dừng ngay. Lệnh cũ và đơn quá giờ phải kiểm tra riêng. [Sổ tay trực ca, Windows và xử lý đơn trễ](docs/shift.md)
-- **Khi nâng cấp**, sao lưu database, đóng bản Print Service cũ và nâng cấp cả hai đầu. Giữ nguyên thư mục dữ liệu và nhật ký Windows. Migration 002 tự áp dụng khi khởi động. Chỉ mở bán khi Admin, dịch vụ in và máy in đều sẵn sàng.
+- **Khi nâng cấp**, sao lưu database, đóng bản Print Service cũ và nâng cấp cả hai đầu. Giữ nguyên thư mục dữ liệu và nhật ký Windows. Migration 003 được kiểm tra và áp dụng trong trình cập nhật VPS. Chỉ mở bán khi Admin, dịch vụ in và máy in đều sẵn sàng.
 
 ## 1. Chạy trên máy cá nhân
 
@@ -60,7 +66,7 @@ Bản phát hành gồm mã nguồn và tệp khóa phiên bản thư viện. M�
 
 ## 3. Dữ liệu ban đầu
 
-Máy chủ áp dụng các migration đánh số trong một giao dịch. Lần đầu chạy, dữ liệu gốc được nạp vào SQLite. Những lần khởi động tiếp theo giữ chỉnh sửa của quán, không ghi đè menu bằng tệp JSON. Đơn đã lưu giữ nguyên giá, lựa chọn, ghi chú, hình thức nhận, thời điểm gửi và thời điểm nhận. Nếu nâng cấp V1, sao lưu trước. Bảng `orders` cũ được bảo toàn riêng, không hiển thị lại trong hàng đợi `sales` và không tự in lại. Thời hạn xóa tự động chỉ áp dụng cho dữ liệu mới. Xem xét riêng thời hạn lưu bảng cũ.
+Máy chủ áp dụng các migration đánh số trong một giao dịch. Lần đầu chạy, dữ liệu gốc được nạp vào SQLite. Những lần khởi động tiếp theo giữ chỉnh sửa của quán, không ghi đè menu bằng tệp JSON. Đơn đã lưu giữ nguyên giá, lựa chọn, ghi chú, hình thức nhận, thời điểm gửi và thời điểm nhận. Nếu nâng cấp V1, sao lưu trước. Bảng `orders` cũ được bảo toàn riêng, không hiển thị lại trong hàng đợi `sales` và không tự in lại. Thời hạn dọn tự động chỉ áp dụng cho lệnh in thử. Đơn hoàn thành hoặc từ chối chỉ bị xóa khi quản trị viên chủ động xác nhận. Xem xét riêng thời hạn lưu bảng cũ.
 
 - Menu có 19 nhóm, 64 mục. Có 53 mục đang bật, gồm M1–M6. 11 mục chưa đủ căn cứ xác nhận hai cột giá đang tắt. [Bảng đối chiếu giá và thành phần](docs/menu-check.md)
 - Sáu món minh họa dùng ảnh thật. 14 ảnh còn lại có trong **Mediathek → Ohne Zuordnung**. Các món không ảnh vẫn tìm và đặt được. Ảnh tải mới được chuyển sang WebP và chờ gán thủ công. Lệnh tùy chọn `npm run photos -- "/duong-dan/thu-muc-anh"` nhập hàng loạt JPG, PNG, WebP vào thư viện của database đang cấu hình, không gán theo tên tệp.

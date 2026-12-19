@@ -1,42 +1,47 @@
-# Báo cáo kiểm thử ASIA MAI
+# ASIA MAI · Báo cáo kiểm thử ngày 19.12.2026
 
-**Môi trường kiểm tra ngày 16.12.2026** — Linux, Node.js 24.22.3, SQLite, Python 3.12 và Chromium qua Playwright. Các bài kiểm tra dùng dữ liệu tự tạo, database tạm và hòm thư mẫu. Không có đơn của khách hoặc lệnh in ở quán. Ảnh hai Bon mẫu chỉ được dùng để tham khảo bố cục.
+**Ứng dụng 45d569d · Print Service 2.2.0 x64 · Chưa triển khai lên máy quán.** Tải gói ứng dụng ghim trên GitHub, cài thư viện theo tệp khóa và dựng lại trên Linux với Node 24, SQLite, Python và Chromium. Dùng database riêng, dữ liệu tổng hợp và máy chủ thư thử trên chính máy kiểm thử. Không lấy bản sao dữ liệu thật, không gửi đơn hoặc email ra ngoài, không tác động máy in quán.
 
-## Kết quả kiểm thử tự động
+## Đã kiểm thử tự động
 
-| Nhóm | Kết quả | Đã kiểm tra |
+| Nhóm | Kết quả | Phạm vi |
 |---|---:|---|
-| API và cơ sở dữ liệu | 27/27 | Phân quyền, cookie và CSRF, giới hạn yêu cầu, tính lại giá, biến thể, phụ phí món, không thu phí giao, địa chỉ, PLZ, mức tối thiểu, dữ liệu sai, phiên bản menu, đơn trùng, khóa giao dịch, tạm dừng, từ chối, chấp nhận, hết hạn, in và khởi động lại |
-| Lịch nhận món | 9/9 | SOFORT, GEPLANT, mốc 18:07 cộng 120 phút thành 20:07, ngày mai, giờ nghỉ, Mittagstisch, Feiertage, DST, ngày đóng đặc biệt và thời hạn đặt trước |
-| Email | 7/7 | Có hoặc thiếu SMTP, phân biệt đã nhận với đang chờ, không lộ mã hoặc thời gian, lỗi và thử lại, hàng đợi phục hồi sau gián đoạn |
-| Bon | 3/3 | HEUTE và NICHT HEUTE!, SOFORT, thoát ký tự HTML, chân trang, địa chỉ theo loại đơn, khổ 58/80 mm |
-| Sao lưu và khôi phục | 4/4 | SQLite WAL, ảnh, dữ liệu V1, từ chối bản hỏng hoặc đích đã tồn tại, vô hiệu phiên cũ và chặn phát lại lệnh |
-| Print Service | 11/11 | Adapter Windows mô phỏng, yêu cầu HTTPS, máy in offline và kết nối lại, trùng mã, mất xác nhận, hủy, trạng thái không rõ, chia trang và raster thực bằng Chromium |
-| Trình duyệt khách | Đạt | 53 món đang bán, trong đó 47 món không ảnh. Bốn PLZ, ba banner, bốn trang thông tin, lọc thực đơn, năm chiều rộng từ 320 đến 1440 px, đặt lấy và giao, thay hình thức nhận, giỏ hàng và gửi lại khi phản hồi mạng bị mất |
-| Trình duyệt Admin | Đạt | Đăng nhập và đăng xuất, tạo món, hai giá, thêm và thay ảnh WebP, bỏ ảnh, chọn gợi ý, lưu banner, popup đơn chờ duyệt, nhận đơn, xem nền đen chữ trắng của Bon và hoàn thành đơn. Dữ liệu còn sau lần bật lại |
-| Ca làm việc trên Chromium | Đạt | Hai ngôn ngữ, đổi trong popup, đăng nhập sai, lưu lựa chọn, giữ bản nháp, báo chuông bị chặn, theo dõi bắt đầu và dừng vòng lặp âm thanh thật của Web Audio, tắt polling dự phòng, ngắt mạng và kết nối lại, hết phiên, duyệt đơn trễ |
-| Máy chủ HTTPS và Python | Đạt | Máy chủ TLS chạy trên loopback với chứng chỉ ngắn hạn được xác minh. Dùng API và client thực, máy in mô phỏng. Lệnh chờ qua một lần khởi động lại, chuyển tới adapter đúng một lần và không bị in lại ở lần chạy kế tiếp |
+| API, đơn, bảo mật | 32/32 | Cookie, CSRF, giới hạn yêu cầu, tính lại giá, chọn món, PLZ, địa chỉ, đặt trước, nhiều yêu cầu cùng lúc, xóa thủ công, ngưỡng, hai phiên quản trị, báo trễ, khóa production, phục hồi đơn và lệnh in |
+| Lịch nhận món | 9/9 | SOFORT, ngày mai, giờ Berlin, hai ca, suất trưa, ngày nghỉ, đổi giờ mùa hè |
+| Email | 9/9 | Mẫu tiếng Đức, nội dung, trả lời, bốn tổ hợp giao/lấy và ngay/hẹn, địa chỉ, từ chối, retry, timeout sau DATA, chống gửi lại |
+| Bon | 3/3 | HEUTE, NICHT HEUTE!, SOFORT, địa chỉ, ký tự đặc biệt, nhiều dòng và chân trang |
+| Sao lưu và khôi phục | 4/4 | SQLite WAL, ảnh, bản cũ, dữ liệu hỏng, bảo vệ khi phục hồi |
+| Chuyển phiên bản | 1/1 | Từ v2 tùy chỉnh sang v3, bật lại, đổi dữ liệu, quay về v2 rồi lên lại v3, giữ menu, giá, ngưỡng, ghi chú cũ, ảnh, vùng giao hàng và hàng đợi |
+| Print Service | 13/13 | GDI mô phỏng, raster Chromium, lề tuyệt đối, máy in báo lỗi và phục hồi, mất kết nối, mất xác nhận, không phát lại lệnh chưa rõ |
 
-Tổng cộng 50 bài Node và 11 bài Python, cộng bốn chương trình kiểm thử tích hợp. Lần chạy `npm audit` không báo lỗ hổng đã biết trong cây thư viện đã khóa. Đây là kết quả tại thời điểm kiểm tra. Không thay thế đánh giá bảo mật vận hành.
+Tổng **58/58 Node và 13/13 Python**. Lần chạy `npm audit --omit=dev --audit-level=high` báo 0 lỗ hổng đã biết trong thư viện chạy production tại thời điểm kiểm tra.
 
-## Kiểm tra trước khi triển khai VPS
+### Bảy chương trình tích hợp đều đạt
 
-Bổ sung ngày 18.12.2026 trên Node 24.24.0 và Debian 13. Thử riêng khóa nhận đơn với hai trạm sẵn sàng, lưu cài đặt từ Admin, mở lại SQLite, thiếu cấu hình và sai giá trị. API trả 423, không phát sinh đơn hoặc Bon. Thử bỏ khóa trên dữ liệu giả vẫn yêu cầu đủ tín hiệu vận hành.
-
-Đã thử bản cài trong container Debian 13 tách mạng, dùng sẵn các gói Debian, Node có kiểm SHA-256 và cache npm. Đã kiểm tra ShellCheck, cấu hình unit bằng systemd-analyze, tạo liên kết tự khởi động, thực thi backend bằng tài khoản dịch vụ và chạy Caddy với CA nội bộ. Đã kiểm tra chuyển hướng, kiểm tra trạng thái khóa qua HTTPS, cài đè bị từ chối, mã hóa và giải mã bản sao, khôi phục thử vào đường dẫn mới. Môi trường thử thay trình quản lý tiến trình PID 1 bằng trình mô phỏng. Chưa nghiệm thu reboot thực, HTTPS công khai, mạng ngoài, lịch sao lưu thực tế và SMTP của quán.
-
-## Bộ cài USB cho Windows x64
-
-Đã chạy chính [bộ cài](../windows/ASIA-MAI-Print-Setup-x64.exe) trong Wine 64 bit trên Linux, tách biệt với preview. [Mã kiểm tra SHA-256](../windows/SHA256SUMS.txt) · [Cách cài và đổi máy in](print-vi.md) · [Cách tạo bộ cài](../print-service/installer/README.md)
-
-| Hạng mục | Kết quả mô phỏng |
+| Tệp trong test/ | Kết quả quan sát |
 |---|---|
-| Cài đặt | Cài tự động và cài bằng nút bấm, mở cài đặt từ trang cuối và từ lối tắt Desktop. So khớp nội dung 703 tệp đã cài với bộ thành phần sạch, ngoài ra có chương trình gỡ. |
-| Cửa sổ quản lý | Đổi tiếng Việt sang tiếng Đức, che ô nhập khóa, làm mới danh sách máy in, báo thiếu driver, từ chối URL sai. Dùng máy in và phản hồi máy chủ giả để thử ghép máy, kiểm tra truy vấn không lấy lệnh, lưu rồi giải mã cấu hình qua API DPAPI trong Wine. |
-| Chạy nền | Tạo, đọc lại và xóa lối tắt tự chạy. Thử tiến trình nền khi không kết nối được máy chủ thử cục bộ, kiểm tra khóa tiến trình, dừng và nhả khóa. Bộ cài từ chối ghi đè khi còn mở cửa sổ. Gỡ cài đặt xóa chương trình và lối tắt, giữ tệp kiểm tra riêng, sau đó cài lại thành công. |
-| Đồ họa | Trình điều khiển Playwright đi kèm khởi động được. GDI từ chối máy in không tồn tại. Kiểm tra điểm ảnh đen trắng trên bề mặt GDI 384 × 240 trong bộ nhớ. Không gửi lệnh tới máy in vật lý. |
+| e2e.py | Menu mẫu 53 món đang bán, 47 món không ảnh. Năm kích thước 320–1440 px, lấy và giao, thay hình thức, PLZ, ghi chú, phụ phí, mất phản hồi, lưu lại sau khởi động |
+| admin_e2e.py | Thư viện ảnh, sửa giá, banner, nhận và hoàn thành đơn, xem Bon, hủy và xác nhận xóa thủ công, đăng xuất, lưu qua lần khởi động lại |
+| final_e2e.py | Hai ngôn ngữ, bảng mã và bảo vệ mã đang dùng, Impressum, ngưỡng, xem trước 23 + 53 + 4, giá hai màu và biến thể. Trang khách chỉ hiện tên chất theo mã |
+| shift_e2e.py | Hai phiên độc lập ở kích thước laptop và điện thoại, SSE, huy hiệu và chuông lặp qua đổi trang, đóng popup, mất mạng, từ chối và nhận từng đơn, phiên hết hạn |
+| private_dashboard_e2e.py | Địa chỉ riêng, /admin trả 404, không tiết lộ đường dẫn ra trang khách, PWA, icon, giao diện xóa lịch sử trên điện thoại mô phỏng |
+| smtp_e2e.py | Node gửi qua STARTTLS và AUTH tới máy nhận cục bộ. Ba đơn cho năm email riêng biệt có văn bản, HTML và logo, hai Bon gốc. Chạy lại backend không gửi trùng |
+| print_e2e.py | TLS loopback có xác minh chứng chỉ, đơn giao hẹn trong ngày, khởi động lại client, Chromium dựng Bon, thay máy in bằng bộ ghi nhận. Chạy bổ sung ba Bon lấy ngay liên tiếp, mỗi mã đến bộ ghi nhận đúng một lần |
 
-Wine hỗ trợ kiểm tra sớm bộ cài. Để xác nhận tại quán cần Windows thật, Microsoft Edge, driver và máy in sẽ sử dụng. Chưa thử ký số, SmartScreen, quyền tại máy quầy, khởi động lại và tự chạy sau đăng nhập thực tế.
+### Nghiệp vụ đơn và thư
+
+Với ngưỡng thử 30,00 €, đơn 29,99 € và 30,00 € được nhận ngay, mỗi đơn có một lệnh in và thư xác nhận khi bật email. Đơn 30,01 € và 50 € chờ duyệt, có thư tiếp nhận, chưa có Bon. Khi hai phiên cùng nhận, chỉ một quyết định được ghi. Nhận tạo Bon và thư xác nhận. Từ chối chỉ có thư từ chối. Đổi ngưỡng không xét lại đơn cũ. Đơn ngày mai vẫn in khi nhận và hiện NICHT HEUTE!
+
+SMTP chậm không giữ giao dịch của đơn. Mất kết nối sau DATA hoặc khởi động lại giữa lần gửi khiến kết quả chưa rõ được giữ để đối chiếu. Không tự gửi lại trường hợp đó. Kiểm tra nhà cung cấp trước khi liên hệ khách. Máy in lỗi sau khi nhận đơn không ngăn xử lý thư. Không thể suy ra giấy đã ra từ trạng thái Windows hoặc thư vào Inbox từ phản hồi SMTP.
+
+## In Bon và nâng cấp trên môi trường mô phỏng
+
+- Ở 203 dpi, khổ giả lập 640 điểm, vùng in 576 điểm, mép driver 32 điểm, điểm bắt đầu nội dung là 184 tính từ mép giấy. Tọa độ gửi GDI là 152. Bề rộng 423 điểm tương đương 52,93 mm. Kiểm tra cả nền đen và nội dung dài. Không cộng lặp lề driver. Không đổi APD 6 sang 58 mm.
+- Bản cũ gộp lỗi truy cập driver, cờ trạng thái Windows và kiểm tra vùng in vào cùng một cảnh báo. Khi Dashboard để 80 mm, chiều rộng khả dụng dưới 67 mm có thể làm kiểm tra cũ báo lỗi. Chưa có số liệu driver ở lần lỗi thật. Bản mới tách lỗi, kiểm tra lại trước khi chuyển cho Windows và giữ lệnh chưa rõ để nhân viên đối chiếu.
+- Bốn Bon dài thử với Chromium trên Linux có thời gian khởi động lần đầu 957 ms, ba lần sau dùng lại tiến trình. Dựng hình từng Bon 951–1.266 ms. Ở bài thử riêng gửi liên tiếp ba Bon, HTTP cục bộ mất 6, 5 và 8 ms. Thời gian từ lúc tạo tới khi nhận việc lần lượt 1.023, 2.830 và 4.866 ms. Dựng hình mất 874, 1.081 và 610 ms. Các lệnh sau chờ lệnh trước. Đây là số liệu một lượt chạy, chưa tính VPS, Windows, ổ HDD hay Bluetooth thực tế.
+- Chu kỳ chờ khi rảnh khoảng 1 giây. Xem [hướng dẫn đo từng bước](print-vi.md) để lấy thời gian ghi lệnh trên VPS, polling, nhận lệnh, khởi động Edge, dựng, gửi vào Windows và thời gian thực tới khi giấy chạy. **Mục tiêu 2–5 giây chưa được xác minh trên máy quán.**
+- Chạy bộ cài 2.1 rồi nâng cấp tại chỗ bằng [EXE 2.2.0](../windows/ASIA-MAI-Print-Setup-x64.exe) trong Wine x64. So khớp từng byte tệp cấu hình DPAPI với khóa thử và nhật ký SQLite có lệnh đã in, chờ và đang xử lý. Kiểm tra đọc lại máy in, URL, khóa, tự chạy và trạng thái lệnh. Thử GDI trong bộ nhớ. Bộ cài chưa ký Authenticode. Wine không xác nhận SmartScreen hoặc DPAPI trên Windows thật.
+- Diễn tập trong Debian 13 cách ly, HTTPS bằng Caddy và CA nội bộ, SQLite, bản sao mã hóa age và tiến trình Node thật. Trình quản lý systemd được mô phỏng. Tạo lỗi ngay sau migration để kiểm tra tự quay lại, nâng cấp thành công, chạy lại không làm trùng, rollback thủ công rồi nâng lại. Mã băm hai tệp cấu hình thử giữ nguyên và khóa nhận đơn luôn bật. Không chạy lệnh cập nhật hay backup trên VPS thật.
 
 ## Các tình huống trực ca
 
@@ -54,7 +59,7 @@ Có thử nâng cấp một bản sao SQLite từ schema 1 sang schema 2. Kiểm
 
 ## Chạy lại
 
-Dùng bản mã mới giải nén, Node 24, Python 3.12 trở lên và OpenSSL. Trên máy Linux chạy QA, cài Pillow và Playwright trong môi trường Python riêng. Cần Chromium có sẵn trong PATH hoặc trình duyệt do Playwright cài. Đặt `CHROMIUM_PATH` khi cần chỉ định tệp thực thi. Giữ cổng localhost 3146, 3147 và 3148 trống. Không chạy Python với cờ tối ưu hóa làm tắt assert.
+Dùng bản mã mới giải nén, Node 24, Python 3.12 trở lên và OpenSSL. Trên máy Linux chạy QA, cài Pillow và Playwright trong môi trường Python riêng. Cần Chromium có sẵn trong PATH hoặc trình duyệt do Playwright cài. Đặt `CHROMIUM_PATH` khi cần chỉ định tệp thực thi. Giữ cổng localhost 3146, 3147, 3148, 3151, 3152 và 3153 trống. Không chạy Python với cờ tối ưu hóa làm tắt assert.
 
 ```sh
 npm ci
@@ -70,6 +75,9 @@ python -B test/e2e.py
 python -B test/admin_e2e.py
 python -B test/shift_e2e.py
 python -B test/print_e2e.py
+python -B test/private_dashboard_e2e.py
+python -B test/final_e2e.py
+python -B test/smtp_e2e.py
 ```
 
 Nếu dùng Chromium đi kèm Playwright, có thể xuất đường dẫn trước khi chạy các bài kiểm thử.
@@ -80,6 +88,6 @@ export CHROMIUM_PATH="$(python -c 'from playwright.sync_api import sync_playwrig
 
 Hai dòng `Interner Fehler Error ERR_SQLITE_ERROR` trong bài thử rollback xuất hiện do test chủ động tạo trigger SQLite từ chối ghi hàng đợi in. Kết quả cần thấy là đơn tự động không bị ghi dở, đơn chờ duyệt vẫn ở đúng trạng thái, và thử lại sau khi gỡ trigger chỉ tạo đúng một lệnh cho mỗi đơn.
 
-## Giới hạn
+## Cần nghiệm thu thật
 
-Chưa xác nhận model máy in, driver, hàng đợi Windows, DPAPI trên Windows thật, cơ chế tự khởi động sau đăng nhập, hành vi khi cắt giấy hoặc chất lượng in vật lý. Chưa thử hộp thư SMTP thật, DNS và chứng chỉ trên tên miền thật, hiệu năng máy quầy, Safari, tải cao hoặc các nội dung pháp lý tại Đức. Kiểm thử giao diện trên Chromium ở các chiều rộng mô phỏng. Cần hoàn thành [biên bản tại quán](launch.md) trước mở bán.
+Quán đã báo in được Bon ở bản trước và nhận được email SMTP thử trong Inbox của Netcup. Chưa thử quy trình đơn mới với hộp thư bên ngoài. Chưa thử 2.2.0 trên laptop quầy, Epson TM-m30III, Bluetooth, APD 6, hết giấy, cắt giấy, âm lượng, màn hình tắt, tự chạy sau đăng nhập, điện thoại thật hoặc reboot VPS thực. Đối chiếu [checklist bàn giao](final-update.md), [phiếu chủ quán và bếp](owner-review.md) và [biên bản tại quán](launch.md). Giữ khóa nhận đơn trong khi chờ nghiệm thu.

@@ -2,6 +2,8 @@
 
 **Giữ khóa nhận đơn cho đến khi chủ quán nghiệm thu và xác nhận.** Cổng nhận đơn được kiểm tra trực tiếp trong giao dịch SQLite. Tín hiệu Dashboard, máy in, khởi động lại và thao tác trong Admin đều không gỡ được khóa này. Mọi cấu hình hoặc khóa bí mật phải được nhập riêng trên VPS.
 
+**VPS đã có Dashboard riêng ở bản 0698c38** dùng [hướng dẫn cập nhật và quay lại](final-update.md) với [final-update.sh](../deploy/debian13/final-update.sh). Các bước cài mới và chuyển sang Dashboard riêng bên dưới chỉ dùng cho lần cài ban đầu hoặc các bản cũ hơn. Không chạy lại trên hệ thống hiện tại.
+
 ## 1. Kết nối từ điện thoại
 
 1. Trong thư cấp vServer của Netcup, đối chiếu IPv4, hệ điều hành và dòng **SSH key fingerprints → ED25519**. Dùng ứng dụng SSH đáng tin cậy, kết nối IPv4 của VPS, cổng 22. So sánh đủ chuỗi SHA256 trước khi nhập thông tin đăng nhập. Nếu không trùng, dừng và kiểm tra trên Server Control Panel (SCP).

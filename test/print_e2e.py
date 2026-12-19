@@ -10,6 +10,7 @@ import ssl
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,7 +27,7 @@ import {hashPassword} from './backend/auth.js'
 const db=open(':memory:')
 const {CERT,KEY,LOGIN,PRINT_TOKEN}=process.env
 const app=createApp({db,adminHash:hashPassword(LOGIN),printToken:PRINT_TOKEN,
-  now:()=>new Date('2026-12-16T17:07:00Z'),origin:'https://127.0.0.1'})
+  now:()=>new Date(Date.parse('2026-12-16T17:07:00Z')+performance.now()),origin:'https://127.0.0.1'})
 const srv=https.createServer({cert:fs.readFileSync(CERT),key:fs.readFileSync(KEY)},app)
 srv.listen(0,'127.0.0.1',()=>console.log(srv.address().port))
 """
@@ -47,10 +48,14 @@ class TestPrinter:
         if not self.online:
             raise PrinterUnavailable()
         html = job["html"]
-        assert "20:07" in html and "HEUTE" in html
-        assert "&lt;Test&gt;" in html and "LIEFERUNG" in html
+        if "Testdruck" in html:
+            assert "ABHOLUNG" in html and "SOFORT" in html
+        else:
+            assert "20:07" in html and "HEUTE" in html
+            assert "&lt;Test&gt;" in html and "LIEFERUNG" in html
         chromium = os.getenv("CHROMIUM_PATH") or shutil.which("chromium")
-        image = render(html, 203, chromium)
+        self.metrics = {}
+        image = render(html, 203, chromium, metrics=self.metrics)
         assert abs(image.width-424) <= 5 and image.getextrema() == (0, 255)
         return lambda: self.printed.append(job["id"])
 
@@ -105,7 +110,25 @@ def check(url, root, env):
                 assert journal.next()["status"] == "waiting"
         finally:
             journal.db.close()
-    print("PASS  Local TLS, secure admin, real order and print API, client offline/restart, Chromium, one submission, no replay")
+    # Burst of three test tickets through the real loopback TLS connection.
+    journal = Journal(path, bytes, bytes)
+    try:
+        worker = Worker(journal, client, printer)
+        for _ in range(3):
+            start = time.monotonic()
+            assert request("admin/testprint", {})["ok"]
+            print("Local testprint HTTP ms",round(1000*(time.monotonic()-start)))
+        for n in range(3):
+            time.sleep(1 if n==0 else .9)
+            worker.tick()
+            print("Local simulated job",worker.last_metrics)
+            assert worker.last_metrics["edgeMs"]==0 and worker.last_metrics["id"]==n+2
+        worker.tick()
+        assert printer.printed==[1,2,3,4]
+        assert all(j["status"]=="printed" for j in request("admin/orders")["jobs"])
+    finally:
+        journal.db.close()
+    print("PASS  Local TLS, secure admin, real order and print API, client offline/restart, Chromium, one submission per job including three consecutive tickets, no replay")
 
 
 def main():
