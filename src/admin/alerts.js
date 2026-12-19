@@ -37,10 +37,12 @@ export function useAlerts() {
     }
   }, [])
   useEffect(() => {
-    document.addEventListener('pointerdown', unlock)
+    // Unlock on click. Removing the audio banner on pointerdown can move a
+    // pending order's controls between the press and release of the first tap.
+    document.addEventListener('click', unlock, true)
     document.addEventListener('keydown', unlock)
     return () => {
-      document.removeEventListener('pointerdown', unlock)
+      document.removeEventListener('click', unlock, true)
       document.removeEventListener('keydown', unlock)
       ref.current?.close()
       ref.current = null

@@ -1,12 +1,12 @@
 """Loopback STARTTLS sink and production mail code. Never use a real mailbox."""
-import os, ssl, threading, secrets, tempfile, subprocess, socketserver, sqlite3, time
+import os, shutil, ssl, threading, secrets, tempfile, subprocess, socketserver, sqlite3, time
 from pathlib import Path
 from uuid import uuid4
 from email.parser import BytesParser
 from email.policy import default
 from datetime import datetime,timedelta,timezone
 from zoneinfo import ZoneInfo
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 import e2e
 
 e2e.PORT=3153
@@ -97,6 +97,44 @@ def run(pw,env,password):
         assert 'Unsere Küche' not in txt
         if i!=4:
             assert 'Test-Hinweis' in txt and '13:00 Uhr' in txt and 'Bezahlung bei Abholung' in txt
+    print("PASS isolated STARTTLS and AUTH, five guest emails plus three fallback notices and one test email, two print jobs")
+    body['idempotencyKey']=secrets.token_hex(20)
+    assert api.post('/api/orders',data=body).json()['status']=='pending'
+    browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or shutil.which('chromium'))
+    desk=browser.new_page(storage_state=api.storage_state())
+    desk.set_default_timeout(10000)
+    desk.goto(e2e.ORIGIN+e2e.ADMIN_PATH+'/#order-4')
+    desk.get_by_text('Andere Abholzeit vorschlagen',exact=True).click()
+    choice=(tomorrow+timedelta(minutes=30)).astimezone(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00','Z')
+    desk.get_by_label('Neue Abholzeit',exact=True).select_option(value=choice)
+    desk.get_by_role('button',name='Vorschlag senden',exact=True).click()
+    desk.get_by_role('button',name='Bestätigen',exact=True).click()
+    accept=desk.get_by_role('button',name='Annehmen',exact=True)
+    expect(accept).to_be_disabled()
+    for _ in range(100):
+        offers=[m for m in inbox if 'Vorschlag für Ihre Abholzeit' in str(m['Subject'])]
+        if offers: break
+        time.sleep(.15)
+    assert len(offers)==1
+    link=offers[0].get_body(('plain',)).get_content().splitlines()[-1]
+    assert link.startswith(e2e.ORIGIN+'/#abholzeit-')
+    phone=browser.new_page(viewport={'width':390,'height':844})
+    phone.set_default_timeout(10000)
+    phone.goto(link)
+    expect(phone.get_by_text('13:30 Uhr',exact=False)).to_be_visible()
+    phone.get_by_role('button',name='Neue Zeit bestätigen').click()
+    expect(phone.get_by_role('status')).to_contain_text('zugestimmt')
+    expect(accept).to_be_enabled()
+    state=api.get('/api/admin/orders').json()
+    assert len(state['jobs'])==2 and state['orders'][0]['dueAt']==choice and state['orders'][0]['status']=='pending'
+    accept.click()
+    for _ in range(100):
+        if len(inbox)>=13: break
+        time.sleep(.15)
+    assert len(api.get('/api/admin/orders').json()['jobs'])==3
+    assert len(set(m['Message-ID'] for m in inbox))==13
+    assert '13:30 Uhr' in inbox[-1].get_body(('plain',)).get_content()
+    browser.close()
     api.dispose()
 
 with tempfile.TemporaryDirectory() as tmp,socketserver.ThreadingTCPServer(('127.0.0.1',0),Sink) as smtp:
@@ -117,7 +155,7 @@ with tempfile.TemporaryDirectory() as tmp,socketserver.ThreadingTCPServer(('127.
             run(pw,env,password)
         with e2e.local_server(env):
             time.sleep(2.2)
-            assert len(inbox)==9
-        print("PASS isolated STARTTLS and AUTH, five guest emails plus three fallback notices and one test email, two print jobs, no retry after restart")
+            assert len(inbox)==13
+        print("PASS fourth order, proposal from desktop, guest reply on phone, staff-only acceptance and third print job, no replay after restart")
     finally:
         smtp.shutdown()
