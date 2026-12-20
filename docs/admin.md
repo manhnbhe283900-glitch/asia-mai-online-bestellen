@@ -70,7 +70,7 @@ Khi thấy **Verbindung unterbrochen**, kiểm tra mạng, đợi kết nối l�
 
 ## In Bon và xử lý sự cố
 
-Ở **Bon-Drucker**, chọn **Windows-Drucker** hoặc để trống để dùng máy đã chọn tại quầy. Giữ giấy **80 mm**, lề trái **4 mm**, lề phải **4 mm**, nội dung dự kiến **72 mm**. Chọn cỡ chữ, một bản và **Speichern → Testdruck**. Kiểm tra giấy ra thực tế.
+Ở **Bon-Drucker**, chọn **Windows-Drucker** hoặc để trống để dùng máy đã chọn tại quầy. Với cấu hình hiện tại của quán, giữ giấy **80 mm**, trái **0 mm**, phải **4 mm**, trên **5 mm**, dưới **5 mm**. Xem [hướng dẫn chỉnh lề Bon](receipt-margins.md). Chọn cỡ chữ, một bản và **Speichern → Testdruck**. Kiểm tra giấy ra thực tế.
 
 | Druckverlauf | Cách xử lý |
 |---|---|
