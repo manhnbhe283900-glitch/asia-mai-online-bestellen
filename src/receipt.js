@@ -70,7 +70,7 @@ export function receiptHTML(order, printer = {}, now = new Date(), restaurant = 
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{margin:0;background:#fff;color:#000;font-family:"${font}",Arial,sans-serif}
 .receipt{width:${content}mm;margin:0 0 0 ${left}mm;font-size:${size}pt;line-height:1.19;
-  overflow-wrap:anywhere;letter-spacing:-.02em;padding:0 .25mm 3mm}
+  overflow-wrap:anywhere;letter-spacing:-.02em;padding:5mm .25mm 8mm}
 header{background:#000;color:#fff;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);
   align-items:start;gap:1mm;padding:1.5mm 1mm;font-family:Arial,sans-serif}
 header b,header strong{display:block}

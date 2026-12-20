@@ -1088,8 +1088,8 @@ body:has(.admin dialog[open]) {
 }
 .admin .aHours > div {
   display: grid;
-  grid-template-columns: 100px 1fr 1.65fr 1fr;
-  align-items: center;
+  grid-template-columns: 94px 1fr 1.65fr 1.4fr 1fr;
+  align-items: end;
   gap: 14px;
   border-top: 1px solid var(--line);
   padding: 12px 0;
@@ -1102,7 +1102,7 @@ body:has(.admin dialog[open]) {
     font-size: 0;
     gap: 0;
   }
-  .admin .aHours > div:first-child > strong {
+  .admin .aHours > div > strong {
     align-self: end;
     margin-bottom: 10px;
   }
@@ -1231,7 +1231,7 @@ body:has(.admin dialog[open]) {
     flex-basis: 100%;
   }
   .admin .aHours > div {
-    grid-template-columns: 1fr 1.5fr 1fr;
+    grid-template-columns: 1fr 1.45fr;
   }
   .admin .aHours > div > strong {
     grid-column: 1/-1;

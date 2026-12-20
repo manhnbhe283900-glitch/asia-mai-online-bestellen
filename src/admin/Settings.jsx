@@ -209,6 +209,10 @@ export function Zones({ config: { zones }, change }) {
   )
 }
 
+const cutoffLabel = 'Letzte Bestellannahme für Lieferungen'
+const cutoffHint =
+  'Für sofortige Lieferungen je Schicht eine Uhrzeit (HH:MM) eintragen, durch Kommas getrennt. Die letzte Minute zählt mit. Ohne Eintrag gelten die Lieferzeiten.'
+
 export function Hours({ config: { schedule: s }, change }) {
   const update = (fn) => change((d) => fn(d.schedule))
   return (
@@ -217,9 +221,10 @@ export function Hours({ config: { schedule: s }, change }) {
         <h2>{t('Wochenplan')}</h2>
         <p className="aHint">
           {t(
-            'Alle Zeiten gelten in Seevetal. Mehrere Zeiträume mit Komma trennen, z. B. 12:00-14:30,17:00-21:00. Ein leeres Feld bedeutet geschlossen.',
+            'Alle Zeiten gelten in Seevetal. Mehrere Zeiträume mit Komma trennen, z. B. 12:00-14:30,17:00-21:00. Leere Öffnungs-, Liefer- oder Mittagstischzeiten bedeuten geschlossen.',
           )}
         </p>
+        <p className="aHint">{t(cutoffHint)}</p>
         <div className="aHours">
           {weekdays.map((day, n) => (
             <div key={day}>
@@ -227,13 +232,16 @@ export function Hours({ config: { schedule: s }, change }) {
               {Object.entries({
                 opening: t('Öffnungszeiten'),
                 delivery: t('Lieferzeiten'),
+                deliveryCutoffs: t(cutoffLabel),
                 lunch: t('Mittagstisch'),
               }).map(([key, label]) => (
                 <Field
                   key={key}
                   label={t(label)}
                   aria-label={t(day) + ' ' + t(label)}
-                  placeholder={t('Geschlossen')}
+                  placeholder={t(
+                    key === 'deliveryCutoffs' && s.delivery[n] ? 'Schichtende' : 'Geschlossen',
+                  )}
                   value={s[key][n]}
                   set={(v) => update((a) => (a[key][n] = v))}
                 />
@@ -248,17 +256,18 @@ export function Hours({ config: { schedule: s }, change }) {
           <Button
             icon={Plus}
             onClick={() =>
-              update((a) => a.special.push({ date: '', opening: '', delivery: '', lunch: '' }))
+              update((a) =>
+                a.special.push({ date: '', opening: '', delivery: '', deliveryCutoffs: '', lunch: '' }),
+              )
             }
           >
             {t('Sondertag hinzufügen')}
           </Button>
         </div>
         <p className="aHint">
-          {t(
-            'Diese Zeiten ersetzen den Wochenplan für das Datum. Leere Felder bedeuten geschlossen. Feiertage bleiben ohne Mittagstisch.',
-          )}
+          {t('Diese Zeiten ersetzen den Wochenplan für das Datum. Feiertage bleiben ohne Mittagstisch.')}
         </p>
+        {!!s.special.length && <p className="aHint">{t(cutoffHint)}</p>}
         {s.special.map((rule, i) => (
           <div className="aStack aSubPanel" key={i}>
             <div className="aBetween">
@@ -277,11 +286,17 @@ export function Hours({ config: { schedule: s }, change }) {
             {Object.entries({
               opening: 'Öffnungszeiten',
               delivery: 'Lieferzeiten',
+              deliveryCutoffs: cutoffLabel,
               lunch: 'Mittagstisch',
             }).map(([field, label]) => (
               <Field
                 key={field}
                 label={t(label)}
+                placeholder={
+                  field === 'deliveryCutoffs'
+                    ? t(rule.delivery ? 'Schichtende' : 'Geschlossen')
+                    : undefined
+                }
                 value={rule[field]}
                 set={(v) => update((a) => (a.special[i][field] = v))}
               />
@@ -388,7 +403,7 @@ export function Preferences({ config, change }) {
         <h2>{t('Vorbestellungen')}</h2>
         <p className="aHint">
           {t(
-            'Für „Sofort“ gelten die jeweiligen Öffnungs- bzw. Lieferzeiten. Die Vorlaufzeit gilt für geplante Bestellungen.',
+            'Für „Sofort“ gelten die Öffnungs- bzw. Lieferzeiten und der Bestellschluss für Lieferungen. Die Vorlaufzeit gilt für geplante Bestellungen.',
           )}
         </p>
         {['pickup', 'delivery'].map((mode) => (
@@ -455,7 +470,7 @@ export function Printers({
     change((d) => {
       d.printer[name] = value
       if (name === 'width')
-        Object.assign(d.printer, value === 80 ? { left: 23, right: 4 } : { left: 5, right: 5 })
+        Object.assign(d.printer, value === 80 ? { left: 4, right: 4 } : { left: 5, right: 5 })
     })
   const content = Math.round((printer.width - printer.left - printer.right) * 10) / 10
   const valid =

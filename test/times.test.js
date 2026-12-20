@@ -9,6 +9,7 @@ import {
   validateSchedule,
 } from '../src/times.js'
 
+import deliveryCutoffs from '../seed/delivery-cutoffs.json' with { type: 'json' }
 import s from '../seed/schedule.json' with { type: 'json' }
 const instant = { type: 'now' }
 const relative = (minutes) => ({ type: 'relative', minutes })
@@ -304,4 +305,111 @@ test('mixed cart uses regular cutoff and shares the service grid even when lunch
   assert.equal(choice.timing.at, berlinWinter('11:15').toISOString())
   for (const lunch of [true, false, 'mixed'])
     assert.equal(resolveTime(d, 'pickup', choice.timing, lunch, early), choice.timing.at)
+})
+
+test('Berlin · immediate delivery closes only after the final minute of each shift', () => {
+  const d = { ...s, deliveryCutoffs }
+  for (const [time, allowed] of [
+    ['11:59', false],
+    ['12:00', true],
+    ['13:59', true],
+    ['14:00', true],
+    ['14:01', false],
+    ['14:30', false],
+    ['16:59', false],
+    ['17:00', true],
+    ['20:29', true],
+    ['20:30', true],
+    ['20:31', false],
+    ['21:00', false],
+  ]) {
+    for (const date of [
+      '2026-12-16T' + time + ':59.999+01:00',
+      '2026-07-08T' + time + ':59.999+02:00',
+    ]) {
+      const now = new Date(date)
+      for (const lunch of [false, true, 'mixed']) {
+        const expected = allowed && (!lunch || time <= '14:00')
+        const options = timeOptions(d, 'delivery', lunch, now)
+        assert.equal(
+          options.some((o) => o.timing.type === 'now'),
+          expected,
+          date,
+        )
+        const verify = () => resolveTime(d, 'delivery', instant, lunch, now)
+        if (expected) assert.equal(verify(), now.toISOString())
+        else assert.throws(verify, undefined, date)
+        assert.deepEqual(timeOptions(d, 'pickup', lunch, now), timeOptions(s, 'pickup', lunch, now))
+        assert.deepEqual(
+          options.filter((o) => o.timing.type !== 'now'),
+          timeOptions(s, 'delivery', lunch, now).filter((o) => o.timing.type !== 'now'),
+        )
+      }
+    }
+  }
+})
+
+test('delivery · 24/7 reservations keep the original grid, lead time, holidays and special dates', () => {
+  const schedule = {
+    ...s,
+    closures: ['2026-12-17'],
+    special: [
+      { date: '2026-12-18', opening: '', delivery: '17:15-18:15', lunch: '', deliveryCutoffs: '17:20' },
+      { date: '2026-12-19', opening: '', delivery: '', lunch: '' },
+    ],
+  }
+  const d = { ...schedule, deliveryCutoffs }
+  const night = berlinWinter('01:00')
+  for (const time of ['01:00', '14:01', '20:31', '23:59']) {
+    const now = berlinWinter(time)
+    for (const lunch of [true, false, 'mixed']) {
+      const choices = slots(d, 'delivery', lunch, now)
+      assert.deepEqual(choices, slots(schedule, 'delivery', lunch, now))
+      assert.ok(choices.length)
+      for (const { timing } of choices) {
+        assert.ok(Date.parse(timing.at) >= +now + d.deliveryMin * 60000)
+        assert.doesNotMatch(timing.at, /^2026-12-(17|19|21)T/)
+        assert.equal(resolveTime(d, 'delivery', timing, lunch, now), timing.at)
+      }
+    }
+  }
+  for (const t of [
+    '2026-12-15T12:00:00Z',
+    '2026-12-16T14:00:00Z',
+    '2026-12-17T17:00:00Z',
+    '2026-12-18T17:15:00Z',
+    '2026-12-21T17:00:00Z',
+  ])
+    assert.throws(() => resolveTime(d, 'delivery', fixed(t), false, night))
+  const reserved = fixed('2026-12-18T16:45:00.000Z')
+  assert.equal(resolveTime(d, 'delivery', reserved, false, night), reserved.at)
+  const late = berlinWinter('17:21', '2026-12-18')
+  assert.throws(() => resolveTime(d, 'delivery', instant, false, late), /Bestellannahme/)
+  delete d.special[0].deliveryCutoffs
+  assert.equal(resolveTime(d, 'delivery', instant, false, late), late.toISOString())
+})
+
+test('delivery · three shifts, custom Wednesday, blanks, invalid count and bounds', () => {
+  const d = structuredClone({ ...s, deliveryCutoffs })
+  d.delivery[2] = '09:00-11:00,12:00-14:30,17:00-21:00'
+  d.deliveryCutoffs[2] = '09:45, 13:15,20:15'
+  validateSchedule(d)
+  for (const time of ['09:46', '13:16', '20:16'])
+    assert.throws(() => resolveTime(d, 'delivery', instant, false, berlinWinter(time)), /Bestellannahme/)
+  for (const value of [
+    '09:45,13:15',
+    '09:45,,20:15',
+    '08:59,13:15,20:15',
+    '09:45,14:31,20:15',
+    '09:45,13:15,21:01',
+    '9:45,13:15,20:15',
+    '09:60,13:15,20:15',
+  ]) {
+    d.deliveryCutoffs[2] = value
+    assert.throws(() => validateSchedule(d))
+  }
+  d.deliveryCutoffs[2] = ''
+  assert.doesNotThrow(() => resolveTime(d, 'delivery', instant, true, berlinWinter('14:30')))
+  d.special = [{ date: '2026-12-16', opening: '', delivery: '', lunch: '', deliveryCutoffs: '12:00' }]
+  assert.throws(() => validateSchedule(d))
 })

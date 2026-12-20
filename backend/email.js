@@ -49,12 +49,40 @@ const titles = {
 }
 const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 const escape = (value) => String(value).replace(/[&<>"']/g, (c) => entities[c])
+function deliveryNotice(scheduled, phone) {
+  const title = scheduled ? 'Hinweis zu Ihrer Vorbestellung' : 'Hinweis zur Lieferzeit'
+  const duration = '30–45 Minuten'
+  const info = scheduled
+    ? 'Die Lieferung Ihrer Bestellung erfolgt zum vereinbarten Liefertermin.'
+    : `Bitte beachten Sie, dass die Lieferung ab Bestätigung Ihrer Bestellung etwa ${duration} dauern kann.`
+  const patience = scheduled
+    ? ''
+    : 'Wir bitten Sie um etwas Geduld und bedanken uns für Ihr Verständnis.'
+  const number = line(phone || '').trim()
+  const tel = (number.startsWith('+') ? '+' : '') + number.replace(/\D/g, '')
+  const contact = number
+    ? 'Bei Fragen zu Ihrer Bestellung kontaktieren Sie uns bitte telefonisch unter:'
+    : ''
+  const link = /^\+?\d+$/.test(tel)
+    ? `<a href="tel:${tel}" style="color:#a82025"><strong>${escape(number)}</strong></a>`
+    : escape(number)
+  return {
+    text: [title, info, patience, contact, number].filter(Boolean).join('\n\n'),
+    html: `<div style="background:#fff5e7;padding:16px;margin:16px 0;border-radius:12px">
+<h2 style="margin:0 0 8px;font-size:18px;line-height:1.3">${title}</h2>
+<p style="margin:0">${info.replace(duration, '<strong>' + duration + '</strong>')}</p>
+${patience ? '<p style="margin:10px 0 0">' + patience + '</p>' : ''}
+${contact ? '<p style="margin:10px 0 0">' + contact + '<br>' + link + '</p>' : ''}</div>`,
+  }
+}
+
 function message(row, restaurant) {
   const { customer, mode, items, total, timing } = JSON.parse(row.payload)
   const delivery = mode === 'delivery',
     scheduled = timing && timing.type !== 'now'
   const accepted = row.event === 'accepted',
     rejected = row.event === 'rejected'
+  const notice = delivery && accepted ? deliveryNotice(scheduled, restaurant.phone) : null
   const title = titles[row.event]
   const intro = [
     'Hallo ' + line(customer.name) + ',',
@@ -106,7 +134,7 @@ function message(row, restaurant) {
   const bottom = [
     accepted ? 'Vielen Dank für Ihr Vertrauen und guten Appetit!' : '',
     'Ihr ASIA MAI Team',
-    restaurant.phone ? 'Tel. ' + restaurant.phone : '',
+    !notice && restaurant.phone ? 'Tel. ' + restaurant.phone : '',
   ].filter(Boolean)
   const text = [
     ...intro,
@@ -116,6 +144,7 @@ function message(row, restaurant) {
     ...lines.flatMap((i) => [i.label + ' – ' + i.amount, ...(i.note ? [i.note] : [])]),
     rejected ? '' : 'Gesamtbetrag ' + price(total),
     '',
+    ...(notice ? [notice.text, ''] : []),
     ...bottom,
   ].join('\n')
   const paragraphs = (values) =>
@@ -133,7 +162,7 @@ ${
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${lines.map((i) => `<tr><td style="padding:12px 4px 12px 0;border-bottom:1px solid #edece7">${escape(i.label)}${i.note ? '<br><small>' + escape(i.note) + '</small>' : ''}</td><td valign="top" align="right" style="padding:12px 0;border-bottom:1px solid #edece7;white-space:nowrap">${i.amount}</td></tr>`).join('')}</table>
 <p style="text-align:right;font-size:18px"><b>Gesamtbetrag ${price(total)}</b></p>`
 }
-${paragraphs(bottom)}</div></body></html>`
+${notice?.html || ''}${paragraphs(bottom)}</div></body></html>`
   const sender = smtpConfigured ? SMTP_FROM : 'noreply@example.invalid'
   return {
     from: { name: 'ASIA MAI', address: sender },

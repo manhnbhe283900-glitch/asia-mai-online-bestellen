@@ -56,7 +56,7 @@ test('v2 custom installation, upgrade, restart, rollback and re-upgrade keep set
   const upgraded = config(db)
   assert.equal(upgraded.site.imprint.extra, 'Bisheriger Betreiber')
   assert.equal(upgraded.menu[0].items[0].legacyAllergens, 'Nur bei Auswahl von Cashew')
-  assert.equal(upgraded.printer.left, 23)
+  assert.equal(upgraded.printer.left, 4)
   assert.equal(upgraded.printer.right, 4)
   assert.equal(upgraded.site.substances.length, 18)
   assert.equal(upgraded.threshold, 4865)
@@ -161,4 +161,102 @@ test('locked v3 to v4 migration and rollback preserve service hours, device, men
   db.exec("UPDATE settings SET content=json_set(content,'$.schedule.days',2)")
   db.close()
   run('up', false)
+})
+
+test('live V4 · add cutoffs once, preserve owner edits and only retire known legacy margins', (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'post-handover-'))
+  t.after(() => rmSync(folder, { recursive: true, force: true }))
+  for (const [width, left, right, expected] of [
+    [80, 23, 4, 4],
+    [80, 20, 4, 4],
+    [80, 8, 7, 8],
+    [58, 5, 5, 5],
+  ]) {
+    const file = join(folder, left + '.sqlite')
+    let db = open(file)
+    const raw = () => JSON.parse(db.prepare('SELECT content FROM settings').get().content)
+    const old = raw()
+    delete old.schedule.deliveryCutoffs
+    old.schedule.delivery[4] = '18:00-20:30'
+    old.schedule.delivery[5] = '12:30-13:30,17:00-21:30'
+    old.schedule.paused = true
+    old.schedule.special = [{ date: '2027-01-05', opening: '', delivery: '12:00-15:00', lunch: '' }]
+    Object.assign(old.printer, { width, left, right, name: 'EPSON TM-m30III Receipt', copies: 2 })
+    db.prepare('UPDATE settings SET content=?,version=31').run(JSON.stringify(old))
+    db.exec(`INSERT INTO main_device VALUES(1,'id','Theke','digest',123);
+      INSERT INTO print_jobs(id,status,created,original) VALUES(7,'queued','now',0),(8,'claimed','now',0),(9,'printed','now',0);
+      INSERT INTO sales(created,due,status,payload,request_key,digest,response,mail) VALUES ('n','n','completed','{}','test','hash','{}','sent');`)
+    db.close()
+    db = open(file)
+    old.schedule.deliveryCutoffs = [
+      '',
+      '14:00,20:30',
+      '14:00,20:30',
+      '14:00,20:30',
+      '',
+      '',
+      '14:00,20:30',
+    ]
+    old.printer.left = expected
+    assert.deepEqual(raw(), old)
+    assert.equal(config(db).version, 32)
+    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 4)
+    db.exec(
+      "UPDATE settings SET content=json_set(content,'$.schedule.deliveryCutoffs[2]','','$.printer.left',23)",
+    )
+    const custom = raw()
+    db.close()
+    db = open(file)
+    assert.deepEqual(raw(), custom)
+    assert.equal(config(db).version, 32)
+    assert.equal(db.prepare('select count(*) n from sales').get().n, 1)
+    assert.equal(db.prepare('select name from main_device').get().name, 'Theke')
+    assert.deepEqual(
+      db
+        .prepare('select status from print_jobs order by id')
+        .all()
+        .map((row) => row.status),
+      ['queued', 'claimed', 'printed'],
+    )
+    db.close()
+  }
+})
+
+test('post-handover rollback restores only unchanged defaults, never rewinds orders or an Admin edit', (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'handover-revert-'))
+  t.after(() => rmSync(folder, { recursive: true, force: true }))
+  const file = join(folder, 'live.sqlite')
+  let db = open(file)
+  db.exec(
+    "UPDATE settings SET content=json_remove(json_set(content,'$.printer.left',23),'$.schedule.deliveryCutoffs')",
+  )
+  const old = JSON.parse(db.prepare('select content from settings').get().content)
+  db.close()
+  function run(action, plan = '') {
+    const check = spawnSync(
+      process.execPath,
+      ['deploy/debian13/post-handover-settings.js', action, file, plan],
+      { encoding: 'utf8' },
+    )
+    assert.equal(check.status, 0, check.stderr)
+    return check.stdout.trim()
+  }
+  for (const edited of [false, true]) {
+    const plan = run('plan')
+    db = open(file)
+    db.exec("INSERT INTO print_jobs(status,created,original) VALUES('queued','now',0)")
+    if (edited)
+      db.exec(
+        "UPDATE settings SET version=version+1,content=json_set(content,'$.schedule.deliveryCutoffs[2]','13:25,20:15')",
+      )
+    db.close()
+    assert.match(run('verify', plan), /SETTINGS OK/)
+    run('undo', plan)
+    db = new DatabaseSync(file)
+    const current = JSON.parse(db.prepare('select content from settings').get().content)
+    if (!edited) assert.deepEqual(current, old)
+    else assert.equal(current.schedule.deliveryCutoffs[2], '13:25,20:15')
+    assert.equal(db.prepare('select count(*) n from print_jobs').get().n, edited ? 2 : 1)
+    db.close()
+  }
 })

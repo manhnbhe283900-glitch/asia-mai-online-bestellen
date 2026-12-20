@@ -44,7 +44,7 @@ Bỏ qua toàn bộ mục này nếu đã cài từ USB. Hai cách cài dùng ch
 - Dùng máy Windows 10 hoặc 11 có Microsoft Edge, Python 3.12 hoặc 3.13 bản 64 bit, trình khởi chạy `py` và pip. Kiểm tra bằng `py -3 --version`. Máy cần Internet khi cài và kết nối HTTPS đến website khi hoạt động.
 - Đăng nhập bằng tài khoản Windows nhân viên sẽ dùng mỗi ngày. Chép nguyên thư mục `print-service` từ ZIP vào vị trí cố định mà chỉ nhân viên được phép sửa. Giải nén trước khi chạy. Không xóa hay đổi tên thư mục sau khi bật tự khởi động.
 - Cài driver máy in của nhà sản xuất. Máy USB, LAN hoặc Wi-Fi cần hiện trong **Printers & scanners** và in được trang thử Windows. Chọn máy in đồ họa Windows. Máy chỉ hỗ trợ lệnh ESC/POS thô sẽ cần bộ chuyển đổi riêng. Tránh chọn PDF, Fax hoặc Generic/Text Only.
-- Tại quán chọn 80 mm, chiều dọc, giấy cuộn đủ dài và cắt giấy cuối tài liệu nếu máy hỗ trợ. Vùng in dự kiến tại quán rộng 53 mm. Để một bản trong driver để số bản không bị nhân đôi.
+- Tại quán chọn 80 mm, chiều dọc, giấy cuộn đủ dài và cắt giấy cuối tài liệu nếu máy hỗ trợ. Trên Epson TM-m30III mới, vùng in dự kiến là 72 mm nếu driver cho phép. Mẫu Bon thêm 5 mm ở mỗi đầu bên trong vùng in. Để một bản trong driver để số bản không bị nhân đôi.
 - Với máy mạng, thêm máy bằng địa chỉ TCP/IP trong Windows. Nếu cần, sau khi cài thư viện bằng `Einrichten.cmd`, dùng `Netzwerk.cmd` với quyền quản lý máy in, nhập IPv4 nội bộ của máy, chọn driver đã cài, kiểm tra lại rồi nhập `JA`. Chạy lại bước thiết lập sau khi máy in xuất hiện.
 - Lấy địa chỉ HTTPS gốc của hệ thống thử hoặc chính thức và khóa `PRINT_TOKEN` của đúng máy chủ. Người quản trị lấy khóa từ nơi lưu cấu hình bảo mật. Khóa này khác mật khẩu Admin. Không dùng link Cloud preview để nối máy in thật.
 

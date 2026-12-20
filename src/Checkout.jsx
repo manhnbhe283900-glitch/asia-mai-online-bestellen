@@ -18,7 +18,15 @@ import {
   Truck,
   X,
 } from 'lucide-react'
-import { lunchRule, timeOptions, slots, resolveTime, formatBerlin } from './times.js'
+import {
+  lunchRule,
+  timeOptions,
+  slots,
+  resolveTime,
+  formatBerlin,
+  deliveryCutoffPassed,
+  cutoffMessage,
+} from './times.js'
 import './checkout.css'
 
 const currency = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
@@ -73,9 +81,11 @@ function TimePicker({ schedule, mode, timing, onChange, lunch, now }) {
   const times = dates.get(date) || []
   const error = timeError(schedule, mode, timing, lunch, now)
   if (schedule.paused) return <Hint warning>Wir nehmen zurzeit keine Bestellungen an.</Hint>
+  const cutoff = mode === 'delivery' && deliveryCutoffPassed(schedule, now)
   if (!relative.length && !dates.size) {
     return (
       <Hint warning>
+        {cutoff && 'Die Bestellannahme für sofortige Lieferungen ist für diese Schicht beendet. '}
         Aktuell ist {lunch ? 'für den Mittagstisch ' : ''}keine {modeName(mode)} möglich.
       </Hint>
     )
@@ -89,6 +99,8 @@ function TimePicker({ schedule, mode, timing, onChange, lunch, now }) {
       </h3>
       {error ? (
         <Hint warning>{error}</Hint>
+      ) : cutoff ? (
+        <p>{cutoffMessage}</p>
       ) : lunch ? (
         <p>Wir zeigen dir die verfügbaren Zeiten für den Mittagstisch.</p>
       ) : (

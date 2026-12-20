@@ -57,7 +57,7 @@ class TestPrinter:
         chromium = os.getenv("CHROMIUM_PATH") or shutil.which("chromium")
         self.metrics = {}
         image = render(html, 203, chromium, metrics=self.metrics)
-        assert abs(image.width-424) <= 5 and image.getextrema() == (0, 255)
+        assert abs(image.width-576) <= 5 and image.getextrema() == (0, 255)
         def submit():
             self.at.append(time.monotonic())
             self.printed.append(job["id"])

@@ -1032,9 +1032,9 @@ test('previous print client cannot claim or validate a job with custom margins',
   const old = await api('/print/claim', { protocol: 2, ready: true }, { headers: printer })
   assert.equal(old.job, null)
   const job = await claim()
-  assert.equal(job.printer.left, 23)
+  assert.equal(job.printer.left, 4)
   assert.equal(job.printer.right, 4)
-  assert.match(job.html, /width:53mm/)
+  assert.match(job.html, /width:72mm/)
   assert.equal(
     (await api('/print/claim', { protocol: 2, ready: false, waitingId: job.id }, { headers: printer }))
       .allowed,
@@ -1427,4 +1427,99 @@ test('retire a single closed order only after consent and queue completion, with
   await remove(2, await request(2))
   assert.deepEqual((await admin('/orders')).orders.map((o) => o.id).sort(), [3, 4])
   assert.equal((await admin('/orders')).historyVersion, 3)
+})
+
+test('delivery · stale basket rejected, manual acceptance after cutoff, one confirmation and print per order', async (t) => {
+  const { db, order, api, at, connect, claim, result } = await fixture(t, ':memory:', false, {
+    mailAvailable: true,
+  })
+  const { processMail } = await import('../backend/email.js')
+  const mail = []
+  const flush = () =>
+    processMail(db, {
+      async sendMail(m) {
+        mail.push(m)
+        return { accepted: ['test@example.invalid'] }
+      },
+    })
+  at('2026-12-16T13:00:58Z')
+  const admin = await connect()
+  const cfg = await admin('/config')
+  cfg.site.restaurant.phone = '+49 (40) 123-456'
+  const { version } = await admin('/config', cfg, { method: 'PUT' })
+  const cart = (q) =>
+    order({ mode: 'delivery', version, customer: delivery, items: [item('1', q)], total: 550 * q })
+  const now = cart(3),
+    later = cart(3)
+  assert.equal((await api('/orders', now)).status, 'accepted')
+  assert.equal((await api('/orders', cart(6))).status, 'pending')
+  await flush()
+  assert.equal(mail.length, 2)
+  assert.doesNotMatch(mail[1].html, /Hinweis zur Lieferzeit|30–45 Minuten/)
+  at('2026-12-16T13:01:00Z')
+  assert.match((await api('/orders', later, { ok: [400] })).error, /Bestellannahme/)
+  assert.equal((await api('/orders', now)).status, 'accepted')
+  await admin('/orders/2/accept', {})
+  await flush()
+  await flush()
+  assert.equal(mail.length, 3)
+  for (const m of [mail[0], mail[2]]) {
+    assert.match(m.text, /Hinweis zur Lieferzeit/)
+    assert.match(m.html, /<strong>30–45 Minuten<\/strong>/)
+    assert.match(m.html, /href="tel:\+4940123456"/)
+  }
+  for (const id of [1, 2]) {
+    const job = await claim()
+    assert.equal(job.id, id)
+    assert.match(job.html, /LIEFERUNG/)
+    assert.match(job.html, /padding:5mm .25mm 8mm/)
+    await result(job.id, 'printed')
+  }
+  assert.equal(await claim(), null)
+  assert.equal(db.prepare('SELECT count(*) n FROM sales').get().n, 2)
+})
+
+test('delivery · Admin changes, invalid shifts, special hours, restart and offline preorders', async (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'cutoff-'))
+  t.after(() => rmSync(folder, { recursive: true, force: true }))
+  const file = join(folder, 'shop.sqlite')
+  const a = await fixture(t, file)
+  const admin = await a.login()
+  const cfg = await admin('/config')
+  const before = structuredClone(cfg.schedule.delivery)
+  assert.deepEqual(cfg.schedule.deliveryCutoffs, ['', ...Array(6).fill('14:00,20:30')])
+  cfg.schedule.deliveryCutoffs[2] = '14:00'
+  await admin('/config', cfg, { method: 'PUT', ok: [400] })
+  cfg.schedule.deliveryCutoffs[2] = '14:00,18:05'
+  cfg.schedule.special.push({
+    date: '2026-12-17',
+    opening: '',
+    delivery: '12:00-14:00',
+    lunch: '',
+    deliveryCutoffs: '14:30',
+  })
+  await admin('/config', cfg, { method: 'PUT', ok: [400] })
+  cfg.schedule.special[0].deliveryCutoffs = '13:00'
+  const { version } = await admin('/config', cfg, { method: 'PUT' })
+  const cart = a.order({
+    mode: 'delivery',
+    version,
+    customer: delivery,
+    items: [item('1', 3)],
+    total: 1650,
+  })
+  assert.match((await a.api('/orders', cart, { ok: [400] })).error, /Bestellannahme/)
+  await a.close()
+  const b = await fixture(t, file, false, { mailAvailable: true })
+  assert.deepEqual(b.shop.schedule.delivery, before)
+  assert.equal(b.shop.schedule.deliveryCutoffs[2], '14:00,18:05')
+  assert.deepEqual(b.shop.schedule.special, cfg.schedule.special)
+  b.at('2026-12-16T22:00:00Z')
+  await b.api('/orders', cart, { ok: [423] })
+  assert.equal(
+    (await b.api('/orders', { ...cart, timing: fixed('2026-12-17T12:30:00Z') })).status,
+    'accepted',
+  )
+  assert.equal(b.db.prepare('select count(*) n from owner_mail').get().n, 1)
+  await b.close()
 })

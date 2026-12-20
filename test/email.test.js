@@ -310,3 +310,65 @@ test('disconnect after DATA never replays automatically', async (t) => {
   assert.equal(get(id).mail, 'unknown')
   assert.equal(calls, 1)
 })
+
+test('delivery notice · accepted only, fixed and relative appointments, German HTML and phone link', async (t) => {
+  const { db, insert } = fixture(t)
+  db.prepare('UPDATE settings SET content=?').run(
+    JSON.stringify({ mailEnabled: true, site: { restaurant: { phone: '040 / 555-11' } } }),
+  )
+  const sent = []
+  for (const [event, mode, type] of [
+    ['accepted', 'delivery', 'now'],
+    ['accepted', 'delivery', 'fixed'],
+    ['accepted', 'delivery', 'relative'],
+    ['pending', 'delivery', 'now'],
+    ['rejected', 'delivery', 'now'],
+    ['accepted', 'pickup', 'now'],
+    ['accepted', 'pickup', 'fixed'],
+  ]) {
+    const id = insert(event, mode)
+    db.prepare("UPDATE sales SET payload=json_set(payload,'$.timing',json(?)) WHERE id=?").run(
+      JSON.stringify({ type }),
+      id,
+    )
+  }
+  const transport = {
+    async sendMail(m) {
+      sent.push(m)
+      return { accepted: ['gast@example.invalid'] }
+    },
+  }
+  await processMail(db, transport, now)
+  await processMail(db, transport, now + 600000)
+  assert.equal(sent.length, 7)
+  assert.equal(new Set(sent.map((m) => m.messageId)).size, 7)
+  for (const [i, m] of sent.entries()) {
+    if (i > 2) {
+      assert.doesNotMatch(
+        m.text + m.html,
+        /Hinweis zu Ihrer Vorbestellung|Hinweis zur Lieferzeit|tel:|30–45 Minuten/,
+      )
+      continue
+    }
+    assert.match(m.html, /href="tel:04055511"[^>]*><strong>040 \/ 555-11<\/strong>/)
+    assert.match(
+      m.text,
+      /Bei Fragen zu Ihrer Bestellung kontaktieren Sie uns bitte telefonisch unter:\n\n040 \/ 555-11/,
+    )
+    if (i === 0) {
+      assert.match(m.html, /<strong>30–45 Minuten<\/strong>/)
+      assert.match(
+        m.text,
+        /Bitte beachten Sie, dass die Lieferung ab Bestätigung Ihrer Bestellung etwa 30–45 Minuten dauern kann\./,
+      )
+      assert.match(m.text, /Wir bitten Sie um etwas Geduld und bedanken uns für Ihr Verständnis\./)
+    } else {
+      assert.doesNotMatch(m.text + m.html, /30–45|Hinweis zur Lieferzeit|Geduld/)
+      assert.match(
+        m.text,
+        /Hinweis zu Ihrer Vorbestellung\n\nDie Lieferung Ihrer Bestellung erfolgt zum vereinbarten Liefertermin\./,
+      )
+      assert.match(m.html, /20:07 Uhr/)
+    }
+  }
+})

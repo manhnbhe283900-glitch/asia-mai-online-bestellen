@@ -57,6 +57,58 @@ function parseRanges(text) {
   })
 }
 
+// Empty means the existing service rules decide, including the lunch closing minute.
+function cutoffs(text, ranges) {
+  if (text === undefined || (typeof text === 'string' && !text.trim())) return null
+  if (typeof text !== 'string' || text.length > 200)
+    invalid('Bitte die letzte Bestellannahme im Format HH:MM eingeben.')
+  const values = text.split(',')
+  if (values.length !== ranges.length)
+    invalid('Bitte genau eine Bestellschlusszeit pro Lieferzeit angeben oder das Feld leer lassen.')
+  return values.map((value, i) => {
+    const match = /^(\d\d):([0-5]\d)$/.exec(value.trim())
+    if (!match) invalid('Bitte die letzte Bestellannahme im Format HH:MM eingeben.')
+    const minute = Number(match[1]) * 60 + Number(match[2])
+    if (minute < ranges[i][0] || minute > ranges[i][1])
+      invalid('Der Bestellschluss muss innerhalb der jeweiligen Lieferzeit liegen.')
+    return minute
+  })
+}
+
+// Populate only once. If existing shifts differ, never change the delivery schedule
+// or impose an incompatible cutoff. A special date has its own independent rule.
+export function initialCutoffs(delivery, defaults) {
+  return delivery.map((text, i) => {
+    const ranges = parseRanges(text)
+    try {
+      return cutoffs(defaults[i], ranges) ? defaults[i] : ''
+    } catch {
+      return ''
+    }
+  })
+}
+
+export const cutoffMessage =
+  'Die Bestellannahme für sofortige Lieferungen ist für diese Schicht beendet. Bitte wähle einen verfügbaren Liefertermin.'
+
+export function deliveryCutoffPassed(s, now) {
+  const local = localClock(now)
+  const day = dayOf(local)
+  const minute = (local - day) / MINUTE
+  const date = isoDay(day)
+  if (s.paused || s.closures.includes(date)) return false
+  const special = s.special?.find((rule) => rule.date === date)
+  const i = weekIndex(day)
+  const text = special ? special.deliveryCutoffs : s.deliveryCutoffs?.[i]
+  if (!text) return false
+  const ranges = parseRanges(special ? special.delivery : s.delivery[i])
+  const limits = cutoffs(text, ranges)
+  // Prefer the later shift at a shared boundary. Service hours still decide
+  // whether the closing minute itself is eligible for a particular cart.
+  const shift = ranges.findLastIndex(([a, b]) => a <= minute && minute <= b)
+  return shift >= 0 && limits !== null && minute > limits[shift]
+}
+
 export function validateSchedule(s) {
   if (!s || typeof s.paused !== 'boolean' || typeof s.autoHolidays !== 'boolean') {
     invalid('Bitte Bestellpause und Feiertagseinstellungen prüfen.')
@@ -65,6 +117,11 @@ export function validateSchedule(s) {
     if (!Array.isArray(s[field]) || s[field].length !== 7)
       invalid('Bitte alle sieben Wochentage angeben.')
     for (const span of s[field]) parseRanges(span)
+  }
+  if (s.deliveryCutoffs !== undefined) {
+    if (!Array.isArray(s.deliveryCutoffs) || s.deliveryCutoffs.length !== 7)
+      invalid('Bitte alle sieben Wochentage angeben.')
+    s.delivery.forEach((text, i) => cutoffs(s.deliveryCutoffs[i], parseRanges(text)))
   }
   const exceptions = s.special ?? []
   if (!Array.isArray(exceptions) || exceptions.length > 365)
@@ -82,6 +139,7 @@ export function validateSchedule(s) {
       invalid('Datum fehlt, ist doppelt oder bereits ein Ruhetag.')
     days.add(rule.date)
     for (const field of ['opening', 'delivery', 'lunch']) parseRanges(rule[field])
+    cutoffs(rule.deliveryCutoffs, parseRanges(rule.delivery))
   }
   for (const field of ['holidays', 'closures']) {
     if (!Array.isArray(s[field]) || s[field].length > 1000)
@@ -199,6 +257,8 @@ export function resolveTime(s, mode, timing, hasLunch, now = new Date()) {
   if (s.paused) invalid('Wir nehmen gerade keine Bestellungen an.')
   if (timing?.type === 'now' && s.immediate === false)
     invalid('Ab sofort ist gerade nicht möglich. Bitte wählen Sie eine Vorbestellung.')
+  if (mode === 'delivery' && timing?.type === 'now' && deliveryCutoffPassed(s, now))
+    invalid(cutoffMessage)
   const submitted = now.getTime()
   let due = submitted
   if (timing?.type === 'relative') {
@@ -256,7 +316,11 @@ export function timeOptions(s, mode, hasLunch, now = new Date()) {
   if (s.paused) return options
   for (const minutes of [0, ...relativeMinutes(s, mode)]) {
     const local = localClock(now.getTime() + minutes * MINUTE)
-    if (minutes === 0 && s.immediate === false) continue
+    if (
+      minutes === 0 &&
+      (s.immediate === false || (mode === 'delivery' && deliveryCutoffPassed(s, now)))
+    )
+      continue
     if (dayOf(local) > dayOf(localClock(now)) + s.days * DAY) continue
     if (!serviceWindow(s, mode, hasLunch, local, minutes === 0)) continue
     options.push(

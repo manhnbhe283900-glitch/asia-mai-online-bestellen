@@ -61,10 +61,17 @@ const schema = z.object({
   schedule: z.object({
     opening: days,
     delivery: days,
+    deliveryCutoffs: days,
     lunch: days,
     special: z
       .array(
-        z.object({ date: z.string(), opening: z.string(), delivery: z.string(), lunch: z.string() }),
+        z.object({
+          date: z.string(),
+          opening: z.string(),
+          delivery: z.string(),
+          deliveryCutoffs: z.string().max(200).optional(),
+          lunch: z.string(),
+        }),
       )
       .max(365)
       .default([]),
@@ -149,7 +156,11 @@ export function parseConfig(raw, previous) {
         minutes: 30,
       },
     printStation: raw?.printStation ?? previous?.printStation ?? 'ASIA MAI Print',
-    schedule: { ...raw?.schedule, special: raw?.schedule?.special ?? previous?.schedule.special ?? [] },
+    schedule: {
+      deliveryCutoffs: previous?.schedule.deliveryCutoffs ?? Array(7).fill(''),
+      ...raw?.schedule,
+      special: raw?.schedule?.special ?? previous?.schedule.special ?? [],
+    },
   })
   check(
     result.success,

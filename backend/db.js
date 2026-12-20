@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { readFileSync, mkdirSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { imprintKeys } from '../src/disclosures.js'
+import { initialCutoffs } from '../src/times.js'
 import { parseConfig } from './validate.js'
 const read = (file) => JSON.parse(readFileSync(file, 'utf8'))
 export const dbPath = process.env.DB_PATH || 'data/orders.sqlite'
@@ -17,6 +18,18 @@ export function transaction(db, fn) {
     throw error
   }
 }
+// Used by the updater on a private in-memory copy before switching releases.
+export function initializeDeliverySettings(settings) {
+  if (settings.schedule.deliveryCutoffs !== undefined) return false
+  settings.schedule.deliveryCutoffs = initialCutoffs(
+    settings.schedule.delivery,
+    read('seed/delivery-cutoffs.json'),
+  )
+  const p = settings.printer
+  if (p.width === 80 && [20, 23].includes(p.left) && p.right === 4) p.left = 4
+  return true
+}
+
 export function open(file = dbPath) {
   if (file !== ':memory:') mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 })
   const db = new DatabaseSync(file)
@@ -48,7 +61,7 @@ export function open(file = dbPath) {
           item.allergens = ''
         }
       }
-      data.printer.left ??= data.printer.width === 80 ? 23 : 5
+      data.printer.left ??= data.printer.width === 80 ? 4 : 5
       data.printer.right ??= data.printer.width === 80 ? 4 : 5
       return data
     }
@@ -57,7 +70,10 @@ export function open(file = dbPath) {
         upgrade({
           menu: read('seed/menu.json'),
           zones: read('seed/zones.json'),
-          schedule: read('seed/schedule.json'),
+          schedule: {
+            ...read('seed/schedule.json'),
+            deliveryCutoffs: read('seed/delivery-cutoffs.json'),
+          },
           site: read('seed/site.json'),
           autoAccept: true,
           threshold: 3000,
@@ -92,6 +108,14 @@ export function open(file = dbPath) {
       }
       cfg.printStation ??= 'ASIA MAI Print'
       db.prepare('UPDATE settings SET content=? WHERE id=1').run(JSON.stringify(cfg))
+    }
+    // V4 keeps its schema. Only initialize missing fields, never overwrite a
+    // deliberately empty cutoff or a later manual adjustment on restart.
+    const settings = JSON.parse(db.prepare('SELECT content FROM settings WHERE id=1').get().content)
+    if (initializeDeliverySettings(settings)) {
+      db.prepare('UPDATE settings SET version=version+1,content=? WHERE id=1').run(
+        JSON.stringify(settings),
+      )
     }
     db.exec("UPDATE pickup_offers SET state='unknown' WHERE state='sending'")
     db.exec("UPDATE owner_mail SET state='unknown',error='interrupted' WHERE state='sending'")
