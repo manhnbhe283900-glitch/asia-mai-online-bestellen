@@ -1723,6 +1723,10 @@ body:has(.admin dialog[open]) {
   height: 23px;
   accent-color: var(--red);
 }
+.admin .aBoth.aReceiptMargins {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+}
 .admin .aPaperPreview summary {
   cursor: pointer;
   font-weight: 700;

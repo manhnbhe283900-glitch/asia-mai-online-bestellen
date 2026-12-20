@@ -1472,7 +1472,7 @@ test('delivery · stale basket rejected, manual acceptance after cutoff, one con
     const job = await claim()
     assert.equal(job.id, id)
     assert.match(job.html, /LIEFERUNG/)
-    assert.match(job.html, /padding:5mm .25mm 8mm/)
+    assert.match(job.html, /padding:5mm .25mm 5mm/)
     await result(job.id, 'printed')
   }
   assert.equal(await claim(), null)
@@ -1522,4 +1522,93 @@ test('delivery · Admin changes, invalid shifts, special hours, restart and offl
   )
   assert.equal(b.db.prepare('select count(*) n from owner_mail').get().n, 1)
   await b.close()
+})
+
+test('Bon · V4 defaults preserve 80/0/4, four margins persist across restart and older Dashboard saves', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'bon-margins-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const file = join(dir, 'shop.sqlite')
+  const a = await fixture(t, file, false)
+  a.db.exec(`UPDATE settings SET content=json_remove(json_set(content,
+    '$.printer.left',0,'$.printer.right',4,'$.printer.size',12,
+    '$.printer.name','EPSON TM-m30III Receipt','$.printer.compact',json('true')),
+    '$.printer.top','$.printer.bottom')`)
+  const before = a.db.prepare('select content from settings').get().content
+  const admin = await a.login()
+  let cfg = await admin('/config')
+  assert.deepEqual(cfg.printer, { ...JSON.parse(before).printer, top: 5, bottom: 5 })
+  assert.equal(a.db.prepare('select content from settings').get().content, before)
+  for (const key of ['left', 'right', 'top', 'bottom']) {
+    for (const bad of [-0.1, 30.1, null, '5']) {
+      const edit = structuredClone(cfg)
+      edit.printer[key] = bad
+      await admin('/config', edit, { method: 'PUT', ok: [400] })
+    }
+  }
+  const badWidth = structuredClone(cfg)
+  Object.assign(badWidth.printer, { left: 30, right: 30 })
+  assert.match((await admin('/config', badWidth, { method: 'PUT', ok: [400] })).error, /32 mm/)
+  for (const [left, right, top, bottom] of [
+    [30, 0, 30, 0],
+    [0, 30, 0, 30],
+    [0, 4, 0, 7.5],
+  ]) {
+    Object.assign(cfg.printer, { left, right, top, bottom })
+    const saved = await admin('/config', cfg, { method: 'PUT' })
+    assert.deepEqual(saved.printer, cfg.printer)
+    cfg = saved
+  }
+  const profile = structuredClone(cfg.printer)
+  delete cfg.printer.top
+  delete cfg.printer.bottom
+  await admin('/config', cfg, { method: 'PUT' })
+  assert.deepEqual(
+    JSON.parse(a.db.prepare('select content from settings').get().content).printer,
+    profile,
+  )
+  await a.close()
+  const b = await fixture(t, file, false)
+  const login = await b.login()
+  const reopened = await login('/config')
+  assert.deepEqual(reopened.printer, profile)
+  assert.deepEqual(reopened.schedule, cfg.schedule)
+  await b.close()
+})
+
+test('Bon · test, automatic print and explicit reprint use the saved margins once, including zero', async (t) => {
+  const { order, login, api, claim, result, pulse } = await fixture(t)
+  const admin = await login()
+  let cfg = await admin('/config')
+  Object.assign(cfg.printer, {
+    width: 80,
+    left: 0,
+    right: 4,
+    top: 2.5,
+    bottom: 13,
+    size: 12,
+    compact: true,
+  })
+  cfg = await admin('/config', cfg, { method: 'PUT' })
+  await pulse()
+  await admin('/testprint', {})
+  const cart = order({ version: cfg.version })
+  assert.equal((await api('/orders', cart)).status, 'accepted')
+  for (const id of [1, 2]) {
+    const job = await claim()
+    assert.equal(job.id, id)
+    assert.deepEqual(job.printer, cfg.printer)
+    assert.match(job.html, /width:76mm;margin:0 0 0 0mm/)
+    assert.equal(job.html.split('padding:2.5mm .25mm 13mm').length, 2)
+    assert.match(job.html, /@page\{margin:0\}/)
+    await result(id, 'printed')
+  }
+  Object.assign(cfg.printer, { top: 30, bottom: 0 })
+  cfg = await admin('/config', cfg, { method: 'PUT' })
+  await admin('/orders/1/reprint', { jobId: 2 })
+  const reprint = await claim()
+  assert.equal(reprint.id, 3)
+  assert.match(reprint.html, /padding:30mm .25mm 0mm/)
+  assert.deepEqual(reprint.printer, cfg.printer)
+  await result(reprint.id, 'printed')
+  assert.equal(await claim(), null)
 })

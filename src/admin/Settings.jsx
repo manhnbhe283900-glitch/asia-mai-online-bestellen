@@ -1,6 +1,6 @@
 import { PrintHistory } from './PrintHistory'
 import { OwnerAlerts } from './Station'
-import { receiptHTML, sample } from '../receipt'
+import { receiptHTML, sample, maxReceiptMargin } from '../receipt'
 import { t } from './i18n'
 import React from 'react'
 import { Plus, Printer } from 'lucide-react'
@@ -458,6 +458,13 @@ export const printStates = {
 }
 export const connected = (device) => device?.online
 
+const marginLabels = {
+  left: 'Linker Rand (mm)',
+  right: 'Rechter Rand (mm)',
+  top: 'Oberer Rand (mm)',
+  bottom: 'Unterer Rand (mm)',
+}
+
 export function Printers({
   config: { printer, printConfigured, site },
   change,
@@ -473,12 +480,11 @@ export function Printers({
         Object.assign(d.printer, value === 80 ? { left: 4, right: 4 } : { left: 5, right: 5 })
     })
   const content = Math.round((printer.width - printer.left - printer.right) * 10) / 10
-  const valid =
-    printer.left != null &&
-    printer.right != null &&
-    content >= 32 &&
-    printer.left >= 0 &&
-    printer.right >= 0
+  const marginsValid = Object.keys(marginLabels).every((key) => {
+    const value = printer[key]
+    return Number.isFinite(value) && value >= 0 && value <= maxReceiptMargin
+  })
+  const valid = marginsValid && content >= 32
   const preview = React.useMemo(() => {
     const now = new Date()
     return valid ? receiptHTML(sample(now), printer, now, site.restaurant) : ''
@@ -542,16 +548,16 @@ export function Printers({
           {select('font', t('Schriftart'), ['Arial', 'Verdana', 'Tahoma', 'Courier New'])}
           {select('size', t('Schriftgröße in pt'), [8, 9, 10, 11, 12])}
         </div>
-        <div className="aBoth">
-          {['left', 'right'].map((key) => (
+        <div className="aBoth aReceiptMargins">
+          {Object.entries(marginLabels).map(([key, label]) => (
             <Field
               key={key}
               type="number"
               step="0.1"
               min="0"
-              max="48"
+              max={maxReceiptMargin}
               required
-              label={t(key === 'left' ? 'Linker Rand (mm)' : 'Rechter Rand (mm)')}
+              label={t(label)}
               value={printer[key]}
               set={(v) => set(key)(v === '' ? null : Number(v))}
             />
@@ -565,6 +571,8 @@ export function Printers({
               </strong>{' '}
               · {t('Ab Papierkante gemessen. Der Treiberrand wird nicht addiert.')}
             </>
+          ) : !marginsValid ? (
+            t('Jeder Rand muss zwischen 0 und 30 mm liegen.')
           ) : (
             t('Mindestens 32 mm Druckbreite erforderlich.')
           )}
@@ -584,7 +592,7 @@ export function Printers({
           </details>
         )}
         <div className="aInline">
-          <Button icon={Printer} disabled={busy || dirty || !printConfigured} onClick={testPrint}>
+          <Button icon={Printer} disabled={busy || dirty || !valid || !printConfigured} onClick={testPrint}>
             {t('Testdruck')}
           </Button>
           {dirty && <p className="aHint">{t('Bitte zuerst speichern.')}</p>}

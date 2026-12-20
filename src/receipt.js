@@ -1,4 +1,6 @@
 // One template for the Windows renderer and the manual print preview.
+export const defaultVerticalMargin = 5
+export const maxReceiptMargin = 30
 const day = new Intl.DateTimeFormat('de-DE', {
   timeZone: 'Europe/Berlin',
   day: '2-digit',
@@ -23,6 +25,10 @@ export function receiptHTML(order, printer = {}, now = new Date(), restaurant = 
   const width = Number(printer.width) === 58 ? 58 : 80
   const left = printer.left ?? (width === 80 ? 4 : 5)
   const right = printer.right ?? (width === 80 ? 4 : 5)
+  // PrintService captures main.receipt including its padding. Never add a
+  // second spacer or @page margin, and preserve explicit zeroes.
+  const top = printer.top ?? defaultVerticalMargin
+  const bottom = printer.bottom ?? defaultVerticalMargin
   const content = Math.round((width - left - right) * 10) / 10
   const font = ['Arial', 'Verdana', 'Tahoma', 'Courier New'].includes(printer.font)
     ? printer.font
@@ -70,7 +76,7 @@ export function receiptHTML(order, printer = {}, now = new Date(), restaurant = 
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{margin:0;background:#fff;color:#000;font-family:"${font}",Arial,sans-serif}
 .receipt{width:${content}mm;margin:0 0 0 ${left}mm;font-size:${size}pt;line-height:1.19;
-  overflow-wrap:anywhere;letter-spacing:-.02em;padding:5mm .25mm 8mm}
+  overflow-wrap:anywhere;letter-spacing:-.02em;padding:${top}mm .25mm ${bottom}mm}
 header{background:#000;color:#fff;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);
   align-items:start;gap:1mm;padding:1.5mm 1mm;font-family:Arial,sans-serif}
 header b,header strong{display:block}

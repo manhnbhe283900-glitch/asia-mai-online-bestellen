@@ -1,5 +1,6 @@
 import { codes, unknownCode, imprintKeys } from '../src/disclosures.js'
 import { z } from 'zod'
+import { defaultVerticalMargin, maxReceiptMargin } from '../src/receipt.js'
 import { validateSchedule } from '../src/times.js'
 export class Problem extends Error {
   constructor(message, status = 400) {
@@ -47,6 +48,7 @@ const zip = z.string().regex(/^\d{5}$/)
 const days = z.array(z.string().max(200)).length(7)
 const dates = z.array(z.string()).max(1000)
 const legal = z.string().max(60000)
+const margin = z.number().min(0).max(maxReceiptMargin)
 const schema = z.object({
   menu: z.array(z.object({ id: label(), name: label(), items: z.array(item).max(600) })).max(150),
   zones: z
@@ -134,8 +136,10 @@ const schema = z.object({
     size: z.number().min(8).max(12),
     copies: z.number().int().min(1).max(3),
     compact: flag,
-    left: z.number().min(0).max(48),
-    right: z.number().min(0).max(48),
+    left: margin,
+    right: margin,
+    top: margin,
+    bottom: margin,
   }),
 })
 function unique(rows, key) {
@@ -148,6 +152,11 @@ function unique(rows, key) {
 export function parseConfig(raw, previous) {
   const result = schema.safeParse({
     ...raw,
+    printer: {
+      top: previous?.printer.top ?? defaultVerticalMargin,
+      bottom: previous?.printer.bottom ?? defaultVerticalMargin,
+      ...raw?.printer,
+    },
     alerts: raw?.alerts ??
       previous?.alerts ?? {
         recipient: process.env.SMTP_FROM || '',

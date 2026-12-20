@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { readFileSync, mkdirSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { imprintKeys } from '../src/disclosures.js'
+import { defaultVerticalMargin } from '../src/receipt.js'
 import { initialCutoffs } from '../src/times.js'
 import { parseConfig } from './validate.js'
 const read = (file) => JSON.parse(readFileSync(file, 'utf8'))
@@ -128,6 +129,10 @@ export function open(file = dbPath) {
 export function config(db) {
   const row = db.prepare('SELECT version,content FROM settings WHERE id=1').get()
   const saved = JSON.parse(row.content)
+  // Existing V4 rows need no rewrite or checkout version change on deployment.
+  // The next Admin save persists both fields with the rest of the printer profile.
+  saved.printer.top ??= defaultVerticalMargin
+  saved.printer.bottom ??= defaultVerticalMargin
   saved.timeoutSeconds ??= 120
   saved.site.picks ??= ['13', '6', '66', '41a']
   return { ...saved, version: row.version }
