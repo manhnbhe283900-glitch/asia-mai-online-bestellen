@@ -1,6 +1,8 @@
 # ASIA MAI · Online bestellen
 
-**Cập nhật đặt trước và thiết bị chính · SQLite 004** — [Nâng cấp v3 → v4, cấu hình email, kiểm thử và nghiệm thu tại quán](docs/preorders.md). Gói chạy ứng dụng được ghim ở `246c324`. Trên VPS hiện có, dùng `preorder-update.sh` sau khi khóa nhận đơn. Kiểm tra `releaseLocked` riêng với `accepting` và `preordering`.
+**V4 hiện tại · [Tra cứu ngày đặt và xóa từng đơn](docs/order-history.md)**. Trên VPS đã dùng bản giao diện 30d9d02, chạy khối lệnh Termius kèm bản bàn giao dùng `order-history-update.sh`. Giữ nguyên PRODUCTION_ORDERS=enabled và lựa chọn tạm dừng tại quán.
+
+**Chỉ khi nâng cấp từ V3 · SQLite 004** — [Nâng cấp v3 → v4, cấu hình email, kiểm thử và nghiệm thu tại quán](docs/preorders.md). Gói chạy ứng dụng được ghim ở `246c324`. Chỉ trên VPS còn chạy V3, dùng `preorder-update.sh` sau khi khóa nhận đơn. Kiểm tra `releaseLocked` riêng với `accepting` và `preordering`.
 
 Hệ thống đặt món cho ASIA MAI, Glüsinger Str. 22b, 21217 Seevetal. Trang khách và Bon dùng tiếng Đức. Bảng quản trị hỗ trợ Deutsch và Tiếng Việt, ghi nhớ lựa chọn trên thiết bị. Giờ hoạt động tính theo Europe/Berlin. Giá và phụ phí món lưu bằng cent. Khách trả tiền tại quầy hoặc trả tiền mặt khi nhận hàng. Hệ thống không thu phí giao hàng hay phí dịch vụ.
 
