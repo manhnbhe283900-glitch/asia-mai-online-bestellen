@@ -1,7 +1,7 @@
 import { respond } from './pickup.js'
 import { describe } from '../src/disclosures.js'
 import { dashboard } from './dashboard.js'
-import { previewHistory, clearHistory } from './history.js'
+import { historyDays, previewOrder, clearOrder, previewHistory, clearHistory } from './history.js'
 import { reception } from './operations.js'
 import express from 'express'
 import helmet from 'helmet'
@@ -15,7 +15,7 @@ import { parseConfig, Problem, check } from './validate.js'
 import { imageRefs, encode, storeMedia } from './media.js'
 import { testNotice, noticeLog } from './owner.js'
 import { smtpConfigured } from './email.js'
-import { placeOrder, action, list, job } from './orders.js'
+import { placeOrder, action, list, listDay, job } from './orders.js'
 import { claim, result } from './print.js'
 
 export function createApp({
@@ -249,6 +249,15 @@ export function createApp({
     res.status(201).json(storeMedia(db, photo))
   })
   admin.get('/orders', (req, res) => res.json(snapshot(req)))
+  admin.get('/history/days', (req, res) => res.json({ days: historyDays(db) }))
+  admin.get('/history/day', (req, res) => res.json(listDay(db, req.query.date, now())))
+  admin.get('/history/order/:id', (req, res) => res.json(previewOrder(db, req.params.id)))
+  admin.post('/history/order/:id/delete', limit(60), (req, res) => {
+    const result = clearOrder(db, req.params.id, req.body)
+    historyVersion++
+    notify()
+    res.json(result)
+  })
   admin.get('/history', (req, res) => res.json(previewHistory(db)))
   admin.post('/history/clear', limit(12), (req, res) => {
     const result = clearHistory(db, req.body)

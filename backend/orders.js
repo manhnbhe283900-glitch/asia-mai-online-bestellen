@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { changeOffer } from './pickup.js'
 import { planNotice } from './owner.js'
 import { enqueueMail } from './email.js'
-import { retired } from './history.js'
+import { dayRows, retired } from './history.js'
 import { late, held } from './operations.js'
 import { config, transaction } from './db.js'
 import { parseOrder, check, Problem } from './validate.js'
@@ -317,11 +317,27 @@ export function list(db, q, now) {
           "SELECT * FROM sales WHERE status IN ('pending','accepted') OR id IN (SELECT id FROM sales ORDER BY id DESC LIMIT 500) OR id IN (SELECT order_id FROM print_jobs WHERE status IN ('queued','claimed')) ORDER BY id DESC",
         )
         .all()
-  const jobs = db
-    .prepare(
-      'SELECT id,order_id AS orderId,status,created AS createdAt,error,released FROM print_jobs WHERE id IN (SELECT id FROM print_jobs ORDER BY id DESC LIMIT 800) OR id IN (SELECT MAX(id) FROM print_jobs GROUP BY order_id) ORDER BY id DESC',
-    )
-    .all()
+  return present(db, rows, now)
+}
+
+export function listDay(db, day, now) {
+  const rows = dayRows(db, day)
+  return present(db, rows, now, JSON.stringify(rows.map((r) => r.id)))
+}
+
+function present(db, rows, now, dayIds = null) {
+  const jobs = dayIds
+    ? db
+        .prepare(
+          `SELECT id,order_id AS orderId,status,created AS createdAt,error,released
+    FROM print_jobs WHERE order_id IN (SELECT value FROM json_each(?)) ORDER BY id DESC`,
+        )
+        .all(dayIds)
+    : db
+        .prepare(
+          'SELECT id,order_id AS orderId,status,created AS createdAt,error,released FROM print_jobs WHERE id IN (SELECT id FROM print_jobs ORDER BY id DESC LIMIT 800) OR id IN (SELECT MAX(id) FROM print_jobs GROUP BY order_id) ORDER BY id DESC',
+        )
+        .all()
   const latest = new Map()
   for (const j of jobs) if (!latest.has(j.orderId)) latest.set(j.orderId, j)
   const orders = rows

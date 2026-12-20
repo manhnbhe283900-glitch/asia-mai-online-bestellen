@@ -1297,3 +1297,134 @@ test('cash record is separate from print and cancellation, refund cannot be repl
   assert.equal((await admin('/history')).rejected, 0)
   assert.equal(data.orders.find((o) => o.id === 1).paymentStatus, 'refunded')
 })
+
+test('day navigation uses Berlin creation dates through DST and returns only the selected day beyond 500 orders', async (t) => {
+  const { db, login, deny } = await fixture(t)
+  const admin = await login()
+  await deny('/admin/history/days')
+  await deny('/admin/history/day?date=2026-03-29')
+  for (const date of ['2026-02-29', '2026-3-24', '2026-12-01&date=2026-12-02', '', 'bad']) {
+    await admin('/history/day?date=' + date, undefined, { ok: [400] })
+  }
+  const insert = db.prepare(
+    "INSERT INTO sales(created,due,status,payload,request_key,digest,response) VALUES(?,'2027-01-02T11:00:00.000Z','completed',?,?,'d','{}')",
+  )
+  const add = (instant) =>
+    insert.run(
+      instant,
+      JSON.stringify({ customer, timing: fixed('2027-01-02T11:00:00.000Z') }),
+      crypto.randomUUID(),
+    )
+  for (const stamp of [
+    '03-28T22:59:59.999',
+    '03-28T23:00:00.000',
+    '03-29T21:59:59.999',
+    '03-29T22:00:00.000',
+    '10-24T22:00:00.000',
+    '10-25T00:30:00.000',
+    '10-25T01:30:00.000',
+    '10-25T22:59:59.999',
+    '10-25T23:00:00.000',
+  ])
+    add('2026-' + stamp + 'Z')
+  for (let i = 0; i < 502; i++) add('2026-12-19T23:05:00.000Z')
+  db.exec(
+    "INSERT INTO print_jobs(order_id,status,created,original) VALUES(2,'printed','old',1),(3,'printed','old',1),(4,'printed','other',1)",
+  )
+  const { days } = await admin('/history/days')
+  assert.deepEqual(
+    days,
+    [
+      ['12-20', 502],
+      ['10-26', 1],
+      ['10-25', 4],
+      ['03-30', 1],
+      ['03-29', 2],
+      ['03-28', 1],
+    ].map(([date, count]) => ({ date: '2026-' + date, count })),
+  )
+  const read = (date) => admin('/history/day?date=2026-' + date)
+  assert.ok(!(await admin('/orders')).orders.some((o) => o.id === 2))
+  const spring = await read('03-29')
+  assert.deepEqual(
+    spring.orders.map((o) => o.id),
+    [3, 2],
+  )
+  assert.deepEqual(
+    spring.jobs.map((j) => j.orderId),
+    [3, 2],
+  )
+  assert.deepEqual(
+    (await read('10-25')).orders.map((o) => o.id),
+    [8, 7, 6, 5],
+  )
+  assert.equal((await read('12-20')).orders.length, 502)
+  assert.deepEqual(await read('03-25'), { orders: [], jobs: [] })
+})
+
+test('retire a single closed order only after consent and queue completion, without replay or changing neighbours', async (t) => {
+  const { db, login, deny, api, order, claim, result } = await fixture(t)
+  const admin = await login()
+  const original = order()
+  await api('/orders', original)
+  for (const next of [
+    order({ items: [item('1', 7)], total: 3430 }),
+    order(),
+    order({ timing: fixed('2026-12-17T11:30:00.000Z') }),
+    order(),
+  ])
+    await api('/orders', next)
+  const url = '/history/order/'
+  const remove = (id, body, ok = true) => admin(url + id + '/delete', body, { ok })
+  const request = async (id) => ({ ...(await admin(url + id)), confirm: true, permitted: true })
+  const job = await claim()
+  await admin('/orders/1/complete', {})
+  await admin('/orders/2/reject', {})
+  await admin('/orders/5/cancel', { confirm: true, previous: 'accepted' })
+  await deny('/admin' + url + '2')
+  await deny('/admin' + url + '2/delete', await request(2))
+  for (const key of ['0', '2a', '-1', '1e0', '1.0', '987654'])
+    await admin(url + key, undefined, { ok: [404] })
+  for (const id of [1, 3, 4]) {
+    await admin(url + id, undefined, { ok: [409] })
+    await remove(id, { ...(await request(2)), id }, [409])
+  }
+  await result(job.id, 'printed')
+  const preview = await request(1)
+  await remove(1, { ...preview, permitted: false }, [400])
+  await remove(1, { ...preview, confirm: false }, [400])
+  await remove(2, { ...preview, id: 2 }, [409])
+  await remove(1, { ...preview, id: 2 }, [409])
+  await admin('/history/clear', preview, { ok: [409] })
+  await admin('/orders/1/payment', { confirm: true, previous: 'pending', paymentStatus: 'paid' })
+  await remove(1, preview, [409])
+  db.exec("INSERT INTO owner_mail(order_id,event,state,created) VALUES(1,'new','sending',1)")
+  await admin(url + 1, undefined, { ok: [409] })
+  db.exec("UPDATE owner_mail SET state='sent' WHERE order_id=1")
+  const final = await request(1)
+  const state = () =>
+    JSON.stringify(
+      ['sales', 'print_jobs', 'mail_jobs', 'owner_mail', 'pickup_offers'].map((table) =>
+        db
+          .prepare(
+            'SELECT * FROM ' + table + ' WHERE ' + (table === 'sales' ? 'id' : 'order_id') + '!=1',
+          )
+          .all(),
+      ),
+    )
+  const untouched = state()
+  assert.deepEqual(await remove(1, final), { count: 1 })
+  assert.equal(state(), untouched)
+  await remove(1, final, [404])
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM sales WHERE id=1').get().n, 0)
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM owner_mail WHERE order_id=1').get().n, 0)
+  assert.equal((await admin('/history/days')).days[0].count, 4)
+  await result(job.id, 'printed')
+  await api('/orders', original, { ok: [409] })
+  await admin('/orders/1/reprint', {}, { ok: [404] })
+  assert.equal((await admin('/history')).rejected, 1)
+  await remove(5, await request(5))
+  await remove(2, await request(2))
+  assert.deepEqual((await admin('/orders')).orders.map((o) => o.id).sort(), [3, 4])
+  assert.equal((await admin('/orders')).historyVersion, 3)
+})
