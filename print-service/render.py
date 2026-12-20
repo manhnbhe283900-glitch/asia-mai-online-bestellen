@@ -13,18 +13,18 @@ import time
 
 # Owned by the single printing thread. One browser, a fresh ephemeral context
 # per order, no customer content shared across jobs.
-_runtime = _browser = _channel = None
+_runtime = _browser = _channel = _blank = None
 
 
 def shutdown():
-    global _runtime, _browser, _channel
+    global _runtime, _browser, _channel, _blank
     for target, method in ((_browser, "close"), (_runtime, "stop")):
         if target:
             try:
                 getattr(target, method)()
             except Exception:
                 pass
-    _runtime = _browser = _channel = None
+    _runtime = _browser = _channel = _blank = None
 
 
 atexit.register(shutdown)
@@ -50,13 +50,15 @@ def warm(executable=None):
 
 
 def render(html, dpi, executable=None, width_mm=None, metrics=None):
+    total = time.monotonic()
     for attempt in range(2):
         try:
             startup = warm(executable)
             start = time.monotonic()
-            result = _raster(_browser, html, dpi, width_mm)
+            result = _raster(_browser, html, dpi, width_mm, metrics)
             if metrics is not None:
-                metrics.update(edgeMs=startup, renderMs=round((time.monotonic()-start)*1000))
+                metrics.update(edgeMs=startup, renderMs=round((time.monotonic()-start)*1000),
+                               renderAttempts=attempt+1, rasterTotalMs=round((time.monotonic()-total)*1000))
             return result
         except ValueError:
             raise
@@ -67,40 +69,66 @@ def render(html, dpi, executable=None, width_mm=None, metrics=None):
                 raise
 
 
-def _raster(browser, html, dpi, width_mm):
-    page = None
+def _new_page(browser, dpi):
+    page = browser.new_page(
+        viewport={"width": 360, "height": 400}, java_script_enabled=False,
+        device_scale_factor=min(max(dpi, 203), 300) / 96, offline=True,
+        service_workers="block", timezone_id="Europe/Berlin",
+    )
     try:
-        page = browser.new_page(
-            viewport={"width": 360, "height": 400}, java_script_enabled=False,
-            device_scale_factor=min(max(dpi, 203), 300) / 96, offline=True,
-            service_workers="block", timezone_id="Europe/Berlin",
-        )
         page.set_default_timeout(12000)
         page.route("**/*", lambda route: route.abort())
+        return page
+    except Exception:
+        page.context.close()
+        raise
+
+
+def prime(dpi, executable=None):
+    """Prepare one empty, never-used context during an idle cycle, not one per poll."""
+    global _blank
+    if not dpi or not _browser or _channel != executable or not _browser.is_connected():
+        return
+    if _blank is None:
+        _blank = (dpi, _new_page(_browser, dpi))
+
+
+def _raster(browser, html, dpi, width_mm, metrics):
+    global _blank
+    blank, _blank = _blank, None
+    if blank and blank[0] != dpi:
+        blank[1].context.close()
+        blank = None
+    page = blank[1] if blank else _new_page(browser, dpi)
+    try:
+        if metrics is not None:
+            metrics["primed"] = bool(blank)
         page.set_content(html)
-        # If a printer was offline at midnight, update the header on the
-        # actual day of printing. No order content is evaluated as code.
-        page.evaluate("""() => {
+        # One offline layout pass, including the Berlin midnight rollover.
+        # CSS positioning is applied only once, by GDI on the real roll.
+        fits = page.evaluate("""async (width) => {
             const block = document.querySelector('.appointment');
-            if (!block) return;
-            const current = new Date().toLocaleDateString('de-DE', {
-                timeZone: 'Europe/Berlin', day:'2-digit', month:'2-digit', year:'numeric'
-            });
-            const today = block.dataset.day === current;
-            block.classList.toggle('future', !today);
-            block.querySelector('.notice').textContent = today ? 'HEUTE' : 'NICHT HEUTE!';
-        }""")
-        receipt = page.locator("main.receipt")
-        # Positioning is done once by the GDI adapter, relative to the real paper.
-        page.evaluate("() => {document.body.style.background='white';document.querySelector('main.receipt').style.margin=0}")
-        if width_mm:
-            receipt.evaluate("(e,w)=>e.style.width=w+'mm'", width_mm)
-        if receipt.evaluate("(e) => e.scrollWidth > e.clientWidth + 1"):
+            if (block) {
+                const current = new Date().toLocaleDateString('de-DE', {
+                    timeZone: 'Europe/Berlin', day:'2-digit', month:'2-digit', year:'numeric'
+                });
+                const today = block.dataset.day === current;
+                block.classList.toggle('future', !today);
+                block.querySelector('.notice').textContent = today ? 'HEUTE' : 'NICHT HEUTE!';
+            }
+            const el = document.querySelector('main.receipt');
+            document.body.style.background='white';
+            el.style.margin=0;
+            if (width) el.style.width=width+'mm';
+            await document.fonts.ready;
+            return el.scrollWidth <= el.clientWidth + 1;
+        }""", width_mm)
+        if not fits:
             raise ValueError("Druckbereich zu schmal.")
-        data = receipt.screenshot(animations="disabled")
+        data = page.locator("main.receipt").screenshot(animations="disabled")
     finally:
-        if page:
-            page.context.close()
+        # Discard the whole context even on failure. Never reuse a previous receipt.
+        page.context.close()
     with Image.open(BytesIO(data)) as img:
         img.load()
         return img.convert("L")

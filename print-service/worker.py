@@ -1,4 +1,5 @@
 """Small durable print consumer. The Windows-specific adapter is injected at startup."""
+from collections import deque
 import json
 import time
 import http.client
@@ -6,6 +7,14 @@ from urllib.error import HTTPError
 import sqlite3
 import urllib.parse
 import urllib.request
+
+
+POLL = 0.32
+HEARTBEAT = 3 * POLL
+
+
+def ms(start):
+    return round((time.monotonic() - start) * 1000)
 
 
 class PrinterUnavailable(Exception):
@@ -32,9 +41,18 @@ class Server:
         self.connection = http.client.HTTPSConnection(parsed.hostname, parsed.port, timeout=12)
         self.issue = ""
         self.geometry = None
-        self.metrics = {}
+        # The existing backend shares 360 requests/min across all print routes.
+        # Reserve capacity for heartbeats, renewals and acknowledgements even in a burst.
+        self.requests = deque(maxlen=360)
+
+    def can_claim(self):
+        cutoff = time.monotonic() - 61
+        while self.requests and self.requests[0] <= cutoff:
+            self.requests.popleft()
+        return len(self.requests) < 280
 
     def post(self, path, data):
+        self.requests.append(time.monotonic())
         request = urllib.request.Request(
             self.url + path, json.dumps(data).encode(), method="POST",
             headers={"Authorization": "Bearer " + self.token, "Content-Type": "application/json"},
@@ -151,11 +169,15 @@ class Worker:
         self.last_metrics = None
         self.issue = ""
         self.journal.resume()
+        self.next_health = 0
+        self.printers = []
+        self.delay = HEARTBEAT
+        self.last_probe = {}
 
     def still_held(self, number, status):
         # A disconnected PC may have missed a timeout and a manual reprint.
         # Require a positive server answer before releasing a deferred job.
-        if self.server.allowed(number, self.adapter.printers(), status):
+        if self.server.allowed(number, self.printers, status):
             return True
         if self.journal.finish(number, "unknown", "Freigabe erloschen. Ausgabe prüfen.", "waiting"):
             self.journal.confirm(number)
@@ -183,13 +205,34 @@ class Worker:
     def tick(self):
         started = time.monotonic()
         self.last_metrics = None
+        self.idle = False
+        self.delay = HEARTBEAT
         try:
-            printers = self.adapter.printers()
+            return self._step(started)
         except Exception:
-            printers = []
-        ready = self.heartbeat(printers)
-        # Never claim a second job while the first is waiting for its printer.
+            self.next_health = 0
+            raise
+
+    def _step(self, started):
+        # Poll for work between full readiness reports. No cached check is
+        # ever sent as a fresh heartbeat or used to submit to Windows.
         row = self.journal.next()
+        if row is not None or started >= self.next_health:
+            self.next_health = 0
+            try:
+                self.printers = self.adapter.printers()
+            except Exception:
+                self.printers = []
+            probed = time.monotonic()
+            ready = self.heartbeat(self.printers)
+            self.last_probe = {"enumMs": round((probed-started)*1000), "healthMs": ms(probed),
+                               **getattr(self.adapter, "probe", {})}
+            if ready:
+                self.next_health = started + HEARTBEAT
+        else:
+            ready = True
+        printers = self.printers
+        # Never claim a second job while the first is waiting for its printer.
         deferred = row is not None
         if row is None:
             if not ready:
@@ -198,9 +241,13 @@ class Worker:
                         "cover": "Abdeckung offen.", "missing": "Drucker nicht gefunden.",
                         "driver": "Druckertreiber prüfen.", "update": "Server aktualisieren.",
                         "profile": "Druckprofil wird aktualisiert."}.get(self.issue, "Drucker oder Papier prüfen.")
+            if isinstance(self.server, Server) and not self.server.can_claim():
+                return "Bereit"
             claim_start = time.monotonic()
             job = self.server.claim(printers, "Bereit", ready=True)
             if job is None:
+                self.idle = True
+                self.delay = max(0.0, POLL - (time.monotonic() - started))
                 return "Bereit"
             claim_ms = round((time.monotonic()-claim_start)*1000)
             self.journal.receive(job)
@@ -226,6 +273,7 @@ class Worker:
                     payload["printer"].update(self.profile)
                 submission = self.adapter.prepare(payload)
             except PrinterUnavailable:
+                self.next_health = 0
                 self.server.heartbeat(printers)
                 if not deferred and not self.still_held(number, state):
                     return expired
@@ -233,27 +281,46 @@ class Worker:
             except Exception:
                 self.journal.finish(number, "failed", "Bon konnte nicht vorbereitet werden.", "waiting")
             else:
-                # Rendering or Windows I/O may take minutes. Confirm that this
-                # specific claim is still valid immediately before submission.
-                if not self.still_held(number, state):
-                    return expired
-                # Commit *before* the first possible side effect. A crash from
-                # this point on is ambiguous and requires a human decision.
-                if self.journal.begin(number):
-                    try:
-                        submission()
-                    except Exception:
-                        self.journal.finish(number, "unknown", "Spoolerfehler. Ausgabe prüfen.")
-                    else:
-                        self.journal.finish(number, "printed")
+                try:
+                    # Even a slow driver open must finish BEFORE the final permission check.
+                    check_start = time.monotonic()
+                    if not self.still_held(number, state):
+                        return expired
+                    allowed_ms = ms(check_start)
+                    # A durable transition still precedes the first possible StartDoc.
+                    if self.journal.begin(number):
+                        before_spool = ms(started)
+                        from_claim = None if deferred else ms(claim_start)
+                        try:
+                            submission()
+                        except Exception:
+                            self.journal.finish(number, "unknown", "Spoolerfehler. Ausgabe prüfen.")
+                        else:
+                            self.journal.finish(number, "printed")
                         self.last_metrics = {
                             "id": number, "queueMs": payload.get("queueMs"), "composeMs": payload.get("composeMs"),
                             "claimMs": claim_ms if not deferred else None, "resumed": deferred,
-                            "cycleMs": round((time.monotonic()-started)*1000),
-                            **getattr(self.adapter, "metrics", {})}
+                            "allowedMs": allowed_ms, "beforeSpoolMs": before_spool,
+                            "claimToSpoolMs": from_claim,
+                            **self.last_probe, **getattr(self.adapter, "metrics", {})}
+                finally:
+                    close = getattr(submission, "close", None)
+                    if close:
+                        close()
             row = self.journal.next()
+        if self.last_metrics is not None:
+            self.last_metrics.update(cycleMs=ms(started), result=row["status"])
+        result_start = time.monotonic()
         self.server.result(number, row["status"], row["message"])
         self.journal.confirm(number)
+        if self.last_metrics is not None:
+            self.last_metrics["ackMs"] = ms(result_start)
+        # Drain only after a positive acknowledgement. A failed/uncertain
+        # submission still takes the conservative path through a fresh probe.
+        if row["status"] == "printed":
+            self.delay = 0
+        else:
+            self.next_health = 0
         message = {"printed": "an Windows übergeben", "unknown": "Ausgabe unklar",
                    "failed": "fehlgeschlagen"}[row["status"]]
         return f"Auftrag {number} {message}"

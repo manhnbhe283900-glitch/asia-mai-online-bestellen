@@ -9,14 +9,14 @@ import sys
 import time
 import logging
 from logging.handlers import RotatingFileHandler
-from render import warm, shutdown
+from render import prime, warm, shutdown
 from urllib.error import HTTPError
 
 import pythoncom
 from win32com.shell import shell, shellcon
 
 from windows_adapter import WindowsPrinter, add_network_printer, encrypt, decrypt
-from worker import Server, Journal, Worker
+from worker import Server, Journal, Worker, ms
 from alarm import BackupBell
 
 HOME = Path(os.environ["LOCALAPPDATA"]) / "AsiaMaiPrint"
@@ -127,7 +127,6 @@ def run():
             return
         server = Server(config["url"], config["token"], BackupBell())
         worker = Worker(journal, server, WindowsPrinter(config["printer"]))
-        delay = 0
         STOP.unlink(missing_ok=True)
         log = logging.getLogger("timing")
         log.setLevel(logging.INFO)
@@ -137,29 +136,50 @@ def run():
         except Exception:
             state("Edge-Start fehlgeschlagen. Neuer Versuch vor dem Druck.")
         last_status, last_write, last_tick = None, 0, time.monotonic()
+        failures = 0
         while not STOP.exists():
+            tick = time.monotonic()
+            poll = round((tick-last_tick)*1000)
+            last_tick = tick
             try:
-                tick = time.monotonic()
-                poll = round((tick-last_tick)*1000)
-                last_tick = tick
                 message = worker.tick()
+                failures = 0
+                deadline = time.monotonic() + worker.delay
                 if message != last_status or tick-last_write >= 15:
                     state(message)
                     last_status, last_write = message, tick
-                if worker.last_metrics:
-                    log.info("%s %s", time.strftime("%Y-%m-%dT%H:%M:%S"),
-                             json.dumps(dict(worker.last_metrics, pollMs=poll)))
-                delay = 0.9 if worker.last_metrics else 1.0
-            except HTTPError as exc:
-                state(f"Serverfehler {exc.code}. Zugang und Dashboard prüfen.")
-                delay = min(max(delay * 2, 5), 60)
+                if worker.idle:
+                    # Make the next blank context during the idle poll budget.
+                    # Never pause between two queued jobs to prewarm Edge.
+                    try:
+                        prime(worker.adapter.dpi)
+                    except Exception:
+                        log.warning("Blank context unavailable; normal rendering on demand.")
             except Exception as exc:
-                state(f"Verbindung oder Druckdienst prüfen ({type(exc).__name__}).")
-                delay = min(max(delay * 2, 5), 60)
-            for _ in range(round(delay * 10)):
-                if STOP.exists():
+                failures = min(failures+1, 7)
+                if isinstance(exc, HTTPError):
+                    state(f"Serverfehler {exc.code}. Zugang und Dashboard prüfen.")
+                    delay = min(5 * 2**(failures-1), 60)
+                    retry = exc.headers.get("Retry-After", "") if exc.headers else ""
+                    if exc.code == 429 and retry.isdigit():
+                        delay = max(delay, min(120, int(retry)))
+                else:
+                    state(f"Verbindung oder Druckdienst prüfen ({type(exc).__name__}).")
+                    delay = min(2**(failures-1), 60)
+                log.warning("%s error=%s elapsedMs=%d retrySec=%d",
+                            time.strftime("%Y-%m-%dT%H:%M:%S"), type(exc).__name__, ms(tick), delay)
+                deadline = time.monotonic() + delay
+            if worker.last_metrics:
+                log.info("%s %s", time.strftime("%Y-%m-%dT%H:%M:%S"),
+                         json.dumps(dict(worker.last_metrics, pollMs=poll)))
+            elif ms(tick) >= 1500:
+                log.info("%s %s", time.strftime("%Y-%m-%dT%H:%M:%S"),
+                         json.dumps(dict(worker.last_probe, slowCycleMs=ms(tick), pollMs=poll)))
+            while not STOP.exists():
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
                     break
-                time.sleep(0.1)
+                time.sleep(min(remaining, 0.1))
         shutdown()
         state("Beendet.")
 

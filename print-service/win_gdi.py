@@ -43,7 +43,9 @@ class PrinterDC:
 
     def StartDoc(self, title):
         info = DocInfo(ct.sizeof(DocInfo), title, None, None, 0)
-        self._check(self._start(self.handle, ct.byref(info)))
+        job = self._start(self.handle, ct.byref(info))
+        self._check(job)
+        return job
 
     def StartPage(self):
         self._check(self._ops["StartPage"](self.handle))

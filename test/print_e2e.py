@@ -15,8 +15,8 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "print-service"))
-from worker import Journal, Worker, PrinterUnavailable, Server
-from render import render
+from worker import Journal, Worker, PrinterUnavailable, Server, POLL
+from render import render, prime
 
 APP = """
 import fs from 'node:fs'
@@ -37,6 +37,7 @@ class TestPrinter:
     def __init__(self):
         self.online = False
         self.printed = []
+        self.at = []
 
     def printers(self):
         return ["Testdrucker"]
@@ -57,7 +58,10 @@ class TestPrinter:
         self.metrics = {}
         image = render(html, 203, chromium, metrics=self.metrics)
         assert abs(image.width-424) <= 5 and image.getextrema() == (0, 255)
-        return lambda: self.printed.append(job["id"])
+        def submit():
+            self.at.append(time.monotonic())
+            self.printed.append(job["id"])
+        return submit
 
 
 def check(url, root, env):
@@ -114,17 +118,36 @@ def check(url, root, env):
     journal = Journal(path, bytes, bytes)
     try:
         worker = Worker(journal, client, printer)
+        # Idle preparation happens before the next receipt and is never reused.
+        worker.tick()
+        assert worker.idle and worker.delay <= POLL
+        prime(203, os.getenv("CHROMIUM_PATH") or shutil.which("chromium"))
+        queued = time.monotonic()
         for _ in range(3):
             start = time.monotonic()
             assert request("admin/testprint", {})["ok"]
             print("Local testprint HTTP ms",round(1000*(time.monotonic()-start)))
         for n in range(3):
-            time.sleep(1 if n==0 else .9)
+            if n:
+                assert worker.delay == 0
+            time.sleep(worker.delay)
             worker.tick()
-            print("Local simulated job",worker.last_metrics)
+            print("Local simulated job",worker.last_metrics, "burstToAdapterMs",
+                  round(1000*(printer.at[-1]-queued)))
+            assert worker.last_metrics["primed"] == (n == 0)
             assert worker.last_metrics["edgeMs"]==0 and worker.last_metrics["id"]==n+2
         worker.tick()
         assert printer.printed==[1,2,3,4]
+        prime(203, os.getenv("CHROMIUM_PATH") or shutil.which("chromium"))
+        start = time.monotonic()
+        assert request("admin/orders/1/reprint", {"jobId": 1})["ok"]
+        time.sleep(worker.delay)
+        worker.tick()
+        print("Manual reprint to simulated adapter ms",round(1000*(printer.at[-1]-start)))
+        assert printer.printed == [1,2,3,4,5]
+        for _ in range(3):
+            worker.tick()
+        assert printer.printed == [1,2,3,4,5] and journal.next() is None
         assert all(j["status"]=="printed" for j in request("admin/orders")["jobs"])
     finally:
         journal.db.close()

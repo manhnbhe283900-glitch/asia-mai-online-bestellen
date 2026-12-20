@@ -12,7 +12,7 @@ from win_gdi import PrinterDC
 from PIL import ImageWin
 
 from render import render, sheets
-from worker import PrinterUnavailable
+from worker import PrinterUnavailable, ms
 
 
 def encrypt(data):
@@ -65,7 +65,7 @@ def capabilities(dc):
     return tuple(dc.GetDeviceCaps(cap) for cap in (8, 10, 88, 90, 110, 112))
 
 
-def preflight(name):
+def check_status(name):
     handle = win32print.OpenPrinter(name)
     try:
         info = win32print.GetPrinter(handle, 2)
@@ -79,8 +79,6 @@ def preflight(name):
                 raise PrinterUnavailable(reason)
     finally:
         win32print.ClosePrinter(handle)
-    with printer_dc(name) as dc:
-        return capabilities(dc)
 
 
 def geometry(profile, caps):
@@ -111,6 +109,8 @@ class WindowsPrinter:
         self.issue = ""
         self.geometry = None
         self.metrics = {}
+        self.probe = {}
+        self.dpi = None
 
     def printers(self):
         flags = win32print.PRINTER_ENUM_LOCAL | win32print.PRINTER_ENUM_CONNECTIONS
@@ -120,9 +120,18 @@ class WindowsPrinter:
         name = profile.get("name") or self.fallback
         self.issue, self.geometry = "", None
         try:
-            caps = preflight(name)
+            start = time.monotonic()
+            self.probe = {}
+            self.dpi = None
+            check_status(name)
+            self.probe["probeStatusMs"] = ms(start)
+            start = time.monotonic()
+            with printer_dc(name) as dc:
+                caps = capabilities(dc)
+            self.probe["probeDcMs"] = ms(start)
             x, width = geometry(profile, caps)
             self.geometry = [round(v*25.4/caps[2], 2) for v in (caps[4], caps[5]+x, width)]
+            self.dpi = caps[2]
             return name, True
         except PrinterUnavailable as exc:
             self.issue = str(exc)
@@ -135,42 +144,84 @@ class WindowsPrinter:
     def prepare(self, job):
         config = job["printer"]
         name = config.get("name") or self.fallback
-        if not name or name not in self.printers():
-            raise PrinterUnavailable("missing")
+        # Always check the real queue, even between two healthy heartbeats.
+        self.metrics = {}
+        start = time.monotonic()
         try:
-            caps = preflight(name)
+            if not name or name not in self.printers():
+                raise PrinterUnavailable("missing")
+            check_status(name)
+            self.metrics["statusMs"] = ms(start)
+            start = time.monotonic()
+            dc = PrinterDC(name)
         except PrinterUnavailable:
             raise
         except Exception as exc:
             raise PrinterUnavailable("driver") from exc
-        left, width = geometry(config, caps)
-        _, height, dpi_x, dpi_y, _, _ = caps
-        copies = int(config.get("copies", 1))
-        if not 1 <= copies <= 3:
-            raise ValueError("Ungültiges Druckprofil.")
-        self.metrics = {}
-        image = render(job["html"], dpi_x, width_mm=width*25.4/dpi_x, metrics=self.metrics)
-        pages = list(sheets(image, width, height, dpi_x, dpi_y))
+        try:
+            # A single per-ticket DC for measuring AND submitting. Opening a
+            # second DC can synchronously contact the Bluetooth driver again.
+            try:
+                caps = capabilities(dc)
+            except Exception as exc:
+                raise PrinterUnavailable("driver") from exc
+            self.metrics["dcMs"] = ms(start)
+            left, width = geometry(config, caps)
+            _, height, dpi_x, dpi_y, _, _ = caps
+            copies = int(config.get("copies", 1))
+            if not 1 <= copies <= 3:
+                raise ValueError("Ungültiges Druckprofil.")
+            image = render(job["html"], dpi_x, width_mm=width*25.4/dpi_x, metrics=self.metrics)
+            start = time.monotonic()
+            pages = list(sheets(image, width, height, dpi_x, dpi_y))
+            self.metrics["bitmapMs"] = ms(start)
+            if capabilities(dc) != caps:
+                raise PrinterUnavailable("format")
+            return Submission(dc, job["id"], pages, copies, left, width, self.metrics)
+        except BaseException:
+            dc.DeleteDC()
+            raise
 
-        def submit():
-            with printer_dc(name) as dc:
-                if capabilities(dc) != caps:
-                    raise PrinterUnavailable("format")
-                started = time.monotonic()
-                try:
-                    dc.StartDoc(f'ASIA MAI #{job["id"]}')
-                    for _ in range(copies):
-                        for page in pages:
-                            dc.StartPage()
-                            ImageWin.Dib(page).draw(dc.GetHandleOutput(),
-                                                    (left, 0, left + width, page.height))
-                            dc.EndPage()
-                    dc.EndDoc()
-                    self.metrics["windowsMs"] = round((time.monotonic()-started)*1000)
-                except Exception:
-                    try:
-                        dc.AbortDoc()
-                    except Exception:
-                        pass
-                    raise
-        return submit
+
+class Submission:
+    """One-use device context. Only __call__ may cause paper to move."""
+
+    def __init__(self, dc, number, pages, copies, left, width, metrics):
+        self.dc, self.number, self.pages = dc, number, pages
+        self.copies, self.left, self.width, self.metrics = copies, left, width, metrics
+
+    def close(self):
+        if self.dc is not None:
+            dc, self.dc = self.dc, None
+            dc.DeleteDC()
+
+    def __call__(self):
+        dc = self.dc
+        if dc is None:
+            raise RuntimeError("Druckauftrag bereits geschlossen.")
+        started = time.monotonic()
+        try:
+            spool_id = dc.StartDoc(f'ASIA MAI #{self.number}')
+            self.metrics["startDocMs"] = ms(started)
+            if type(spool_id) is int:
+                self.metrics["spoolId"] = spool_id
+            draw = time.monotonic()
+            for _ in range(self.copies):
+                for page in self.pages:
+                    dc.StartPage()
+                    ImageWin.Dib(page).draw(dc.GetHandleOutput(),
+                                            (self.left, 0, self.left + self.width, page.height))
+                    dc.EndPage()
+            self.metrics["drawMs"] = ms(draw)
+            end = time.monotonic()
+            dc.EndDoc()
+            self.metrics["endDocMs"] = ms(end)
+        except Exception:
+            try:
+                dc.AbortDoc()
+            except Exception:
+                pass
+            raise
+        finally:
+            self.metrics["windowsMs"] = ms(started)
+            self.close()
