@@ -16,6 +16,7 @@ import {
   ReceiptText,
   ShoppingBag,
   Truck,
+  Trash2,
   X,
   Zap,
 } from 'lucide-react'
@@ -41,6 +42,7 @@ const sent = {
 }
 // The stored choice determines the badge, including after the appointment has passed.
 const planned = (o) => o.timing.type !== 'now'
+const closed = (o) => ['rejected', 'completed', 'cancelled'].includes(o.status)
 const mode = (o) => (o.mode === 'delivery' ? t('Lieferung') : t('Abholung'))
 
 function OrderTiming({ order }) {
@@ -196,6 +198,7 @@ export function OrderDialog({
   show,
   alerts,
   manualOnly,
+  askDelete,
 }) {
   const [manual, setManual] = useState(false)
   const [reviewed, confirmReview] = useState(false)
@@ -252,8 +255,13 @@ export function OrderDialog({
               {o.held ? t('Ohne Druck abschließen') : t('Als erledigt markieren')}
             </Button>
           )}
-          {['rejected', 'completed', 'cancelled'].includes(o.status) && (
-            <Button onClick={close}>{t('Schließen')}</Button>
+          {closed(o) && (
+            <>
+              <Button icon={Trash2} tone="danger" disabled={busy} onClick={() => askDelete(o)}>
+                {t('Bestellung löschen')}
+              </Button>
+              <Button onClick={close}>{t('Schließen')}</Button>
+            </>
           )}
         </>
       }
@@ -504,7 +512,7 @@ export function OrderDialog({
   )
 }
 
-export function Orders({ data, show, tab, setTab, onCleared }) {
+export function Orders({ data, show, tab, setTab, onCleared, askDelete }) {
   const [query, search] = useState('')
   const [history, setHistory] = useState(null)
   const [error, setError] = useState('')
@@ -544,7 +552,6 @@ export function Orders({ data, show, tab, setTab, onCleared }) {
   const visible = orders.filter(
     (o) => tab === 'all' || (tab === 'scheduled' ? scheduled(o) : o.status === tab),
   )
-  const [limit, more] = useState(40)
   return (
     <>
       <div className="aStats">
@@ -596,49 +603,7 @@ export function Orders({ data, show, tab, setTab, onCleared }) {
             </p>
           </div>
         ) : (
-          <>
-            <div className="aOrderHead">
-              <span>{t('Bestellung')}</span>
-              <span>{t('Termin')}</span>
-              <span>{t('Status')}</span>
-              <span>{t('Bon')}</span>
-              <span>{t('Betrag')}</span>
-            </div>
-            {visible.slice(0, limit).map((o) => {
-              const job = getJob(jobs, o.id)
-              return (
-                <button
-                  type="button"
-                  className={'aOrder' + (o.review ? ' aLate' : '')}
-                  key={o.id}
-                  onClick={() => show(o, job)}
-                >
-                  <span>
-                    <strong>
-                      #{o.id} · {o.customer.name}
-                    </strong>
-                    <small>{date(o.createdAt)}</small>
-                    {['pending', 'accepted'].includes(o.status) && (
-                      <small className="aWait">
-                        {o.review && t('Prüfen · ')}
-                        {o.minutes} {t('Min. Wartezeit')}
-                      </small>
-                    )}
-                  </span>
-                  <OrderTiming order={o} />
-                  <Status status={o.status} />
-                  <PrintState job={job} />
-                  <b>{euro(o.total)}</b>
-                  <ChevronRight size={17} />
-                </button>
-              )
-            })}
-            {visible.length > limit && (
-              <div className="aMore">
-                <Button onClick={() => more(limit + 40)}>{t('Weitere Bestellungen laden')}</Button>
-              </div>
-            )}
-          </>
+          <OrderRows orders={visible} jobs={jobs} show={show} askDelete={askDelete} />
         )}
       </div>
       {orders.length >= 500 && (
@@ -647,6 +612,64 @@ export function Orders({ data, show, tab, setTab, onCleared }) {
             'Die neuesten 500 Bestellungen werden angezeigt. Für ältere Bestellungen bitte die Suche verwenden.',
           )}
         </p>
+      )}
+    </>
+  )
+}
+
+export function OrderRows({ orders, jobs, show, askDelete }) {
+  const [limit, more] = useState(40)
+  return (
+    <>
+      <div className="aOrderHead">
+        <span>{t('Bestellung')}</span>
+        <span>{t('Termin')}</span>
+        <span>{t('Status')}</span>
+        <span>{t('Bon')}</span>
+        <span>{t('Betrag')}</span>
+      </div>
+      {orders.slice(0, limit).map((o) => {
+        const job = getJob(jobs, o.id)
+        return (
+          <div className="aOrderLine" key={o.id}>
+            <button
+              type="button"
+              className={'aOrder' + (o.review ? ' aLate' : '')}
+              onClick={() => show(o, job)}
+            >
+              <span>
+                <strong>
+                  #{o.id} · {o.customer.name}
+                </strong>
+                <small>{date(o.createdAt)}</small>
+                {['pending', 'accepted'].includes(o.status) && (
+                  <small className="aWait">
+                    {o.review && t('Prüfen · ')}
+                    {o.minutes} {t('Min. Wartezeit')}
+                  </small>
+                )}
+              </span>
+              <OrderTiming order={o} />
+              <Status status={o.status} />
+              <PrintState job={job} />
+              <b>{euro(o.total)}</b>
+              <ChevronRight size={17} />
+            </button>
+            {closed(o) && (
+              <Button
+                tone="danger"
+                icon={Trash2}
+                title={t('Bestellung löschen') + ' #' + o.id}
+                onClick={() => askDelete(o)}
+              />
+            )}
+          </div>
+        )
+      })}
+      {orders.length > limit && (
+        <div className="aMore">
+          <Button onClick={() => more(limit + 40)}>{t('Weitere Bestellungen laden')}</Button>
+        </div>
       )}
     </>
   )

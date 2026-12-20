@@ -174,7 +174,7 @@ def check(page, env, password, pw):
     click("Cho phép in Bon này")
     expect(page.locator("dialog")).to_have_count(0)
     click("Deutsch")
-    page.locator("nav").get_by_text("Bestellungen").click()
+    page.locator("nav").get_by_text("Bestellungen", exact=True).click()
     page.locator(".aOrder").last.click()
     click("Bonvorschau")
     expect(page.frame_locator(".aReceipt").locator("header")).to_contain_text("ABHOLUNG")

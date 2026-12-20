@@ -1821,3 +1821,124 @@ body:has(.admin dialog[open]) {
     display: none;
   }
 }
+
+/* Keep the delete control outside the clickable order and its keyboard target. */
+.admin .aOrderLine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 60px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.admin .aOrderLine:last-child {
+  border-bottom: 0;
+}
+.admin .aOrderLine .aOrder {
+  border: 0;
+}
+.admin .aOrderLine > .aBtn {
+  justify-self: start;
+}
+.admin .aOrderHead {
+  padding-right: 82px;
+}
+.admin .aDayFilter {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.admin .aDayFilter > div {
+  flex: 1 1 270px;
+}
+.admin .aDayFilter .aHint {
+  margin-top: 5px;
+}
+.admin .aDayFilter .aLabel {
+  min-width: 172px;
+}
+.admin .aDayFilter .aBtn {
+  align-self: flex-end;
+}
+.admin .aDayFilter input[type='date'] {
+  min-height: 44px;
+  max-width: 100%;
+  min-width: 0;
+}
+.admin .aOrderDay {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 14px;
+  padding: 18px 22px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--line);
+}
+.admin .aOrderDay:last-child {
+  border: 0;
+}
+.admin .aOrderDay:hover,
+.admin .aOrderDay[aria-expanded='true'] {
+  background: #fafbf8;
+}
+.admin .aOrderDay > svg:first-child {
+  color: var(--red);
+}
+.admin .aOrderDay > span {
+  margin-left: auto;
+  border-radius: 20px;
+  padding: 5px 12px;
+  background: #edf2ed;
+  color: #32583e;
+  font-weight: 650;
+  font-size: 14px;
+}
+.admin .aOrderDay > svg:last-child {
+  color: var(--quiet);
+}
+@media (max-width: 1160px) {
+  .admin .aOrderHead {
+    padding-right: 76px;
+  }
+}
+@media (min-width: 801px) and (max-width: 900px), (min-width: 1021px) and (max-width: 1100px) {
+  .admin .aOrder,
+  .admin .aOrderHead {
+    grid-template-columns: minmax(115px, 1.35fr) minmax(136px, 1fr) 105px 100px 72px 15px;
+    gap: 6px;
+  }
+}
+@media (max-width: 800px) {
+  .admin .aOrderLine {
+    grid-template-columns: minmax(0, 1fr) 55px;
+  }
+  .admin .aOrderLine:has(> .aOrder:only-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin .aDayFilter {
+    gap: 12px;
+  }
+  .admin .aDayFilter .aLabel {
+    flex: 1 1 150px;
+    min-width: 0;
+  }
+  .admin .aDayFilter > div {
+    flex-basis: 100%;
+  }
+  .admin .aOrderDay {
+    gap: 9px;
+    padding: 16px 14px;
+  }
+}
+@media (max-width: 420px) {
+  .admin .aDayFilter .aBtn {
+    width: 100%;
+  }
+  .admin .aOrderLine > .aOrder:not(:only-child) {
+    padding-right: 8px;
+    column-gap: 5px;
+  }
+  .admin .aOrderDay > span {
+    font-size: 13px;
+    padding: 5px 8px;
+  }
+}

@@ -3,6 +3,7 @@ import { InstallDashboard } from './admin/InstallDashboard'
 import { t, language, chooseLanguage, confirmAction, fieldError } from './admin/i18n'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  CalendarDays,
   Monitor,
   ClipboardList,
   Landmark,
@@ -34,6 +35,7 @@ import { Button, date } from './admin/ui'
 import { Substances, Imprint } from './admin/Legal'
 import { Catalog } from './admin/Catalog'
 import { Library, MediaProvider } from './admin/Media'
+import { OrderHistory, DeleteOrder } from './admin/OrderHistory'
 import { OrderDialog, Orders } from './admin/Orders'
 import {
   Hours,
@@ -49,6 +51,7 @@ import './admin.css'
 
 const pages = {
   orders: ['Bestellungen', ReceiptText, Orders],
+  history: ['Alle Bestellungen ansehen', CalendarDays, OrderHistory],
   catalog: ['Speisekarte', BookOpen, Catalog],
   substances: ['Allergene & Zusatzstoffe', ClipboardList, Substances],
   imprint: ['Impressum', Landmark, Imprint],
@@ -168,6 +171,8 @@ function Dashboard({ initial, signOut, alerts }) {
   const dirty = config !== base
   const [data, setData] = useState(empty)
   const [selected, select] = useState(null)
+  const [removing, askDelete] = useState(null)
+  const [reload, retryHistory] = useState(0)
   const [tab, setTab] = useState('all')
   const [page, setPage] = useState('orders')
   const [nav, openNav] = useState(false)
@@ -214,7 +219,9 @@ function Dashboard({ initial, signOut, alerts }) {
         ack.current = latest.challenge
         if (historyVersion.current !== latest.historyVersion) {
           historyVersion.current = latest.historyVersion
-          select((prev) => (prev && ['completed', 'rejected'].includes(prev.order.status) ? null : prev))
+          select((prev) =>
+            prev && ['completed', 'rejected', 'cancelled'].includes(prev.order.status) ? null : prev,
+          )
         }
         setData(latest)
         setOffline(false)
@@ -281,7 +288,7 @@ function Dashboard({ initial, signOut, alerts }) {
       announced.current = new Set(pending.map((o) => o.id))
       return
     }
-    if (busy) return
+    if (busy || removing) return
     const target = /^#order-(\d+)$/.exec(location.hash)
     if (target && data.now) {
       const order = data.orders.find((o) => o.id === Number(target[1]))
@@ -298,7 +305,7 @@ function Dashboard({ initial, signOut, alerts }) {
       setActionError('')
       select({ order: candidate })
     }
-  }, [data, selected, busy, label])
+  }, [data, selected, busy, label, removing])
   useEffect(() => {
     if (!dirty) return
     const warn = (e) => {
@@ -433,7 +440,7 @@ function Dashboard({ initial, signOut, alerts }) {
       </button>
     )
   }
-  const editing = page !== 'orders'
+  const editing = page !== 'orders' && page !== 'history'
   return (
     <MediaProvider config={config} change={change}>
       <div className="aLayout">
@@ -457,9 +464,9 @@ function Dashboard({ initial, signOut, alerts }) {
           </div>
           <nav>
             <div className="aKicker">{t('Restaurant')}</div>
-            {Object.keys(pages).slice(0, 4).map(navigation)}
+            {Object.keys(pages).slice(0, 5).map(navigation)}
             <div className="aKicker">{t('Einstellungen')}</div>
-            {Object.keys(pages).slice(4).map(navigation)}
+            {Object.keys(pages).slice(5).map(navigation)}
           </nav>
           <div className="aSideEnd">
             <div>
@@ -518,7 +525,14 @@ function Dashboard({ initial, signOut, alerts }) {
                   {t('Speichern')}
                 </Button>
               ) : (
-                <Button icon={RefreshCw} title={t('Bestellungen aktualisieren')} onClick={refresh} />
+                <Button
+                  icon={RefreshCw}
+                  title={t('Bestellungen aktualisieren')}
+                  onClick={() => {
+                    refresh()
+                    retryHistory((x) => x + 1)
+                  }}
+                />
               )}
               <Language />
             </div>
@@ -658,8 +672,11 @@ function Dashboard({ initial, signOut, alerts }) {
                   />
                 </fieldset>
               </form>
+            ) : page === 'history' ? (
+              <OrderHistory data={data} reload={reload} show={show} askDelete={askDelete} />
             ) : (
               <Orders
+                askDelete={askDelete}
                 key={data.historyVersion}
                 data={data}
                 show={show}
@@ -678,6 +695,7 @@ function Dashboard({ initial, signOut, alerts }) {
       {selectedOrder && (
         <OrderDialog
           key={selectedOrder.id}
+          askDelete={askDelete}
           order={selectedOrder}
           serverNow={data.now}
           pending={pending}
@@ -692,6 +710,20 @@ function Dashboard({ initial, signOut, alerts }) {
           }}
           perform={perform}
           busy={busy}
+        />
+      )}
+      {removing && (
+        <DeleteOrder
+          key={'delete-' + removing.id}
+          order={removing}
+          close={() => askDelete(null)}
+          deleted={(id) => {
+            askDelete(null)
+            select((prev) => (prev?.order.id === id ? null : prev))
+            retryHistory((x) => x + 1)
+            setNotice('Bestellung gelöscht')
+            refresh()
+          }}
         />
       )}
       {notice && (
