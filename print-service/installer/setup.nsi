@@ -8,10 +8,10 @@ Name "ASIA MAI Print Service"
 OutFile "${TARGET_FILE}"
 InstallDir "$LOCALAPPDATA\Programs\AsiaMaiPrint"
 BrandingText "ASIA MAI  ·  Print Service  ·  Windows x64"
-VIProductVersion "2.2.0.0"
+VIProductVersion "2.3.0.0"
 VIAddVersionKey "ProductName" "ASIA MAI Print Service"
 VIAddVersionKey "FileDescription" "ASIA MAI Print Service Setup x64"
-VIAddVersionKey "FileVersion" "2.2.0"
+VIAddVersionKey "FileVersion" "2.3.0"
 VIAddVersionKey "LegalCopyright" "ASIA MAI"
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
@@ -52,6 +52,18 @@ Section
   SetShellVarContext current
   SetRegView 64
   !insertmacro ensureStopped
+  IfFileExists "$INSTDIR\python.exe" 0 backupDone
+  InitPluginsDir
+  File "/oname=$PLUGINSDIR\backup_before_update.py" "backup_before_update.py"
+  nsExec::ExecToStack '"$INSTDIR\python.exe" -I -B "$PLUGINSDIR\backup_before_update.py"'
+  Pop $0
+  Pop $1
+  ${If} $0 != 0
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Không thể sao lưu. Chưa cập nhật. / Sicherung fehlgeschlagen. Kein Update." /SD IDOK
+    SetErrorLevel 1
+    Abort
+  ${EndIf}
+  backupDone:
   SetOutPath "$INSTDIR"
   File /r "${PAYLOAD}/*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
@@ -64,7 +76,7 @@ Section
   CreateShortcut "$SMPROGRAMS\ASIA MAI\Hướng dẫn.lnk" "$INSTDIR\Huong-dan.txt"
   CreateShortcut "$SMPROGRAMS\ASIA MAI\Anleitung.lnk" "$INSTDIR\Anleitung.txt"
   WriteRegStr HKCU "${APPKEY}" "DisplayName" "ASIA MAI Print Service"
-  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "2.2.0"
+  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "2.3.0"
   WriteRegStr HKCU "${APPKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "${APPKEY}" "NoModify" 1
   WriteRegDWORD HKCU "${APPKEY}" "NoRepair" 1

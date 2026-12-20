@@ -142,5 +142,30 @@ class PollTest(unittest.TestCase):
         self.assertIsNone(self.queue.next())
 
 
+class BackupTest(unittest.TestCase):
+    def test_backup_copies_only_recovery_files_and_aborts_on_verification_error(self):
+        from installer import backup_before_update as update
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)
+            home = path / 'AsiaMaiPrint'
+            home.mkdir()
+            program = path / 'program'
+            program.mkdir()
+            (program / 'worker.py').write_bytes(b"old")
+            (home / 'timing.log').write_bytes(b"skip")
+            for name in ('queue-123.sqlite','queue-123.sqlite-wal','config.dat'):
+                (home / name).write_bytes(b"encrypted")
+            update.snapshot(home, program)
+            backups = path / 'AsiaMaiPrint-Backups'
+            original, = list(backups.iterdir())
+            self.assertEqual((original / 'code' / 'worker.py').read_bytes(), b"old")
+            self.assertEqual(len(list((original/'data').iterdir())), 3)
+            with patch.object(update, "fingerprint", side_effect=[b"a",b"b"]):
+                with self.assertRaises(IOError):
+                    update.snapshot(home, program)
+            self.assertEqual(list(backups.iterdir()),[original])
+            self.assertEqual((home/'queue-123.sqlite').read_bytes(), b"encrypted")
+
+
 if __name__ == "__main__":
     unittest.main()

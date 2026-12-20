@@ -16,6 +16,8 @@ Dùng bản Print Service 2.2.0 cùng backend mới. Không chạy cài mới tr
 
 ## Máy in tại quầy
 
+**[PrintService 2.3.0 cho Windows, hướng dẫn đo độ trễ COM5](docs/print-vi.md)** · Cập nhật độc lập cho máy đã dùng EXE 2.2.0 và VPS V4. Dừng, đóng, chạy bộ cài cùng tài khoản rồi bấm **Chạy**. Không cài lại VPS. [Deutsch](docs/print.md)
+
 Chép riêng [ASIA-MAI-Print-Setup-x64.exe](windows/ASIA-MAI-Print-Setup-x64.exe) ra USB. Kiểm tra [SHA-256](windows/SHA256SUMS.txt) trước khi chạy. Bộ cài chưa ký số. Máy Windows 10/11 x64 cần Microsoft Edge và driver đồ họa của nhà sản xuất. Nâng cấp từ 2.1 trên cùng tài khoản bằng cách dừng và đóng chương trình, sao lưu dữ liệu rồi cài đè sau khi cập nhật VPS. Bấm **Chạy** để dùng cấu hình cũ. Chỉ khi cài lần đầu mới chọn máy in, điền địa chỉ HTTPS cùng khóa in của quán và bấm **Lưu và chạy**. Chọn **In thử** trong Admin và kiểm tra Bon trên giấy. [Hướng dẫn chi tiết](docs/print-vi.md)
 
 ## Triển khai trên VPS

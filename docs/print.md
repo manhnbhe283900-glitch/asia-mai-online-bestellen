@@ -1,16 +1,23 @@
 # ASIA MAI Bon-Drucker für Windows
 
-**Vorbestellung** · Print Service 2.2.0 bleibt kompatibel. Bereits bestätigte Vorbestellungen werden bei betriebsbereitem Drucker sofort abgeholt, auch bei geschlossenem Dashboard. Datum, Uhrzeit und Abholung oder Lieferung prüfen. Überfällige Aufträge und unklare Druckergebnisse einzeln kontrollieren.
+**Vorbestellung** · Print Service 2.3.0 ist mit dem bisherigen Server kompatibel. Bereits bestätigte Vorbestellungen werden bei betriebsbereitem Drucker sofort abgeholt, auch bei geschlossenem Dashboard. Datum, Uhrzeit und Abholung oder Lieferung prüfen. Überfällige Aufträge und unklare Druckergebnisse einzeln kontrollieren.
 
 [Hướng dẫn tiếng Việt](print-vi.md)
 
 Die Anwendung in `print-service/` läuft unter dem angemeldeten Windows-Benutzer. Sie benötigt keine offene Bestellseite und keinen Druckdialog. Ein im Hintergrund gestarteter Microsoft Edge setzt die Bonvorlage in eine Schwarz-Weiß-Grafik um. Die Ausgabe erfolgt über die Windows-Druckwarteschlange. Testen Sie das konkrete Gerät und den Treiber vor dem ersten Einsatz.
 
-## Update auf 2.2.0 am Tresen
+## Update 2.3.0 · Epson TM-m30III an Bluetooth COM5
 
-Bei gesperrtem Verkauf die Windows-Warteschlange und offene Bons prüfen. Dienst stoppen, das Fenster schließen und `%LOCALAPPDATA%\AsiaMaiPrint` im selben Benutzerkonto sicher kopieren. Nach Freigabe und Update des Servers die EXE ohne Deinstallation im selben Konto ausführen. **Starten** wählen. Zugang, Drucker, Autostart und Journal beibehalten. Alte Versionen dürfen keine neuen Bons abrufen.
+Kein VPS-Update erforderlich. Druckprotokoll 3, Papierformat, Ränder, Druckschlüssel und Druckwarteschlange bleiben erhalten. Einen ruhigen Zeitpunkt wählen. Die automatische Druckerüberwachung bleibt aktiv.
 
-Für den Epson TM-m30III mit APD 6 die Rolle auf 80 mm lassen. Links 23 mm und rechts 4 mm ab Papierkante einstellen. Vorschau und einen Testdruck prüfen. Der Druckbereich beträgt höchstens 53 mm. Die tatsächliche Position am Papier messen. Bei virtuellem Papierformat des Treibers kann die nutzbare Breite kleiner sein. Die ersten 20 mm müssen frei bleiben. Die Datei `%LOCALAPPDATA%\AsiaMaiPrint\timing.log` misst den Weg bis zur Übergabe an Windows. Papierausgabe und Bluetooth am Gerät prüfen. Unklare Ausgaben niemals automatisch wiederholen.
+1. Aktive Druckaufträge beenden lassen und unklare Bons am Gerät kontrollieren. **ASIA MAI Print → Stoppen** wählen, auf Stillstand warten und das Fenster schließen. Nicht deinstallieren.
+2. Die EXE im bisherigen Windows-Konto ausführen. Beim Update einer konfigurierten EXE-Installation sichert das Setup die geschützte Konfiguration, das Druckjournal samt Begleitdateien und den bisherigen Python-Code unter `%LOCALAPPDATA%\AsiaMaiPrint-Backups`. Bei einem Sicherungsfehler bricht das Setup vor dem Überschreiben ab. Sicherung vertraulich behandeln. Bei einer manuellen Quellinstallation den Datenordner vorher separat sichern.
+3. **Starten** wählen. Weder Zugangsdaten noch COM5 ändern. Einen **Testdruck** auslösen und bis zur ersten Papierbewegung messen. Nach Abschluss einen weiteren Test und nach fünf Minuten Pause noch einen Test durchführen. Nicht auf Verdacht nachdrucken.
+4. Bei Bedarf nach dem Stoppen und Schließen die bisherige Version 2.2.0 über die Installation installieren. Niemals das aktuelle Druckjournal durch eine ältere Kopie ersetzen.
+
+Automatische Bons, Nachdruck und Testdruck nutzen den Dienst. **Bonvorschau → Manuell drucken** öffnet den Druckdialog des Browsers. Bei Verzögerungen die Windows-Testseite auf der gleichen Epson-Warteschlange vergleichen. Bei Bedarf unter **Druckereigenschaften → Erweitert** die bisherige Einstellung notieren und **Drucken sofort beginnen** mit aktivem Spooler testen. Den Spooler und die Statusüberwachung nicht umgehen. Keine Aufträge löschen.
+
+`%LOCALAPPDATA%\AsiaMaiPrint\timing.log` enthält Messungen in Millisekunden. queueMs erfasst die Wartezeit am Server. claimToSpoolMs misst vom Abruf bis vor StartDoc. rasterTotalMs misst das Rendern, statusMs und dcMs den Treiberzugriff. windowsMs enthält startDocMs, drawMs und endDocMs. Werte überschneiden sich. Die Übergabe an Windows bestätigt keine Papierausgabe. Bei kurzer Softwarezeit und langer Pause am Gerät Bluetooth, insbesondere nach längerer Ruhepause, und die Epson-Treiberversion prüfen. Keine echten Kundendaten oder Schlüssel zur Diagnose senden.
 
 ## Installation per USB für Windows 10 oder 11 x64
 
