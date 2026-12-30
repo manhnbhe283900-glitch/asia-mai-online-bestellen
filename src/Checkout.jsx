@@ -229,7 +229,51 @@ const activeAreas = (zones, zip) =>
     .find((z) => z.active && z.zip === zip)
     ?.areas.filter((area) => area.active && Number.isInteger(area.min)) || []
 
+const customerKey = 'asia-mai.customer.v1'
+const contactKeys = ['name', 'phone', 'email']
+function customerFields(customer, delivery) {
+  const keys = delivery ? Object.keys(emptyCustomer) : contactKeys
+  return Object.fromEntries(keys.map((k) => [k, customer[k]]))
+}
+
+function readCustomer() {
+  try {
+    const entry = JSON.parse(localStorage.getItem(customerKey))
+    if (!entry) return null
+    if (!Number.isFinite(entry.until) || entry.until <= Date.now()) {
+      localStorage.removeItem(customerKey)
+      return null
+    }
+    const fields = customerFields(entry.fields, !!entry.fields.zip)
+    if (Object.values(fields).every((v) => typeof v === 'string' && v.trim() && v.length <= 254))
+      return fields
+  } catch {
+    // Storage is optional, including in private browsing.
+  }
+  return null
+}
+
+function saveCustomer({ customer, mode }) {
+  try {
+    const fields = customerFields(customer, mode === 'delivery')
+    const until = Date.now() + 90 * 86400000
+    localStorage.setItem(customerKey, JSON.stringify({ fields, until }))
+    return true
+  } catch {
+    return false
+  }
+}
+
+function suggestedFields(fields, saved, delivery, zones) {
+  const next = { ...fields, ...customerFields(saved, false) }
+  if (!delivery || !saved.zip || (fields.zip && fields.zip !== saved.zip)) return next
+  const area = activeAreas(zones, saved.zip).find((a) => a.name === saved.area)
+  return area ? { ...next, ...customerFields(saved, true) } : next
+}
+
 function Address({ shop, profile, initialZip, initialMode, lunch, now, submit, hasItem, editing }) {
+  const [saved, setSaved] = useState(readCustomer)
+  const [notice, setNotice] = useState('')
   const [mode, setMode] = useState(initialMode)
   const [fields, setFields] = useState({
     ...emptyCustomer,
@@ -272,6 +316,37 @@ function Address({ shop, profile, initialZip, initialMode, lunch, now, submit, h
             Abholung
           </button>
         </div>
+        {saved && mode && (
+          <section className="ck-block">
+            <h3>Schon mal hier bestellt?</h3>
+            <div className="ck-between" style={{ flexWrap: 'wrap', gap: 12 }}>
+              <button type="button" className="ck-link" onClick={() => {
+                const current = readCustomer()
+                if (!current) {
+                  setSaved(null)
+                  setNotice('Keine gespeicherten Angaben mehr verfügbar.')
+                  return
+                }
+                const next = suggestedFields(fields, current, delivery, shop.zones)
+                setFields(next)
+                setNotice(delivery && (!current.zip || next.zip !== current.zip ||
+                  !activeAreas(shop.zones, current.zip).some((a) => a.name === current.area))
+                  ? 'Kontaktdaten übernommen. Bitte Lieferadresse prüfen.'
+                  : 'Angaben übernommen. Bitte vor dem Bestellen prüfen.')
+              }}>Gespeicherte Angaben übernehmen</button>
+              <button type="button" className="ck-link" onClick={() => {
+                try {
+                  localStorage.removeItem(customerKey)
+                  setSaved(null)
+                  setNotice('Gespeicherte Angaben auf diesem Gerät gelöscht.')
+                } catch {
+                  setNotice('Löschen nicht möglich. Bitte Browser-Einstellungen prüfen.')
+                }
+              }}>Löschen</button>
+            </div>
+          </section>
+        )}
+        {notice && <p className="ck-fine" role="status">{notice}</p>}
         {!mode && <p>Wähle deine Bestellart, um fortzufahren.</p>}
         {delivery && (
           <section className="ck-block">
@@ -661,6 +736,7 @@ function Cart({ lines, total, profile, restaurant, editProfile, edit, adjust, br
 }
 
 function Review({
+  remember, setRemember,
   lines,
   total,
   profile,
@@ -705,6 +781,15 @@ function Review({
             </button>
           )}
         </section>
+        <div className="ck-fine">
+          <label style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 12 }}>
+            <input type="checkbox" checked={remember} disabled={busy}
+              onChange={(e) => setRemember(e.target.checked)} />
+            <span>Meine Kontaktdaten{mode === 'delivery' ? ' und Lieferadresse' : ''} für 90 Tage
+              in diesem Browser merken. Ersetzt bisher gespeicherte Angaben.
+              Nur auf privaten Geräten verwenden.</span>
+          </label>
+        </div>
         <p className="ck-fine">
           Bitte prüfe deine Angaben. Hier findest du unsere{' '}
           <a href="/bestellbedingungen" target="_blank" rel="noopener">
@@ -822,6 +907,8 @@ function Sheet({ title, back, close, busy, children, stage }) {
 }
 
 export default function Checkout({ shop, action, onUpdate, onBrowse, onClose }) {
+  const [remember, setRemember] = useState(false)
+  const [saveFailed, setSaveFailed] = useState(false)
   const [profile, setProfile] = useState(null)
   const [cart, setCart] = useState([])
   const known = useRef(new Map())
@@ -892,6 +979,7 @@ export default function Checkout({ shop, action, onUpdate, onBrowse, onClose }) 
   }
 
   function address(next) {
+    setRemember(false)
     setAfterAddress(next)
     go('address')
   }
@@ -1012,6 +1100,8 @@ export default function Checkout({ shop, action, onUpdate, onBrowse, onClose }) 
       }
       if (!['pending', 'accepted'].includes(data.status)) throw new Error()
       pendingRequest.current = null
+      setSaveFailed(remember && !saveCustomer(profile))
+      setRemember(false)
       setResult(data)
       setCart([])
       setProfile(null)
@@ -1051,6 +1141,9 @@ export default function Checkout({ shop, action, onUpdate, onBrowse, onClose }) 
                 </a>
               </Hint>
             </div>
+          )}
+          {stage === 'done' && saveFailed && (
+            <Hint>Bestellung eingegangen. Speichern im Browser war nicht möglich.</Hint>
           )}
           {stage === 'address' && (
             <Address
@@ -1104,6 +1197,8 @@ export default function Checkout({ shop, action, onUpdate, onBrowse, onClose }) 
           )}
           {stage === 'review' && (
             <Review
+              remember={remember}
+              setRemember={setRemember}
               lines={lines}
               total={total}
               profile={profile}
